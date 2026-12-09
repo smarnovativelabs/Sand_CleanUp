@@ -1,0 +1,10 @@
+SUPERSEDED: new rec.mp4 correction hides hands during all item carrying. See CanEmAll-HandVisibility.txt.
+
+CRATE CARRY POSE - 2026-11-12
+Scene: Assets/Scenes/Can_Em_All.unity
+FactoryCrateGrip blends the carry animation into two-bone hand contact at the actual crate side rims. Contact follows the carried item after its original pickup lerp and after viewmodel sway. Crate size remains 1.35 units wide.
+Crate-only camera hold distance: 1.35 units; holder height -0.15 plus the existing item pickup offset. Other objects retain their previous hold pose.
+Carry viewmodel scale blends up for comfortable arm reach and returns on release. Collar positions reset each frame before animation; item physics and original pickup/drop implementation remain unchanged.
+RFPS gloves retained; continuous skinned sleeves replace the cut source sleeve geometry that exposed gaps in the extended carrying pose.
+Validation: 43 Play Mode regression checks passed; both wrists within 2 cm of grip targets after LateUpdate, loaded crate pickup/drop and sale preserved. Final regression console: zero errors, zero warnings.
+

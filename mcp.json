@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "unity-can-em-all": {
+      "command": "C:\\Users\\SNT Developer\\.unity\\relay\\relay_win.exe",
+      "args": ["--mcp"],
+      "env": {}
+    }
+  }
+}

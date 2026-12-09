@@ -1,0 +1,17 @@
+Natural sand effects
+- Small varied sand grains travel from the aim point to the nozzle.
+- Contact dust emits only when sand is actually removed.
+- Dumping has a separate grain stream and receiving-point dust.
+- Emission is bounded and dump rates are independent of frame rate.
+- Sand-mode wind rings are replaced; original factory airflow remains available.
+- Live suction check: 154 grains, 41 contact dust particles, mass removal active.
+- Live dumping check: Dumping state, 72 discharge grains, 27 contact dust particles.
+- Test runs used persistence=false; saved city retains persistence=true.
+
+Desert wind
+- Source: Assets/Vefects/Wind VFX URP/VFX/Particles/VFX_Wind_Dust_Specs_01.prefab
+- Source: Assets/Vefects/Wind VFX URP/VFX/Particles/VFX_Wind_Flows_01.prefab
+- Sand tint, horizontal drift, capped emitters, near-player world-space emission.
+- Added soft low dust clouds and warm distant haze inspired by pp.mp4.
+- Reference frames inspected at approximately 2 seconds and 7.46 seconds.
+- Live check: dust specs and flow emitters active, no Unity console errors.

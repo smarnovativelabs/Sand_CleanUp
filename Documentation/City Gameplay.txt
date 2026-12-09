@@ -1,0 +1,183 @@
+SANDSTORM CITY — PLAYABLE CLEANING SLICE
+
+DEEP BURIAL UPDATE
+The main City Environment scene now starts with a real 1,280m-square dune
+heightfield above the streets. The dunes are roughly 33–59m above street
+level; about 19 building objects emerge above the local sand, showing
+recognizable upper floors and facades. Vertical facades retain their clean
+colors beneath a lighter dust coating, while horizontal roofs remain sandy.
+The previous surface-only scene is preserved as:
+Assets/SandstormCleanup/Scenes/City Environment - Surface Cleanup.unity
+
+DeepSandBurial.cs owns a runtime clone of the terrain data. Vacuum removal
+lowers height samples using a radial brush, calculates collected mass from
+removed volume, and updates the TerrainCollider with the same heightfield.
+The original city remains below it and becomes visible/collidable as the
+sand is excavated. Existing surface masks then clean the revealed geometry.
+The old small drifts are inactive in the deeply buried scene.
+
+Bins sit on the dune surface using SandCampAnchor.cs. Press R or RETURN TO
+CAMP to get out of a deep excavation and reach the nearest unloading bin.
+The HUD displays local sand depth while aiming at the deep sand.
+Deep burial saves use SandstormCity-DeepBurial-v1.json, leaving the previous
+surface-only save untouched. Changed terrain samples are saved alongside
+surface masks, wallet, tank and upgrades.
+
+Deep-burial verification: Documentation/Deep Burial Verification.txt.
+Checks include standing on sand, ray-hit excavation, volume/tank accounting,
+collider deformation, full tank blocking, terrain save/load, exposing the
+original street, returning to a camp, unloading, and normal automatic suction.
+Terrain updates are throttled to 10 Hz. Mobile hardware profiling of collider
+recooking and save/load remains necessary before claiming a 60 FPS release.
+
+The notes below describe the underlying surface-cleaning systems, which are
+still used on buildings and streets revealed beneath the deep burial.
+
+Normal flow: launch MainMenu (build index 0), then press its existing Play
+button to enter City Environment (build index 1). The Play destination uses
+an explicit scene name, so later build-order changes do not redirect it.
+Inside gameplay, choose UPGRADES -> MAIN MENU to save progress and return.
+The persistent loading overlay is dismissed when the city HUD initializes.
+For direct testing, open City Environment.unity and press Play.
+The original factory scene is preserved. The city uses its existing RFPS rig,
+vacuum viewmodel, motor audio, gun pose and airflow effects.
+
+CAMERA AND SAND TECHNIQUE
+First person follows the explicit request to reuse the existing first-person
+controller. It provides precise aiming for streets and vertical surfaces.
+For a separate one-thumb product, a 40-degree isometric follow camera is the
+better choice: less camera management and a clearer view of nearby bins.
+First person requires movement plus looking, so this scene supplies a left
+joystick, right drag area, auto-suction and automatic bin unloading.
+
+Sand uses unique UV2 atlases and CPU-owned byte masks, with a lightweight URP
+shader blending each surface's original color/texture beneath the coating.
+Unlike a shared world-XZ mask, a roof and the road below have separate masks.
+An editor-generated atlas preserves the source FBX. Collision and rendering
+use the same copied mesh. Raycasts select visible surfaces; a world-space
+radius clears samples around the hit point. The tank receives only the mass
+actually removed. No ReadPixels, GPU readback, or per-frame mesh rebuild.
+Larger meshes use 256x256 masks; ordinary meshes use 128x128. The 12 sculpted
+drifts use 64x64 masks and progressively shrink vertically as mass is removed.
+The city currently contains 241 coated mesh objects plus 12 cleanable heaps.
+
+CONTROLS
+Desktop: WASD movement, mouse look, Shift sprint, Space jump.
+Auto vacuum starts enabled. Turn AUTO off to use hold-left-click suction.
+Escape releases the cursor; clicking the world captures it again.
+UPGRADES opens the workshop and blocks movement/suction while it is open.
+Mobile: left joystick, right drag to look, Jump and hold-Suck buttons.
+AUTO enables hands-free suction while aimed at reachable sand.
+Walk within 5 metres of a teal SAND DROP-OFF bin to automatically unload.
+The HUD gives the nearest bin's direction/distance, mass, coins and progress.
+Eight bins are positioned throughout the city.
+
+FOLDER STRUCTURE
+Assets/SandstormCleanup/
+  Art/City/              Supplied FBX, unchanged
+  Meshes/Cleanable/       Copied meshes with independent UV2 cleaning atlases
+  Materials/             Clean palette, sand coatings, grains and bin materials
+  Shaders/CitySand.shader URP sand/clean blending, main light, shadows and fog
+  Settings/              Basic Vacuum ToolData asset (ScriptableObject)
+  Scripts/               Runtime systems below
+  Editor/                One-time scene integration utility
+  Scenes/                City Environment.unity
+  Prefabs/               Clean city and scene-dependent player rig templates
+Audio is reused from Assets/_Can Em All/Audio/SFX/Vacuum.
+The final scene includes the required bindings; the player template alone
+requires an UpgradeManager, bins, HUD and SaveSystem from a scene.
+
+CORE SCRIPTS, IN DEPENDENCY ORDER
+1. ToolData.cs: designer-configurable base stats, payout and upgrade curves.
+2. UpgradeManager.cs: four upgrade tracks, maximum levels and wallet checks.
+3. SandSurface.cs: atlas rasterization, sample area/mass, painting, progress
+   and compact mask serialization. Dirty textures upload once per frame.
+4. SandDrift.cs: mesh-height scaling driven by remaining sand mass.
+5. PlayerController.cs: city mouse policy, upgraded speed and fall recovery.
+   It delegates movement/physics to RFPSFull.FPSRigidBodyWalker through the
+   existing FactoryInput -> FactoryRFPSInput -> RFPS InputControl adapter.
+6. VacuumGun.cs: visible-surface aiming, bounded collection, capacity, state,
+   curved sand particles, throttled haptics and automatic unloading.
+   FactoryVacuumGun has an opt-in SandMode; its factory cargo path remains
+   the default. SandMode reuses the existing gun, audio, animation and wind
+   crescents, and does not collect factory cans or creatures.
+7. DumpsterZone.cs: proximity/access test and the sand stream outlet.
+8. SaveSystem.cs: versioned JSON, saved masks, wallet, upgrade levels, tank
+   and player position; writes temporary file then replaces the save.
+9. CityHUD.cs / CitySuctionButton.cs: safe-area HUD, desktop/touch controls,
+   progress, gauges and workshop. Existing FactoryTouchArea handles dragging.
+10. DustyWind.cs: camera-following dust volume, transparent soft billboards,
+    gentle turbulence and distance haze. Particle count is capped at 180;
+    collection/dumping grains are capped at 160.
+
+DATA FLOW
+FactoryInput -> RFPS adapter -> existing walker/camera
+ToolData + UpgradeManager -> PlayerController and VacuumGun stats
+Camera ray -> SandSurface.Remove -> tank -> DumpsterZone -> wallet
+SandSurface remaining mass -> HUD and SandDrift height
+SaveSystem -> surface masks + wallet + upgrades + tank + player location
+DustyWind follows the view independently of the cleaning masks.
+
+STARTING BALANCE
+Range 30 m, brush radius 7 m, suction 300 kg/s, tank 9,000 kg.
+This is 25 times the previous 12 kg/s collection rate. A full tank supports
+approximately 30 seconds of uninterrupted collection at the configured rate.
+Walking speed 6 m/s; sprint is 1.5 times walking speed.
+Bins unload at 1,800 kg/s (five seconds for a full base tank) and pay 2 coins/kg.
+Four upgrades: range/width, suction speed, capacity and movement speed.
+Each track starts at 40 coins; price = ceil(40 * 1.7^level).
+Stats multiply by 1.22 per level, maximum eight levels.
+The broad city is a sandbox; these are prototype tuning values.
+Power check: 20 suction strokes at the configured 50 ms tick removed
+approximately 300 kg and lowered the sampled dune by 5.78m. This is a
+controlled fixed-point check; actual clearing depth varies with aiming and
+terrain. See Documentation/Vacuum Power Verification.txt.
+
+SAVE AND RESET
+Application.persistentDataPath/SandstormCity-v1.json
+Saved automatically every 30 seconds, on app pause/quit and after upgrades.
+To start fresh, remove that save while the game is stopped.
+The automated checks use a separate SandstormCity-verification.json slot
+and never overwrite the player's main city save.
+
+VALIDATION
+The Play-mode harness is CityGameplayVerification.cs, editor-only and not
+attached to the saved scene. Add it to a temporary object during Play.
+Report: Documentation/City Gameplay Verification.txt.
+Checks cover equipped gun, complete city component coverage, dust emission,
+movement, ray-hit cleaning, mass accounting, mask round-trip, full capacity,
+out-of-zone unloading, exact payout, no duplicate payout, purchase rejection,
+paid upgrade effects, JSON round-trip and touch joystick release.
+Screenshots were inspected for actual clean-road reveal and correct gauges.
+
+MOBILE PERFORMANCE WORK STILL NEEDED
+- Profile Android and iOS builds on target hardware; Editor FPS is not proof
+  of sustained 60 FPS on a phone.
+- Current masks total approximately 6.3 million texels. Full-city startup
+  rasterization and resident sample arrays are a prototype convenience.
+  Stream districts and bake/pack sample data for production memory budgets.
+- Convert masks to R8 where platform support is verified; profile uploads.
+- Per-renderer masks use MaterialPropertyBlock, so SRP batching must be
+  measured. Shared city meshes/materials alone do not guarantee few draws.
+- Bake lighting/occlusion and use mobile URP shadow distances and LODs.
+- Strip unused weapon assets from a dedicated production RFPS variant.
+- Use ASTC texture compression on supported mobile targets; test fallbacks.
+- Keep dust particle count/overdraw capped and disable shadows on effects.
+- Measure save serialization spikes; dirty-sector/background snapshots are
+  preferable for larger production saves.
+- Test touch ergonomics, safe areas and text layout on portrait/landscape
+  devices. This pass exercised joystick event dispatch in the Editor.
+
+NEXT GAMEPLAY MILESTONES (DESIGN, NOT IMPLEMENTED IN THIS SLICE)
+1. Small tutorial driveway with local completion feedback and bounty.
+2. Gate progression: yard -> residential street -> park -> downtown -> plaza.
+3. Roof-access routes/lifts; roofs are already independently coated, but this
+   pass has not authored routes to every roof or upper facade.
+4. Hidden rewards: attach reward records to surface samples, pay once when
+   their neighborhood clears, and persist the claimed IDs.
+5. Tool unlocks: industrial vacuum (larger brush/capacity), blower (transfer
+   sand rather than delete it), vehicle sweeper (ground footprint) and helper
+   drone (budgeted scheduler visiting surfaces and bins). Extend ToolData
+   with ability IDs and unlock costs; persist ownership and equipped tool.
+6. Tune end-of-sector speck cleanup, celebrations, bounties and economy using
+   measured clearing time. Full city story progression is not wired yet.

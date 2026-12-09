@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: SciFiBarrier_Field
+  m_Shader: {fileID: 4800000, guid: abf957a8321a2dc49bd6c84df257b183, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Alpha: 1
+    - _CellChance: 0.1
+    - _EdgeGlow: 0.07
+    - _FresnelPower: 2.5
+    - _HexSize: 0.21
+    - _LineWidth: 0.05
+    - _PulseSpeed: 0.45
+    - _ScanSpeed: 0.35
+    - _ScrollSpeed: 0
+    m_Colors:
+    - _CellColor: {r: 1.4, g: 1.6, b: 2, a: 1}
+    - _Color: {r: 0.4198113, g: 0.8487541, b: 1, a: 0.11764706}
+    - _EdgeColor: {r: 0, g: 1.4572926, b: 2.8637488, a: 1}
+    - _LineColor: {r: 0.17823224, g: 1.1199213, b: 1.5114098, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

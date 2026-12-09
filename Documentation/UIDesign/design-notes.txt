@@ -1,0 +1,55 @@
+Factory UI design - 13 November 2026
+
+Current UI rules - 19 November 2026 (user requirements)
+- No gems currency is used. Omit gem counters and gem purchase controls even when reference mockups show them. Main Menu cash occupies the former top-right gems slot.
+- Shared logo throughout the game: Assets/_Can Em All/Art/UI/New UI/Slicing/Monster Catch & Can Simulator logo.png.
+- Cash/currency icon: Assets/_Can Em All/Art/UI/New UI/Slicing/Layer 4.png (blue lightning can), not gold coins.
+- Preserve source artwork aspect ratios at every resolution. Backgrounds fill by proportional cropping, never stretching. Fit foreground content within the screen.
+- Loading uses the separate Loading Yellow Fill sprite within Glossy Sci-Fi Loading Bar-1.png; only the fill animates, not the decorative frame.
+- These rules supersede older branding and currency examples below.
+
+Implemented in MainMenu.unity and Can_Em_All.unity. Level Card prefab references also packed.
+Reference: D:/Unity Recordings/Rec 1.mp4, especially 0s (pause), 2s (main menu), 10s+ (HUD).
+Style: angled forest-green sidebar, cream plates, amber primary action, dark inset HUD, teal stamina.
+
+Assets:
+Assets/_Can Em All/Art/UI/SpriteSheets/FactoryUI.png - 31 named UI slices (2048 square), with borders for scalable panels.
+Assets/_Can Em All/Art/UI/SpriteSheets/FactoryUI_Support.png - 50 existing icon/control slices; no loading background.
+Assets/_Can Em All/Art/UI/Backgrounds/FactoryMenu.png - standalone menu/loading background.
+All Image references in both enabled scenes resolve to the sheets or Backgrounds. Text remains editable.
+Unused legacy artwork remains in its original folders; it was not deleted.
+
+Validation:
+Unity compilation passed. Menu Play action opened Can_Em_All. Frames advanced from 190 through 1020.
+Loading overlay was false after factory Start. Money and timer updated. Settings opened successfully.
+Gameplay, menu, settings and upgrade layout screenshots inspected at 1280x720.
+No new runtime console errors in the verification interval. Existing project warnings remain.
+Final sprite reference audit: no off-sheet scene Images, no null Image sprites; support sprite IDs checked across both scenes and Level Card prefab.
+No device build or physical mobile test performed.
+
+Related fix:
+FactorySession.Start hides the persistent loading panel after factory initialization; previously the menu's loading overlay obscured gameplay indefinitely.
+Original user changes to MainMenu.cs and bat artwork retained.
+
+Background generation: built-in image_gen tool, not CLI.
+Prompt:
+Use case: stylized-concept. Create a polished 16:9 landscape background image for the main menu of a playful 3D canning-factory game, no text, no logos, no UI, no borders. Environment must match this exact game: spacious factory hall, lower walls turquoise/teal metal panels, upper walls purple, a broad white horizontal stripe separating them; dark blue steel ceiling trusses, pale cream tiled floor, steel mezzanine with bright yellow safety rails, stairs rising on the right, dark rounded industrial door with yellow black hazard strips, a conveyor and canning machinery toward center right, a few small orange cans on the conveyor and teal plastic crates nearby. High quality stylized 3D game render, clean chunky geometry, warm overhead lighting mixed with cool teal fill, visually inviting slightly mischievous toy factory atmosphere. Wide eye-level view, composition with visual interest and machinery concentrated in right two-thirds; left third quiet and darker for overlay menu. No people or creatures. Full bleed background only. 1920x1080 or closest landscape size.
+
+UI sheet source: Tools/CreateFactoryUISheet.ps1 (deterministic vector-style shapes/icons).
+Editor authoring snippets: Tools/ApplyFactoryUI.cs, Tools/PackFactoryUI.cs, Tools/PolishFactoryUI.cs.
+These are editor eval tools, not runtime game scripts.
+
+Environment palette revision - 13 November 2026
+Matched user's second reference image: purple panels (#50376F), turquoise accents (#16C3BE), off-white labels/plates (#F0F1EE), deep purple ink (#242037).
+Main sheet now has 33 sprites including ToggleOn and ToggleOff; supporting sheet stays separate, and BG remains outside both sheets.
+Updated both enabled scenes, settings controls and upgrade backdrop. Preserved layout and click wiring.
+Verified menu, gameplay and settings in Play Mode, including sound/music state index 1 = on. Camera-rendered previews avoid stale hidden Game view screenshots.
+Final Image audit: all assigned sprites are in SpriteSheets/Backgrounds; two existing connectivity Images have no sprite (solid-color UI).
+Palette authoring tool: Tools/ApplyEnvironmentPalette.cs, applied after the earlier UI setup tools.
+Preview: palette-menu.png, palette-gameplay.png, palette-settings.png.
+
+
+Vacuum gameplay UI baseline - 23 November 2026
+- Preserve the user's current Vacuum Gun UI layout and sprite assignments.
+- Exact scene RectTransform values, active states, sprites and click bindings are recorded in Documentation/UIDesign/vacuum-ui-baseline.txt.
+- Inspect the latest Unity scene before modifying this UI; do not reapply earlier generated layouts over user adjustments.

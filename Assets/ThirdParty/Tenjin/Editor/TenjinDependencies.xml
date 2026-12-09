@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<dependencies>
+    <!-- Native Android SDK shipped with Tenjin Unity SDK 1.15.2. -->
+    <androidPackages>
+        <androidPackage spec="com.tenjin:android-sdk:1.16.1" />
+    </androidPackages>
+</dependencies>

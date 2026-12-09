@@ -1,0 +1,193 @@
+Assets/RFPS/Dependencies/Control-Freak-2/Samples/Shared-Assets/Demo-Chara/Player/Materials/MuzzleFlash-lambert21.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Dependencies/Control-Freak-2/Samples/Shared-Assets/Demo-Chara/Player/Materials/weapon.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Dependencies/Control-Freak-2/Samples/Shared-Assets/Level-Elements/Materials/Crate_A-lambert1.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/Army_boot_texture.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/barrel.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/blinn1.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/Brick_Main3.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/BrickHouse/Brick_Main3.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/BrickHouse/Cement_Floor2.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/BrickHouse/Plaster1_03C.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/BrickHouse/Roof_Metal3.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/BrickHouse/Wood2B.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/BullsEye.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/can.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/Cement_Floor2.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/Chair.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/color3.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/Crate.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/house.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/logends.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/logs.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/Plaster1_03C.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/RCF_Chair1_Tex_A.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/RCF_Shelf1_Tex_B.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/redBarrel.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/Roof_Metal3.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/S1.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/S3.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/Shelf.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/space_cruiser_4_color_1.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/SpaceShip.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/TargetSword.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/wood.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Materials/Wood2B.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/Boat/Meshes/Materials/Boat-01 - Default.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/bricks/Materials/brick_01_d.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/bricks/Materials/plaster_01_d.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/bricks/Materials/rubblebrick.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/doors/Materials/door_1.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/RockBlobs/Materials/RockJagged0021Diffuse.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/ShantyTown/ChainLinkFence/Materials/ChainLinkFence.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/ShantyTown/ConcreteWall/Materials/ConcreteWall3.mat : Legacy Shaders/Bumped Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/ShantyTown/ConcreteWall/Materials/Ladder.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/ShantyTown/WoodFence/Materials/WoodFence1.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/ShantyTown/WoodPlank/Materials/WoodPlank.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/TableWood/Materials/wood_01_d.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/Terrain Assets/Materials/Cliff (Sandstone).mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/Terrain Assets/Materials/Forest Floor.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/Terrain Assets/Materials/Grass (Meadows).mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/Terrain Assets/Materials/Grass&Rock.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/Terrain Assets/Materials/Pebbles.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/Terrain Assets/Materials/Sand (Beach Wet2).mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/Terrain Assets/Trees Ambient-Occlusion/Materials/pinesprite.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/Terrain Assets/Trees Ambient-Occlusion/Materials/scotspinetypea-pinetrunk.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/Water/Materials/WaterStandard.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/Water/Objects/Materials/lambert2.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Demo/Other/Water/Objects/Materials/water plane-lambert1.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/GunsTexturesAndMaterials/Materials/AK47.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/GunsTexturesAndMaterials/Materials/AK47Rec.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/GunsTexturesAndMaterials/Materials/lens.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/GunsTexturesAndMaterials/Materials/M4.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/GunsTexturesAndMaterials/Materials/mp5sd.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/GunsTexturesAndMaterials/Materials/New Material.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/GunsTexturesAndMaterials/Materials/pistolmain.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/GunsTexturesAndMaterials/Materials/Scope.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/GunsTexturesAndMaterials/Materials/shelll.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/GunsTexturesAndMaterials/Materials/shotgbarrel.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/GunsTexturesAndMaterials/Materials/shotgdiffuse.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/GunsTexturesAndMaterials/Materials/shotgparts2.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/GunsTexturesAndMaterials/Materials/Sniper.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/GunsTexturesAndMaterials/Materials/w_mp510.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/GunsTexturesAndMaterials/Materials/w_mp512.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/GunsTexturesAndMaterials/Textures/Sniper/Materials/SniperMain.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Image Effects/Environment/Water/Water/Materials/WaterPlaneMaterial.mat : Standard (Specular setup) -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Image Effects/Environment/Water/Water (Basic)/Materials/WaterDefault.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Image Effects/Environment/Water/Water4/Materials/OceanPlaneMaterial.mat : Standard (Specular setup) -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Image Effects/PostProcessing/Utilities/CustomMotionTexture/Materials/UVChecker.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/AK47.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/AK47Rec.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/apple.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/Arrow_Shaft.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/Arrowhead.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/Bow.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/canteen.mat : Legacy Shaders/Bumped Specular -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/crosshair.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/FlashlightTexture.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/Grenade.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/Grenade2.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/Grenade3.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/Hands2.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/healthkit copy.mat : Legacy Shaders/Specular -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/ImpactMarks/BulletDebris.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/ImpactMarks/dirt1.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/ImpactMarks/dirt2.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/ImpactMarks/dirt3.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/ImpactMarks/glass1.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/ImpactMarks/glass2.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/ImpactMarks/glass3.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/ImpactMarks/glassDebris.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/ImpactMarks/MeleeMark1.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/ImpactMarks/metal1.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/ImpactMarks/metal2.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/ImpactMarks/metal3.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/ImpactMarks/wood1.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/ImpactMarks/wood2.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/ImpactMarks/wood3.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/ImpactMarks/woodDebris.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/Katana.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/knife.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/landMine.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/lens.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/M4.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/m1911_tex.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/m_floor_02.mat : Legacy Shaders/Specular -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/mp5sd.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/pistolmain.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/quiver.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/Scope.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/shelll.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/Shield.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/shotgbarrel.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/shotgdiffuse.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/shotgparts.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/shotgparts2.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/Sniper.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/SniperRec.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/SoldierSleeve.mat : Legacy Shaders/Bumped Specular -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/Sword.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/VisibleSoldier.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/w_mp510.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Materials/w_mp512.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Materials/lambert1.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Materials/Unity_soldier_Body_DIF_wip.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Player/MainMenuCharacter.fbm/Materials/t_base_fingerless_glove_color.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Player/MainMenuCharacter.fbm/Materials/tm_leet_v2_body_variantb_color.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Player/MainMenuCharacter.fbm/Materials/tm_leet_v2_head_variantb_color.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Player/MainMenuCharacter.fbm/Materials/tm_leet_v2_lower_body_variantb_color.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Player/MainMenuCharacter.fbm/Materials/w_model_bare_arms_133_color.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Player/Materials/body01.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Player/Materials/head01.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Player/Materials/lambert2.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Player/Materials/M4-lambert2.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Player/Materials/m4.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Player/Materials/m4tex.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Player/Materials/unity_pilot_01BC-lambert2.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Player/Materials/unity_pilot_01BC-unity_pilot_body_01.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Player/Materials/unity_pilot_body_01_dif.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Player/Materials/unity_pilot_head.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Player/Materials/unity_pilot_head_01_dif.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Player/Materials/Unity_soldier_Body_DIF_wip.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/Materials/lambert1.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/AK47_Model_001.fbm/ak47_1_ss_fm_d.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/AK47_Model_001.fbm/Materials/ak47_1_ss_fm_d.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/k2c/Material #120.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/knife_Model/Materials/bowie_knife_1_s_bw_d.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/l96_Model/l96a1_1_cyber_d Selection.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/l96_Model/l96a1_1_cyber_d.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/l96_Model/Materials/l96a1_1_cyber_d.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Guns/New_Material_5.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Guns textures/New Material 1.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Guns textures/New Material 2.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Guns textures/New Material 3.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Guns textures/New Material 4.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Guns textures/New Material 5.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Guns textures/New Material 6.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Guns textures/New Material.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Materials/Material #44.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Materials/Material #45.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Materials/Material #47.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Materials/Material #59.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Materials/Material #72.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Materials/mosinnagant_1_sp_nc_d.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Materials/mp5a5_1_r_cb_d.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Materials/mp7a1_1_sp_am_d.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Materials/New Material.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Materials/pasted__Material #33.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Materials/Scope_Rings_Mount_Ring_Tops.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/Latest/Materials/Scope_Rings_Mount_Straight.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/mp5a5_Model/mp5a5_1_r_cb_d.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Models/Weapons/NewWeapons/pistol_Model/base_d.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Objects/NPCs/AndroidNPC/Materials/Robot_Color.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Objects/NPCs/RobotNPC/Materials/gun_colour_and_ambocc.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Objects/NPCs/RobotNPC/Materials/robot_colour_and_ambocc2.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Objects/NPCs/SoldierNPC/Materials/Soldier/Copy of unity_goodsoldier_body_dif_wip.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Objects/NPCs/SoldierNPC/Materials/Soldier/unity_goodsoldier_body_dif_wip.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Objects/NPCs/SoldierNPC/Materials/Soldier/unity_goodsoldier_head_dif_01.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Objects/NPCs/SoldierNPC/Materials/Soldier/unity_soldier_body_dif_wip.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Objects/NPCs/SoldierNPC/Materials/Soldier/unity_soldier_head_dif_01.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Objects/NPCs/SoldierNPC/Meshes/Materials/lambert2.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Objects/NPCs/SoldierNPC/Meshes/Materials/Unity_soldier_Body_DIF_wip.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Objects/NPCs/SoldierNPC/Meshes/Materials/Unity_soldier_Head_DIF_01.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Objects/NPCs/ZombieNPC/Materials/zombie.mat : Standard -> Universal Render Pipeline/Lit
+Assets/RFPS/Package/Objects/NPCs/ZombieNPC/Meshes/Materials/difusse.mat : Legacy Shaders/Diffuse -> Universal Render Pipeline/Lit

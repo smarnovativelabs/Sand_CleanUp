@@ -1,0 +1,275 @@
+[
+  {
+    "name": "ButtonCream",
+    "border": 22,
+    "x": 16,
+    "y": 16,
+    "width": 480,
+    "height": 112
+  },
+  {
+    "name": "ButtonGold",
+    "border": 22,
+    "x": 512,
+    "y": 16,
+    "width": 480,
+    "height": 112
+  },
+  {
+    "name": "PanelCream",
+    "border": 24,
+    "x": 1008,
+    "y": 16,
+    "width": 480,
+    "height": 280
+  },
+  {
+    "name": "HudFrame",
+    "border": 22,
+    "x": 16,
+    "y": 152,
+    "width": 480,
+    "height": 96
+  },
+  {
+    "name": "ButtonTeal",
+    "border": 22,
+    "x": 512,
+    "y": 152,
+    "width": 480,
+    "height": 112
+  },
+  {
+    "name": "CardDark",
+    "border": 24,
+    "x": 16,
+    "y": 280,
+    "width": 480,
+    "height": 280
+  },
+  {
+    "name": "ButtonDark",
+    "border": 22,
+    "x": 512,
+    "y": 288,
+    "width": 480,
+    "height": 112
+  },
+  {
+    "name": "BarFrame",
+    "border": 18,
+    "x": 512,
+    "y": 424,
+    "width": 480,
+    "height": 64
+  },
+  {
+    "name": "BarFill",
+    "border": 0,
+    "x": 512,
+    "y": 516,
+    "width": 480,
+    "height": 28
+  },
+  {
+    "name": "MenuSidebar",
+    "border": 0,
+    "x": 1008,
+    "y": 320,
+    "width": 488,
+    "height": 1000
+  },
+  {
+    "name": "ActionRing",
+    "border": 0,
+    "x": 16,
+    "y": 600,
+    "width": 140,
+    "height": 140
+  },
+  {
+    "name": "ActionTeal",
+    "border": 0,
+    "x": 176,
+    "y": 600,
+    "width": 140,
+    "height": 140
+  },
+  {
+    "name": "JoystickBase",
+    "border": 0,
+    "x": 336,
+    "y": 600,
+    "width": 140,
+    "height": 140
+  },
+  {
+    "name": "JoystickKnob",
+    "border": 0,
+    "x": 496,
+    "y": 600,
+    "width": 140,
+    "height": 140
+  },
+  {
+    "name": "White",
+    "border": 0,
+    "x": 680,
+    "y": 600,
+    "width": 32,
+    "height": 32
+  },
+  {
+    "name": "IconPlay",
+    "border": 0,
+    "x": 16,
+    "y": 800.0,
+    "width": 96,
+    "height": 96
+  },
+  {
+    "name": "IconGear",
+    "border": 0,
+    "x": 136,
+    "y": 800.0,
+    "width": 96,
+    "height": 96
+  },
+  {
+    "name": "IconCan",
+    "border": 0,
+    "x": 256,
+    "y": 800.0,
+    "width": 96,
+    "height": 96
+  },
+  {
+    "name": "IconGift",
+    "border": 0,
+    "x": 376,
+    "y": 800.0,
+    "width": 96,
+    "height": 96
+  },
+  {
+    "name": "IconBack",
+    "border": 0,
+    "x": 496,
+    "y": 800.0,
+    "width": 96,
+    "height": 96
+  },
+  {
+    "name": "IconClose",
+    "border": 0,
+    "x": 616,
+    "y": 800.0,
+    "width": 96,
+    "height": 96
+  },
+  {
+    "name": "IconPause",
+    "border": 0,
+    "x": 736,
+    "y": 800.0,
+    "width": 96,
+    "height": 96
+  },
+  {
+    "name": "IconBolt",
+    "border": 0,
+    "x": 856,
+    "y": 800.0,
+    "width": 96,
+    "height": 96
+  },
+  {
+    "name": "IconSun",
+    "border": 0,
+    "x": 16,
+    "y": 920.0,
+    "width": 96,
+    "height": 96
+  },
+  {
+    "name": "IconCheck",
+    "border": 0,
+    "x": 136,
+    "y": 920.0,
+    "width": 96,
+    "height": 96
+  },
+  {
+    "name": "IconSound",
+    "border": 0,
+    "x": 256,
+    "y": 920.0,
+    "width": 96,
+    "height": 96
+  },
+  {
+    "name": "IconMusic",
+    "border": 0,
+    "x": 376,
+    "y": 920.0,
+    "width": 96,
+    "height": 96
+  },
+  {
+    "name": "IconHand",
+    "border": 0,
+    "x": 496,
+    "y": 920.0,
+    "width": 96,
+    "height": 96
+  },
+  {
+    "name": "IconJump",
+    "border": 0,
+    "x": 616,
+    "y": 920.0,
+    "width": 96,
+    "height": 96
+  },
+  {
+    "name": "IconBat",
+    "border": 0,
+    "x": 736,
+    "y": 920.0,
+    "width": 96,
+    "height": 96
+  },
+  {
+    "name": "IconRotate",
+    "border": 0,
+    "x": 856,
+    "y": 920.0,
+    "width": 96,
+    "height": 96
+  },
+  {
+    "name": "ToggleOn",
+    "border": 0,
+    "x": 16,
+    "y": 1100,
+    "width": 180,
+    "height": 64
+  },
+  {
+    "name": "ToggleOff",
+    "border": 0,
+    "x": 240,
+    "y": 1100,
+    "width": 180,
+    "height": 64
+  }
+,
+  {
+    "name": "ButtonCloseRed",
+    "border": 0,
+    "x": 16,
+    "y": 1200,
+    "width": 96,
+    "height": 96
+  }
+]

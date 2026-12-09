@@ -1,0 +1,4 @@
+var p=UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>("Assets/_Can Em All/Prefabs/Can Em All/OrangeCreature.prefab");var r=p.GetComponentInChildren<UnityEngine.SkinnedMeshRenderer>();var m=new UnityEngine.Mesh();r.BakeMesh(m);var weights=r.sharedMesh.boneWeights;var lines=new System.Collections.Generic.List<string>();
+for(int b=0;b<r.bones.Length;b++){if(!r.bones[b].name.StartsWith("Eye"))continue;var pts=new System.Collections.Generic.List<UnityEngine.Vector3>();for(int i=0;i<m.vertexCount;i++){var w=weights[i];if((w.boneIndex0==b&&w.weight0>.4f)||(w.boneIndex1==b&&w.weight1>.4f))pts.Add(r.transform.TransformPoint(m.vertices[i]));} if(pts.Count>0){var bounds=new UnityEngine.Bounds(pts[0],UnityEngine.Vector3.zero);foreach(var pt in pts)bounds.Encapsulate(pt);lines.Add(r.bones[b].name+" count "+pts.Count+" bounds "+bounds);}}
+return string.Join("\n",lines);
+

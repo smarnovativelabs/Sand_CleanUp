@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Creature Wounds
+  m_Shader: {fileID: 4800000, guid: fc299bad8a6166f43b6f210d07161b4b, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _CrackAmount: 0.6
+    - _CrackScale: 9
+    - _Damage: 0
+    - _EdgeWidth: 0.02
+    - _NoiseAmount: 0.032
+    - _NoiseScale: 14
+    - _RibCount: 3.2
+    - _Roundness: 0.35
+    m_Colors:
+    - _BoneColor: {r: 0.94, g: 0.91, b: 0.83, a: 1}
+    - _CrackColor: {r: 0.41999996, g: 0.32999998, b: 0.26999995, a: 1}
+    - _FleshColor: {r: 0.54999995, g: 0.04, b: 0.049999982, a: 1}
+    - _GapColor: {r: 0.15999997, g: 0.015, b: 0.02, a: 1}
+    - _SocketColor: {r: 0.12999997, g: 0.03, b: 0.03, a: 1}
+    - _WoundA: {r: 0, g: 0, b: 0, a: 0}
+    - _WoundB: {r: 0, g: 0, b: 0, a: 0}
+    - _WoundC: {r: 0, g: 0, b: 0, a: 0}
+    - _WoundD: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

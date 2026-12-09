@@ -1,0 +1,1481 @@
+fileFormatVersion: 2
+guid: 8df74bf65cd1f1c439c8318764e689be
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 6947643908580803763
+    second: Support_000_Support_000_Layer 4
+  - first:
+      213: 3202807575592951703
+    second: Support_001_Support_001_SS1 Food Processor_17
+  - first:
+      213: -7810444194540782341
+    second: Support_002_Support_002_Icon_RV
+  - first:
+      213: 401190249389426045
+    second: Support_003_Support_003_ChatGPT Image Nov 4, 2026, 04_32_02 PM-2
+  - first:
+      213: -7105042400884230600
+    second: Support_004_Support_004_Icon_Cash
+  - first:
+      213: -2258389171451249128
+    second: Support_005_Support_005_SS3 Food Processor_1
+  - first:
+      213: -5514240482401596370
+    second: Support_006_Support_006_SS3 Food Processor_10
+  - first:
+      213: -3764956562524947279
+    second: Support_007_Support_007_SS3 Food Processor_2
+  - first:
+      213: -4466971640152153842
+    second: Support_008_Support_008_SS3 Food Processor_3
+  - first:
+      213: -8142348300921487530
+    second: Support_009_Support_009_SS3 Food Processor_9
+  - first:
+      213: 285116884397538442
+    second: Support_010_Support_010_SS3 Food Processor_5
+  - first:
+      213: 5511641305136890337
+    second: Support_011_Support_011_SS1 Food Processor_73
+  - first:
+      213: -2157651890404379703
+    second: Support_012_Support_012_Exit Icon
+  - first:
+      213: -255416442816466831
+    second: Support_013_Support_013_Toggle Off
+  - first:
+      213: -6534523338840843810
+    second: Support_014_Support_014_ChatGPT Image Nov 5, 2026, 04_16_48 PM-5
+  - first:
+      213: -6147640008525254298
+    second: Support_015_Support_016_SS2 Food Processor_3
+  - first:
+      213: -1162185539741336273
+    second: Support_016_Support_017_ChatGPT Image Nov 5, 2026, 04_16_45 PM-4
+  - first:
+      213: -8001984857087685638
+    second: Support_017_Support_018_SS1 Food Processor_80
+  - first:
+      213: -6220127346084757840
+    second: Support_018_Support_019_ChatGPT Image Nov 5, 2026, 04_16_56 PM-8
+  - first:
+      213: 3963819158012819165
+    second: Support_019_Support_020_Slider Fill
+  - first:
+      213: 8216216559506361335
+    second: Support_020_Support_021_ChatGPT Image Nov 5, 2026, 04_16_53 PM-7
+  - first:
+      213: -2023604658653538560
+    second: Support_021_Support_022_ChatGPT Image Nov 5, 2026, 04_16_58 PM-9
+  - first:
+      213: -5934505528631084252
+    second: Support_022_Support_023_UISprite
+  - first:
+      213: 4721812772429398984
+    second: Support_023_Support_024_UIMask
+  - first:
+      213: 9073663348714836934
+    second: Support_024_Support_025_Briefcase_Addition_22
+  - first:
+      213: -5208790160589708773
+    second: Support_025_Support_026_ChatGPT Image Nov 4, 2026, 04_32_23 PM-8
+  - first:
+      213: -3321119345459239481
+    second: Support_026_Support_027_ChatGPT Image Nov 4, 2026, 04_32_19 PM-7
+  - first:
+      213: -3029188533739769780
+    second: Support_027_Support_028_ChatGPT Image Nov 4, 2026, 04_32_02 PM-2
+  - first:
+      213: 6633576854542902021
+    second: Support_028_Support_029_ChatGPT Image Nov 4, 2026, 04_32_05 PM-3
+  - first:
+      213: 6880193660917427854
+    second: Support_029_Support_030_Background
+  - first:
+      213: 957974966389435474
+    second: Support_030_Support_031_wifi transparent
+  - first:
+      213: 3664840213993520406
+    second: Support_031_Support_032_SS1 Food Processor_88
+  - first:
+      213: 7254046571874266570
+    second: Support_032_Support_033_SS1 Food Processor_87
+  - first:
+      213: -1442818029771112077
+    second: Support_033_Support_034_SS2 Food Processor_7
+  - first:
+      213: 7527610966828398584
+    second: Support_034_Support_035_SS2 Food Processor_8
+  - first:
+      213: -9207405774301578106
+    second: Support_035_Support_036_crosshair
+  - first:
+      213: -5114471702003607377
+    second: Support_036_Support_037_crosshair_red
+  - first:
+      213: 2566507520342301040
+    second: Support_037_Support_038_hitmark
+  - first:
+      213: -7657030196015166060
+    second: Support_038_Support_039_PickUpHand
+  - first:
+      213: 4505328075479697610
+    second: Support_039_Support_040_SwapArrows
+  - first:
+      213: 8536225509712816514
+    second: Support_040_Support_041_noPickup
+  - first:
+      213: 2626162440045598747
+    second: Support_041_Support_042_bloodScreenSplatter
+  - first:
+      213: -3517932036015545756
+    second: Support_042_Support_043_Reticle1
+  - first:
+      213: -7760379679827867240
+    second: Support_043_Support_044_FrameBlue
+  - first:
+      213: -5523166539120176550
+    second: Support_044_Support_045_FramePurple
+  - first:
+      213: -6372988115491643620
+    second: Support_045_Support_046_Layer 2
+  - first:
+      213: -5015152911034924853
+    second: Support_046_Support_047_Layer 12
+  - first:
+      213: 9117293709830831706
+    second: Support_047_Support_048_NamePlate
+  - first:
+      213: 7817403721779097491
+    second: Support_048_Support_049_PlayBtn
+  - first:
+      213: 719161379550524153
+    second: Support_049_Support_050_LockedBtn
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Support_000_Layer 4
+      rect:
+        serializedVersion: 2
+        x: 1249
+        y: 3220
+        width: 191
+        height: 223
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3b48ddc135dfa6060800000000000000
+      internalID: 4705312880590780142
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_001_SS1 Food Processor_17
+      rect:
+        serializedVersion: 2
+        x: 4001
+        y: 438
+        width: 61
+        height: 74
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79fd5235588a27c20800000000000000
+      internalID: -920789376229294070
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_002_Icon_RV
+      rect:
+        serializedVersion: 2
+        x: 3928
+        y: 2243
+        width: 124
+        height: 131
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bfc7266f26abb9390800000000000000
+      internalID: 8616748292624202128
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_003_ChatGPT Image Nov 4, 2026, 04_32_02 PM-2
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1536
+        height: 1024
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d75053ef760519500800000000000000
+      internalID: 6245393877562758937
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_004_Icon_Cash
+      rect:
+        serializedVersion: 2
+        x: 618
+        y: 3961
+        width: 140
+        height: 132
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 836f43d9491d56d90800000000000000
+      internalID: -5297876934282458408
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_005_SS3 Food Processor_1
+      rect:
+        serializedVersion: 2
+        x: 3724
+        y: 1723
+        width: 334
+        height: 431
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81e3f07930798a0e0800000000000000
+      internalID: 5317392555748803836
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_006_SS3 Food Processor_10
+      rect:
+        serializedVersion: 2
+        x: 1456
+        y: 2563
+        width: 373
+        height: 473
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e2ccf583f7b7973b0800000000000000
+      internalID: 3568161934473462239
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_007_SS3 Food Processor_2
+      rect:
+        serializedVersion: 2
+        x: 1456
+        y: 3044
+        width: 334
+        height: 430
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1bcbce734ff20cbc0800000000000000
+      internalID: 2715614350097784451
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_008_SS3 Food Processor_3
+      rect:
+        serializedVersion: 2
+        x: 3753
+        y: 0
+        width: 339
+        height: 430
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e01acf6d5f02202c0800000000000000
+      internalID: -119639510381563987
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_009_SS3 Food Processor_9
+      rect:
+        serializedVersion: 2
+        x: 3662
+        y: 656
+        width: 379
+        height: 327
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65fb11e3c51900f80800000000000000
+      internalID: 1482898811844396187
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_010_SS3 Food Processor_5
+      rect:
+        serializedVersion: 2
+        x: 981
+        y: 3879
+        width: 201
+        height: 141
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8c3bf5bb40f4f300800000000000000
+      internalID: 3652019906811456752
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_011_SS1 Food Processor_73
+      rect:
+        serializedVersion: 2
+        x: 4001
+        y: 592
+        width: 70
+        height: 54
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e10e0aa0984d7c40800000000000000
+      internalID: 5854876542673434422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_012_Exit Icon
+      rect:
+        serializedVersion: 2
+        x: 1249
+        y: 3451
+        width: 178
+        height: 170
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c33f73990b7e02e0800000000000000
+      internalID: 5214172053701172772
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_013_Toggle Off
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 3220
+        width: 1241
+        height: 512
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17071283914947cf0800000000000000
+      internalID: -1204733360441165053
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_014_ChatGPT Image Nov 5, 2026, 04_16_48 PM-5
+      rect:
+        serializedVersion: 2
+        x: 1456
+        y: 1723
+        width: 1241
+        height: 512
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed954eb05a5b055a0800000000000000
+      internalID: 2345744863063157071
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_016_SS2 Food Processor_3
+      rect:
+        serializedVersion: 2
+        x: 1361
+        y: 3812
+        width: 68
+        height: 53
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6617fdcdbf13faaa0800000000000000
+      internalID: -2495009701247299366
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_017_ChatGPT Image Nov 5, 2026, 04_16_45 PM-4
+      rect:
+        serializedVersion: 2
+        x: 3088
+        y: 0
+        width: 657
+        height: 648
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f2d3f9cb8661fdfe0800000000000000
+      internalID: -828335028253241230
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_018_SS1 Food Processor_80
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 3879
+        width: 791
+        height: 74
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: afbcb373b2d33f090800000000000000
+      internalID: 1799934483030676053
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_019_ChatGPT Image Nov 5, 2026, 04_16_56 PM-8
+      rect:
+        serializedVersion: 2
+        x: 1456
+        y: 2243
+        width: 1829
+        height: 312
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 156.03067, y: 93.664116, z: 156.03067, w: 93.664116}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0bebce6622bada9a0800000000000000
+      internalID: 2890399421757361072
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_020_Slider Fill
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 3740
+        width: 1353
+        height: 131
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 65.5, y: 39.300003, z: 0, w: 39.300003}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd6fd33e580520730800000000000000
+      internalID: -9106757864613982512
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_021_ChatGPT Image Nov 5, 2026, 04_16_53 PM-7
+      rect:
+        serializedVersion: 2
+        x: 3225
+        y: 1723
+        width: 491
+        height: 509
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7fb0f03fd6dd50270800000000000000
+      internalID: 3101456567339357698
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_022_ChatGPT Image Nov 5, 2026, 04_16_58 PM-9
+      rect:
+        serializedVersion: 2
+        x: 3088
+        y: 656
+        width: 566
+        height: 352
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0075123d846bae3e0800000000000000
+      internalID: 3722952177764179944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_023_UISprite
+      rect:
+        serializedVersion: 2
+        x: 3662
+        y: 991
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 10, y: 10, z: 10, w: 10}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42b3a500aa664ada0800000000000000
+      internalID: -6185360718793473200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_024_UIMask
+      rect:
+        serializedVersion: 2
+        x: 3742
+        y: 991
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 10, y: 10, z: 10, w: 10}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c38e8403bf378140800000000000000
+      internalID: 1319069683609346923
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_025_Briefcase_Addition_22
+      rect:
+        serializedVersion: 2
+        x: 3782
+        y: 991
+        width: 30
+        height: 26
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6c311a7cdb02ced70800000000000000
+      internalID: 9023540974248358909
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_026_ChatGPT Image Nov 4, 2026, 04_32_23 PM-8
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1032
+        width: 1448
+        height: 1086
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b12208042f8a6b7b0800000000000000
+      internalID: 7201288496805429834
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_027_ChatGPT Image Nov 4, 2026, 04_32_19 PM-7
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 2126
+        width: 1448
+        height: 1086
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c569352d8309e1d0800000000000000
+      internalID: 8864259440817194602
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_028_ChatGPT Image Nov 4, 2026, 04_32_02 PM-2
+      rect:
+        serializedVersion: 2
+        x: 1544
+        y: 0
+        width: 1536
+        height: 1024
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4031c0f31926f5d0800000000000000
+      internalID: -6709084994522403126
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_029_ChatGPT Image Nov 4, 2026, 04_32_05 PM-3
+      rect:
+        serializedVersion: 2
+        x: 1456
+        y: 1032
+        width: 2048
+        height: 683
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5036845c0033f0c50800000000000000
+      internalID: -4510385292328347041
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_030_Background
+      rect:
+        serializedVersion: 2
+        x: 3702
+        y: 991
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 10, y: 10, z: 10, w: 10}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8ea0e88eab5b7f50800000000000000
+      internalID: 4390910323087474033
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_031_wifi transparent
+      rect:
+        serializedVersion: 2
+        x: 3611
+        y: 2243
+        width: 309
+        height: 261
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 25ceb5708296b4d00800000000000000
+      internalID: -6902013051528427213
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_032_SS1 Food Processor_88
+      rect:
+        serializedVersion: 2
+        x: 799
+        y: 3879
+        width: 174
+        height: 170
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 61d76a9e1c02cd230800000000000000
+      internalID: 4424255307859559119
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_033_SS1 Food Processor_87
+      rect:
+        serializedVersion: 2
+        x: 1837
+        y: 2970
+        width: 296
+        height: 420
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: acda4bc6cec8ba460800000000000000
+      internalID: -5317954859854498950
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_034_SS2 Food Processor_7
+      rect:
+        serializedVersion: 2
+        x: 1249
+        y: 3629
+        width: 120
+        height: 89
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 371c6f375a41afbe0800000000000000
+      internalID: -6733088376674689968
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_035_SS2 Food Processor_8
+      rect:
+        serializedVersion: 2
+        x: 1190
+        y: 3879
+        width: 151
+        height: 110
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f734259a42777860800000000000000
+      internalID: 3690319259927554439
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_036_crosshair
+      rect:
+        serializedVersion: 2
+        x: 3512
+        y: 1032
+        width: 569
+        height: 565
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 68cbfdf2b39b83080800000000000000
+      internalID: -3980877162832173695
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_037_crosshair_red
+      rect:
+        serializedVersion: 2
+        x: 2705
+        y: 1723
+        width: 512
+        height: 508
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa8994ca51fb509b0800000000000000
+      internalID: 3184459873137952777
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_038_hitmark
+      rect:
+        serializedVersion: 2
+        x: 1053
+        y: 4028
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0791f57edf01e9320800000000000000
+      internalID: 2086185518636929183
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_039_PickUpHand
+      rect:
+        serializedVersion: 2
+        x: 4001
+        y: 520
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 49d831cfa93ccb590800000000000000
+      internalID: -8510115811476142880
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_040_SwapArrows
+      rect:
+        serializedVersion: 2
+        x: 1377
+        y: 3629
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac8cf8fa304268e30800000000000000
+      internalID: 6419067796694366430
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_041_noPickup
+      rect:
+        serializedVersion: 2
+        x: 1361
+        y: 3740
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2896f0dcfd3c67670800000000000000
+      internalID: -4583147490101576702
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_042_bloodScreenSplatter
+      rect:
+        serializedVersion: 2
+        x: 1837
+        y: 3398
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b18146143d0027420800000000000000
+      internalID: 4915041031543129821
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_043_Reticle1
+      rect:
+        serializedVersion: 2
+        x: 981
+        y: 4028
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 462a359b37bcd2fc0800000000000000
+      internalID: -5793466204801829136
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_044_FrameBlue
+      rect:
+        serializedVersion: 2
+        x: 1837
+        y: 2563
+        width: 320
+        height: 399
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 99.75, y: 99.75, z: 99.75, w: 99.75}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 89943b52cc79d4490800000000000000
+      internalID: 1182843343784091759
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_045_FramePurple
+      rect:
+        serializedVersion: 2
+        x: 1456
+        y: 3482
+        width: 325
+        height: 400
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 100, y: 100, z: 100, w: 100}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a521b60bb45c953b0800000000000000
+      internalID: 4153693847647216242
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_046_Layer 2
+      rect:
+        serializedVersion: 2
+        x: 3293
+        y: 2243
+        width: 310
+        height: 301
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c1f955213199e87a0800000000000000
+      internalID: -4731024215367845825
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_047_Layer 12
+      rect:
+        serializedVersion: 2
+        x: 3753
+        y: 438
+        width: 240
+        height: 179
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc04f73bff8966ab0800000000000000
+      internalID: 5779715383667547988
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_048_NamePlate
+      rect:
+        serializedVersion: 2
+        x: 3512
+        y: 1605
+        width: 300
+        height: 74
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5ebe57d252278e70800000000000000
+      internalID: -225463384877930041
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_049_PlayBtn
+      rect:
+        serializedVersion: 2
+        x: 315
+        y: 3961
+        width: 295
+        height: 99
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39fa57e344ffc7c60800000000000000
+      internalID: -4511274644861121603
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Support_050_LockedBtn
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 3961
+        width: 307
+        height: 97
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f2f944e679faf900800000000000000
+      internalID: -6436049737743874102
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Support_000_Layer 4: 4705312880590780142
+      Support_000_Support_000_Layer 4: 6947643908580803763
+      Support_001_SS1 Food Processor_17: -920789376229294070
+      Support_001_Support_001_SS1 Food Processor_17: 3202807575592951703
+      Support_002_Icon_RV: 8616748292624202128
+      Support_002_Support_002_Icon_RV: -7810444194540782341
+      Support_003_ChatGPT Image Nov 4, 2026, 04_32_02 PM-2: 6245393877562758937
+      Support_003_Support_003_ChatGPT Image Nov 4, 2026, 04_32_02 PM-2: 401190249389426045
+      Support_004_Icon_Cash: -5297876934282458408
+      Support_004_Support_004_Icon_Cash: -7105042400884230600
+      Support_005_SS3 Food Processor_1: 5317392555748803836
+      Support_005_Support_005_SS3 Food Processor_1: -2258389171451249128
+      Support_006_SS3 Food Processor_10: 3568161934473462239
+      Support_006_Support_006_SS3 Food Processor_10: -5514240482401596370
+      Support_007_SS3 Food Processor_2: 2715614350097784451
+      Support_007_Support_007_SS3 Food Processor_2: -3764956562524947279
+      Support_008_SS3 Food Processor_3: -119639510381563987
+      Support_008_Support_008_SS3 Food Processor_3: -4466971640152153842
+      Support_009_SS3 Food Processor_9: 1482898811844396187
+      Support_009_Support_009_SS3 Food Processor_9: -8142348300921487530
+      Support_010_SS3 Food Processor_5: 3652019906811456752
+      Support_010_Support_010_SS3 Food Processor_5: 285116884397538442
+      Support_011_SS1 Food Processor_73: 5854876542673434422
+      Support_011_Support_011_SS1 Food Processor_73: 5511641305136890337
+      Support_012_Exit Icon: 5214172053701172772
+      Support_012_Support_012_Exit Icon: -2157651890404379703
+      Support_013_Support_013_Toggle Off: -255416442816466831
+      Support_013_Toggle Off: -1204733360441165053
+      Support_014_ChatGPT Image Nov 5, 2026, 04_16_48 PM-5: 2345744863063157071
+      Support_014_Support_014_ChatGPT Image Nov 5, 2026, 04_16_48 PM-5: -6534523338840843810
+      Support_015_Loading Bg_0: -4752527600839825744
+      Support_015_Support_016_SS2 Food Processor_3: -6147640008525254298
+      Support_016_SS2 Food Processor_3: -2495009701247299366
+      Support_016_Support_017_ChatGPT Image Nov 5, 2026, 04_16_45 PM-4: -1162185539741336273
+      Support_017_ChatGPT Image Nov 5, 2026, 04_16_45 PM-4: -828335028253241230
+      Support_017_Support_018_SS1 Food Processor_80: -8001984857087685638
+      Support_018_SS1 Food Processor_80: 1799934483030676053
+      Support_018_Support_019_ChatGPT Image Nov 5, 2026, 04_16_56 PM-8: -6220127346084757840
+      Support_019_ChatGPT Image Nov 5, 2026, 04_16_56 PM-8: 2890399421757361072
+      Support_019_Support_020_Slider Fill: 3963819158012819165
+      Support_020_Slider Fill: -9106757864613982512
+      Support_020_Support_021_ChatGPT Image Nov 5, 2026, 04_16_53 PM-7: 8216216559506361335
+      Support_021_ChatGPT Image Nov 5, 2026, 04_16_53 PM-7: 3101456567339357698
+      Support_021_Support_022_ChatGPT Image Nov 5, 2026, 04_16_58 PM-9: -2023604658653538560
+      Support_022_ChatGPT Image Nov 5, 2026, 04_16_58 PM-9: 3722952177764179944
+      Support_022_Support_023_UISprite: -5934505528631084252
+      Support_023_Support_024_UIMask: 4721812772429398984
+      Support_023_UISprite: -6185360718793473200
+      Support_024_Support_025_Briefcase_Addition_22: 9073663348714836934
+      Support_024_UIMask: 1319069683609346923
+      Support_025_Briefcase_Addition_22: 9023540974248358909
+      Support_025_Support_026_ChatGPT Image Nov 4, 2026, 04_32_23 PM-8: -5208790160589708773
+      Support_026_ChatGPT Image Nov 4, 2026, 04_32_23 PM-8: 7201288496805429834
+      Support_026_Support_027_ChatGPT Image Nov 4, 2026, 04_32_19 PM-7: -3321119345459239481
+      Support_027_ChatGPT Image Nov 4, 2026, 04_32_19 PM-7: 8864259440817194602
+      Support_027_Support_028_ChatGPT Image Nov 4, 2026, 04_32_02 PM-2: -3029188533739769780
+      Support_028_ChatGPT Image Nov 4, 2026, 04_32_02 PM-2: -6709084994522403126
+      Support_028_Support_029_ChatGPT Image Nov 4, 2026, 04_32_05 PM-3: 6633576854542902021
+      Support_029_ChatGPT Image Nov 4, 2026, 04_32_05 PM-3: -4510385292328347041
+      Support_029_Support_030_Background: 6880193660917427854
+      Support_030_Background: 4390910323087474033
+      Support_030_Support_031_wifi transparent: 957974966389435474
+      Support_031_Support_032_SS1 Food Processor_88: 3664840213993520406
+      Support_031_wifi transparent: -6902013051528427213
+      Support_032_SS1 Food Processor_88: 4424255307859559119
+      Support_032_Support_033_SS1 Food Processor_87: 7254046571874266570
+      Support_033_SS1 Food Processor_87: -5317954859854498950
+      Support_033_Support_034_SS2 Food Processor_7: -1442818029771112077
+      Support_034_SS2 Food Processor_7: -6733088376674689968
+      Support_034_Support_035_SS2 Food Processor_8: 7527610966828398584
+      Support_035_SS2 Food Processor_8: 3690319259927554439
+      Support_035_Support_036_crosshair: -9207405774301578106
+      Support_036_Support_037_crosshair_red: -5114471702003607377
+      Support_036_crosshair: -3980877162832173695
+      Support_037_Support_038_hitmark: 2566507520342301040
+      Support_037_crosshair_red: 3184459873137952777
+      Support_038_Support_039_PickUpHand: -7657030196015166060
+      Support_038_hitmark: 2086185518636929183
+      Support_039_PickUpHand: -8510115811476142880
+      Support_039_Support_040_SwapArrows: 4505328075479697610
+      Support_040_Support_041_noPickup: 8536225509712816514
+      Support_040_SwapArrows: 6419067796694366430
+      Support_041_Support_042_bloodScreenSplatter: 2626162440045598747
+      Support_041_noPickup: -4583147490101576702
+      Support_042_Support_043_Reticle1: -3517932036015545756
+      Support_042_bloodScreenSplatter: 4915041031543129821
+      Support_043_Reticle1: -5793466204801829136
+      Support_043_Support_044_FrameBlue: -7760379679827867240
+      Support_044_FrameBlue: 1182843343784091759
+      Support_044_Support_045_FramePurple: -5523166539120176550
+      Support_045_FramePurple: 4153693847647216242
+      Support_045_Support_046_Layer 2: -6372988115491643620
+      Support_046_Layer 2: -4731024215367845825
+      Support_046_Support_047_Layer 12: -5015152911034924853
+      Support_047_Layer 12: 5779715383667547988
+      Support_047_Support_048_NamePlate: 9117293709830831706
+      Support_048_NamePlate: -225463384877930041
+      Support_048_Support_049_PlayBtn: 7817403721779097491
+      Support_049_PlayBtn: -4511274644861121603
+      Support_049_Support_050_LockedBtn: 719161379550524153
+      Support_050_LockedBtn: -6436049737743874102
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

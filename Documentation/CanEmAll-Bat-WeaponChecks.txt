@@ -1,0 +1,29 @@
+PASS
+Equip animation blocks premature attacks
+Bat equips with visible right hand
+Attack input starts bat swing
+Bat charges stamina before contact without instant damage
+Bat recovery prevents duplicate same-frame attack
+Weapon switch cannot cancel pending contact
+Bat contact applies configured bonus damage once
+Recovery does not repeat damage and returns to ready pose
+Creature pickup succeeds with bat selected
+Creature immediately hides bat and hands
+Creature carry blocks weapon attack
+Creature rotation keeps weapon hidden
+Creature release restores selected bat
+Can pickup succeeds with bat selected
+Can immediately hides bat and hands
+Can carry blocks weapon attack
+Can rotation keeps weapon hidden
+Can release restores selected bat
+Crate pickup succeeds with bat selected
+Crate immediately hides bat and hands
+Crate carry blocks weapon attack
+Crate rotation keeps weapon hidden
+Crate release restores selected bat
+Unequip lowers weapon before disabling renderer
+Unequip ends with weapon and hands hidden
+Fist attack remains available after unequip
+Blocked gameplay suppresses equipped viewmodel
+Equipment recovers after gameplay resumes

@@ -1,0 +1,228 @@
+fileFormatVersion: 2
+guid: 5c654278b5b8f4a49931bea1f692e1fc
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Stamina Empty
+      rect:
+        serializedVersion: 2
+        x: 232
+        y: 14
+        width: 1700
+        height: 347
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4209ddc486c46494d8db6647d65b57ff
+      internalID: 650129888
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Stamina Green
+      rect:
+        serializedVersion: 2
+        x: 611
+        y: 441
+        width: 1248
+        height: 157
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline:
+      - - {x: 624, y: 1.5699997}
+        - {x: 623.34186, y: 11.611381}
+        - {x: 621.37866, y: 21.48095}
+        - {x: 618.14404, y: 31.009838}
+        - {x: 613.69336, y: 40.035}
+        - {x: 608.10266, y: 48.402016}
+        - {x: 601.4677, y: 55.967724}
+        - {x: 593.90204, y: 62.602673}
+        - {x: 585.53503, y: 68.19334}
+        - {x: 576.5098, y: 72.64405}
+        - {x: 566.98096, y: 75.87867}
+        - {x: 557.1114, y: 77.84185}
+        - {x: 547.07, y: 78.5}
+        - {x: -547.07, y: 78.5}
+        - {x: -557.1114, y: 77.84186}
+        - {x: -566.98096, y: 75.87867}
+        - {x: -576.5098, y: 72.64406}
+        - {x: -585.53503, y: 68.19334}
+        - {x: -593.90204, y: 62.602673}
+        - {x: -601.4677, y: 55.967724}
+        - {x: -608.10266, y: 48.402016}
+        - {x: -613.69336, y: 40.035004}
+        - {x: -618.14404, y: 31.00984}
+        - {x: -621.37866, y: 21.480955}
+        - {x: -623.34186, y: 11.611389}
+        - {x: -624, y: 1.569993}
+        - {x: -624, y: -1.5700064}
+        - {x: -623.34186, y: -11.611385}
+        - {x: -621.37866, y: -21.480951}
+        - {x: -618.14404, y: -31.009836}
+        - {x: -613.69336, y: -40.034996}
+        - {x: -608.10266, y: -48.40201}
+        - {x: -601.4677, y: -55.96772}
+        - {x: -593.90204, y: -62.602665}
+        - {x: -585.535, y: -68.19334}
+        - {x: -576.5098, y: -72.64405}
+        - {x: -566.98096, y: -75.87868}
+        - {x: -557.1114, y: -77.84185}
+        - {x: -547.07, y: -78.5}
+        - {x: 547.07, y: -78.5}
+        - {x: 557.1114, y: -77.84186}
+        - {x: 566.98096, y: -75.87867}
+        - {x: 576.5098, y: -72.64404}
+        - {x: 585.535, y: -68.19334}
+        - {x: 593.90204, y: -62.602665}
+        - {x: 601.4677, y: -55.96773}
+        - {x: 608.10266, y: -48.40201}
+        - {x: 613.69336, y: -40.035015}
+        - {x: 618.14404, y: -31.009836}
+        - {x: 621.37866, y: -21.480967}
+        - {x: 623.34186, y: -11.6113825}
+        - {x: 624, y: -1.5699862}
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 79e3f21c6118a80429b8b247b4f70ac8
+      internalID: -1342341564
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Stamina Empty: 650129888
+      Stamina Green: -1342341564
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

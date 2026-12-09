@@ -1,0 +1,12 @@
+Reference: https://www.youtube.com/watch?v=c_FJ2L3EvJM&t=8s
+Unity Dust Particles / Dust Storm Tutorial by Firemind.
+Reviewed opening effect, final storm example around 2:56 and the tutorial transcript.
+Applied its sand-matched tint, increased emission and directional wind approach to the current URP project.
+
+City configuration: stormStrength 0.8, stormSpeed 11 m/s, cloud cap 320.
+Layered with the existing Wind VFX URP dust specs (cap 180) and flows (cap 48).
+Irregular soft cloud alpha, randomized rotation/size, fade-in/out, world-space movement and slowly varying gusts.
+Storm follows the player without moving already-emitted clouds; haze varies with gust strength.
+Live preview: 274 clouds, 154 dust specs and 36 wind flows. No Unity console errors.
+Screenshot: Documentation/Tutorial Dust Storm.png
+Performance limits are particle caps; mobile-device profiling has not been performed.

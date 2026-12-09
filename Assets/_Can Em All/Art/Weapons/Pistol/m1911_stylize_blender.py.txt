@@ -1,0 +1,184 @@
+"""Stylized repaint of the RFPS M1911 viewmodel texture.
+Bakes flat bright part colours + banded AO/top light + edge highlights into the gun's existing UV layout,
+then keeps the original painted details (serrations, screws, ejection port) as a soft high-pass.
+Usage: blender -b --factory-startup --python stylize.py -- <fbx> <orig_albedo> <out_png> <preview_png> [size]
+"""
+import bpy, sys, math
+import numpy as np
+
+args = sys.argv[sys.argv.index("--") + 1:]
+FBX, ORIG, OUT, PREVIEW = args[:4]
+SIZE = int(args[4]) if len(args) > 4 else 2048
+
+def hexcol(h):
+    h = h.lstrip('#')
+    c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    # sRGB -> linear for the emission bake (image saved as sRGB)
+    return tuple(((x + .055) / 1.055) ** 2.4 if x > .04045 else x / 12.92 for x in c) + (1,)
+
+PALETTE = {
+    "slide":  hexcol("#FF8A1E"),  # bright orange
+    "frame":  hexcol("#F6EBCF"),  # cream
+    "grip":   hexcol("#22C7D3"),  # teal panels
+    "dark":   hexcol("#2C3244"),  # trigger, hammer, sights, magazine
+    "barrel": hexcol("#A9C2D8"),  # light steel blue
+    "brass":  hexcol("#FFC83D"),  # cartridge
+}
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.fbx(filepath=FBX)
+for name in ("polySurface8", "polySurface9"):
+    o = bpy.data.objects.get(name)
+    if o: bpy.data.objects.remove(o, do_unlink=True)
+GUN = [bpy.data.objects[n] for n in ("GunBody", "polySurface25", "Hammer", "Magazine", "polySurface24")]
+
+orig = bpy.data.images.load(ORIG)
+ow, oh = orig.size
+opx = np.array(orig.pixels[:], dtype=np.float32).reshape(oh, ow, 4)  # bottom-up rows, linear? jpg -> sRGB values stored
+
+def sample(u, v):
+    x = min(ow - 1, max(0, int(u * ow))); y = min(oh - 1, max(0, int(v * oh)))
+    return opx[y, x, :3]
+
+def classify(obj, poly, uv):
+    if obj.name == "polySurface25": return "slide"
+    if obj.name == "Hammer" or obj.name == "polySurface24": return "dark"
+    us = [uv.data[i].uv for i in poly.loop_indices]
+    u = sum(p.x for p in us) / len(us); v = sum(p.y for p in us) / len(us)
+    r, g, b = sample(u, v)
+    lum = .3 * r + .59 * g + .11 * b
+    if r - b > .12 and r > g and lum > .35: return "brass"
+    if obj.name == "Magazine": return "dark"
+    # Grip panel only when (almost) every corner of the face samples the brown wood, so frame faces
+    # bordering the panel are not painted teal.
+    def brown(c):
+        cr, cg, cb = c; cl = .3 * cr + .59 * cg + .11 * cb
+        return cr - cb > .05 and cr > cg > cb and cl < .45
+    if brown((r, g, b)): return "grip"  # pixels outside the wood are turned back to frame colour after the bake
+    if u > .69 and v < .345: return "barrel"
+    if u > .69 and v < .6: return "dark"
+    return "frame"
+
+target = bpy.data.images.new("stylized", SIZE, SIZE, alpha=False)
+target.colorspace_settings.name = 'sRGB'
+
+def make_material(part):
+    m = bpy.data.materials.new("S_" + part)
+    m.use_nodes = True
+    nt = m.node_tree; N = nt.nodes; L = nt.links
+    N.clear()
+    out = N.new("ShaderNodeOutputMaterial")
+    emit = N.new("ShaderNodeEmission")
+    L.new(emit.outputs[0], out.inputs[0])
+    col = N.new("ShaderNodeRGB"); col.outputs[0].default_value = PALETTE[part]
+    # Banded ambient occlusion (cavities darker in steps).
+    ao = N.new("ShaderNodeAmbientOcclusion"); ao.samples = 24; ao.only_local = True; ao.inputs["Distance"].default_value = .006
+    aor = N.new("ShaderNodeValToRGB"); aor.color_ramp.interpolation = 'CONSTANT'
+    e = aor.color_ramp.elements; e[0].position = 0; e[0].color = (.62, .62, .62, 1); e[1].position = .55; e[1].color = (.86, .86, .86, 1)
+    e3 = e.new(.82); e3.color = (1, 1, 1, 1)
+    L.new(ao.outputs["AO"], aor.inputs[0])
+    # Toon top light: faces turned up/forward get a lighter band.
+    geo = N.new("ShaderNodeNewGeometry")
+    dot = N.new("ShaderNodeVectorMath"); dot.operation = 'DOT_PRODUCT'; dot.inputs[1].default_value = (0.0, 0.35, 0.94)
+    L.new(geo.outputs["Normal"], dot.inputs[0])
+    lr = N.new("ShaderNodeValToRGB"); lr.color_ramp.interpolation = 'CONSTANT'
+    f = lr.color_ramp.elements; f[0].position = 0; f[0].color = (.84, .84, .84, 1); f[1].position = .2; f[1].color = (1, 1, 1, 1)
+    f3 = f.new(.75); f3.color = (1.12, 1.12, 1.12, 1)
+    L.new(dot.outputs["Value"], lr.inputs[0])
+    m1 = N.new("ShaderNodeMix"); m1.data_type = 'RGBA'; m1.blend_type = 'MULTIPLY'; m1.inputs[0].default_value = 1
+    L.new(col.outputs[0], m1.inputs[6]); L.new(aor.outputs[0], m1.inputs[7])
+    m2 = N.new("ShaderNodeMix"); m2.data_type = 'RGBA'; m2.blend_type = 'MULTIPLY'; m2.inputs[0].default_value = 1
+    L.new(m1.outputs[2], m2.inputs[6]); L.new(lr.outputs[0], m2.inputs[7])
+    # Edge highlight from the bevel normal (rounded hard edges catch light, cartoon style).
+    bev = N.new("ShaderNodeBevel"); bev.samples = 8; bev.inputs["Radius"].default_value = .00045
+    d2 = N.new("ShaderNodeVectorMath"); d2.operation = 'DOT_PRODUCT'
+    L.new(bev.outputs[0], d2.inputs[0]); L.new(geo.outputs["Normal"], d2.inputs[1])
+    edge = N.new("ShaderNodeMapRange"); edge.inputs["From Min"].default_value = .995; edge.inputs["From Max"].default_value = .93
+    edge.inputs["To Min"].default_value = 0; edge.inputs["To Max"].default_value = .75
+    L.new(d2.outputs["Value"], edge.inputs["Value"])
+    hl = N.new("ShaderNodeMix"); hl.data_type = 'RGBA'; hl.blend_type = 'SCREEN'
+    hl.inputs[7].default_value = (.85, .85, .8, 1)
+    L.new(edge.outputs["Result"], hl.inputs[0]); L.new(m2.outputs[2], hl.inputs[6])
+    L.new(hl.outputs[2], emit.inputs["Color"])
+    img = N.new("ShaderNodeTexImage"); img.image = target
+    N.active = img; img.select = True
+    return m
+
+mats = {p: make_material(p) for p in PALETTE}
+counts = {p: 0 for p in PALETTE}
+for obj in GUN:
+    me = obj.data
+    uv = me.uv_layers.active
+    me.materials.clear()
+    for p in PALETTE: me.materials.append(mats[p])
+    order = list(PALETTE)
+    for poly in me.polygons:
+        part = classify(obj, poly, uv)
+        poly.material_index = order.index(part); counts[part] += 1
+print("PARTS", counts)
+
+sc = bpy.context.scene
+sc.render.engine = 'CYCLES'
+sc.cycles.device = 'CPU'
+sc.cycles.samples = 48
+sc.render.bake.margin = 12
+sc.render.bake.use_clear = True
+bpy.ops.object.select_all(action='DESELECT')
+for o in GUN: o.select_set(True)
+bpy.context.view_layer.objects.active = GUN[0]
+bpy.ops.object.bake(type='EMIT', margin=12, use_clear=True)
+print("BAKED")
+
+# Keep the original painted detail as a soft high-pass (serrations, screws, port edges, grip checkering).
+px = np.array(target.pixels[:], dtype=np.float32).reshape(SIZE, SIZE, 4)
+o2 = orig.copy(); o2.scale(SIZE, SIZE)
+src = np.array(o2.pixels[:], dtype=np.float32).reshape(SIZE, SIZE, 4)[:, :, :3]
+lum = src @ np.array([.3, .59, .11], dtype=np.float32)
+def box(a, r):
+    c = np.cumsum(np.cumsum(np.pad(a, ((r + 1, r), (r + 1, r)), mode='edge'), 0), 1)
+    k = 2 * r + 1
+    return (c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]) / (k * k)
+detail = lum - box(lum, max(2, SIZE // 256))
+detail = np.clip(detail * 1.6, -.22, .22)
+baked = px[:, :, :3]
+filled = baked.sum(axis=2) > 0.001
+# Grip faces can reach past the wood panel: keep teal only where the original texture is brown wood.
+woodpx = (src[:, :, 0] - src[:, :, 2] > .04) & (src[:, :, 0] > src[:, :, 1]) & (src[:, :, 1] > src[:, :, 2]) & (lum < .45)
+dil = (box(woodpx.astype(np.float32), 7) > .12).astype(np.float32)  # close the checkering highlights
+wood = box(dil, 4) > .97
+tealpx = (baked[:, :, 1] > baked[:, :, 0] * 1.6) & (baked[:, :, 2] > baked[:, :, 0] * 1.6)
+fix = tealpx & ~wood
+ratio = (np.array(PALETTE["frame"][:3]) / np.array(PALETTE["grip"][:3])) ** (1 / 2.2)  # stored pixels are sRGB
+baked[fix] = np.clip(baked[fix] * ratio, 0, 1)
+print("GRIPFIX", int(fix.sum()), "teal", int(tealpx.sum()))
+rgb = np.clip(baked * (1 + detail[:, :, None]), 0, 1)
+rgb[~filled] = np.array(PALETTE["dark"][:3]) ** (1 / 2.2)
+px[:, :, :3] = rgb; px[:, :, 3] = 1
+target.pixels = px.ravel()
+target.filepath_raw = OUT; target.file_format = 'PNG'; target.save()
+print("SAVED", OUT)
+
+# Preview: gun with the new texture, side view.
+pm = bpy.data.materials.new("preview"); pm.use_nodes = True
+bsdf = pm.node_tree.nodes["Principled BSDF"]; tex = pm.node_tree.nodes.new("ShaderNodeTexImage")
+tex.image = bpy.data.images.load(OUT); pm.node_tree.links.new(tex.outputs[0], bsdf.inputs["Base Color"])
+bsdf.inputs["Roughness"].default_value = .45
+for o in GUN:
+    for i in range(len(o.data.materials)): o.data.materials[i] = pm
+mn = [min((o.matrix_world @ __import__('mathutils').Vector(c))[i] for o in GUN for c in o.bound_box) for i in range(3)]
+mx = [max((o.matrix_world @ __import__('mathutils').Vector(c))[i] for o in GUN for c in o.bound_box) for i in range(3)]
+ctr = [(a + b) / 2 for a, b in zip(mn, mx)]
+cam_data = bpy.data.cameras.new("cam"); cam_data.type = 'ORTHO'; cam_data.ortho_scale = max(mx[1] - mn[1], mx[2] - mn[2]) * 1.15
+cam = bpy.data.objects.new("cam", cam_data); sc.collection.objects.link(cam)
+cam.location = (ctr[0] - .3, ctr[1], ctr[2]); cam.rotation_euler = (math.radians(90), 0, math.radians(-90))
+sc.camera = cam
+cam_data.clip_start = .001; cam_data.clip_end = 10
+for rot, energy in (((50, 0, -120), 3.5), ((-30, 0, -40), 1.5)):
+    ld = bpy.data.lights.new("l", 'SUN'); ld.energy = energy
+    lo = bpy.data.objects.new("l", ld); lo.rotation_euler = tuple(math.radians(a) for a in rot); sc.collection.objects.link(lo)
+sc.world = bpy.data.worlds.new("w"); sc.world.color = (.25, .25, .28)
+sc.render.engine = 'BLENDER_EEVEE' if 'BLENDER_EEVEE' in [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items] else 'BLENDER_EEVEE_NEXT'
+sc.render.resolution_x = 900; sc.render.resolution_y = 600
+sc.render.filepath = PREVIEW
+bpy.ops.render.render(write_still=True)
+print("PREVIEW", PREVIEW)

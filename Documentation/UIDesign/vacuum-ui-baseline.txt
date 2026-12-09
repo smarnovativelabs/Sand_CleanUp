@@ -1,0 +1,52 @@
+Vacuum Gun UI baseline — 2026-11-23
+User requested preserving their current gameplay UI changes. This snapshot records the scene as found, not a reconstruction of which changes were made by whom. Keep these values unless the user requests further adjustments.
+Scene: Assets/_Can Em All/Scenes/Can_Em_All.unity
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Punch | active=True | anchors=(1.0000, 0.0000)..(1.0000, 0.0000) | pivot=(0.5000, 0.5000) | position=(-140.0000, 255.0000) | size=(174.0000, 174.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+  Sprite: Assets/_Can Em All/Art/UI/New UI/Slicing/Gameplay/HUD Action Disc.png | preserveAspect=True | type=Simple
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Punch/Label | active=True | anchors=(0.5000, 0.5000)..(0.5000, 0.5000) | pivot=(0.5000, 0.5000) | position=(0.0000, -50.4600) | size=(139.2000, 26.1000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Punch/Action Icon | active=True | anchors=(0.5000, 0.5000)..(0.5000, 0.5000) | pivot=(0.5000, 0.5000) | position=(0.0000, 0.0000) | size=(100.0000, 100.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+  Sprite: Assets/_Can Em All/Art/UI/New UI/Slicing/Missing sprites/Layer 1.png | preserveAspect=True | type=Simple
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Punch/Vacuum Suck Icon | active=False | anchors=(0.5000, 0.5000)..(0.5000, 0.5000) | pivot=(0.5000, 0.5000) | position=(5.0000, 4.3293) | size=(143.0351, 138.9869) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+  Sprite: Assets/_Can Em All/Art/UI/New UI/Slicing/Gameplay/HUD Suck Icon.png | preserveAspect=True | type=Simple
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Weapon Selection | active=True | anchors=(0.5000, 0.0000)..(0.5000, 0.0000) | pivot=(0.5000, 0.5000) | position=(0.0000, 85.0000) | size=(760.0000, 125.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Weapon Selection/Selected Highlight | active=False | anchors=(0.5000, 0.5000)..(0.5000, 0.5000) | pivot=(0.5000, 0.5000) | position=(100.0000, 0.0000) | size=(204.0000, 118.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+  Sprite: Assets/_Can Em All/Art/UI/New UI/Slicing/Gameplay/HUD Weapon Slot.png | preserveAspect=True | type=Simple
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Weapon Selection/Selected Highlight | active=False | anchors=(0.5000, 0.5000)..(0.5000, 0.5000) | pivot=(0.5000, 0.5000) | position=(-100.0000, 0.0000) | size=(204.0000, 118.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+  Sprite: Assets/_Can Em All/Art/UI/New UI/Slicing/Gameplay/HUD Weapon Slot.png | preserveAspect=True | type=Simple
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Weapon Selection/Bat Toggle | active=True | anchors=(0.5000, 0.5000)..(0.5000, 0.5000) | pivot=(0.5000, 0.5000) | position=(0.0000, 0.0000) | size=(196.0000, 110.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+  Sprite: Assets/_Can Em All/Art/UI/New UI/Slicing/Gameplay/HUD Weapon Slots Mockup.png | preserveAspect=True | type=Simple
+  Click: SelectBat
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Weapon Selection/Bat Toggle/Action Icon | active=True | anchors=(0.5000, 0.5000)..(0.5000, 0.5000) | pivot=(0.5000, 0.5000) | position=(0.0000, -2.0000) | size=(110.0000, 110.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 120.00)
+  Sprite: Assets/_Can Em All/Art/UI/New UI/Slicing/Gameplay/HUD Bat Icon.png | preserveAspect=True | type=Simple
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Weapon Selection/Vacuum Slot | active=True | anchors=(0.5000, 0.5000)..(0.5000, 0.5000) | pivot=(0.5000, 0.5000) | position=(200.0000, 0.0000) | size=(196.0000, 110.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+  Sprite: Assets/_Can Em All/Art/UI/New UI/Slicing/Gameplay/HUD Weapon Slots Mockup.png | preserveAspect=True | type=Simple
+  Click: SelectVacuum
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Weapon Selection/Vacuum Slot/Action Icon | active=True | anchors=(0.5000, 0.5000)..(0.5000, 0.5000) | pivot=(0.5000, 0.5000) | position=(0.0000, 0.0000) | size=(120.0000, 70.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 180.00, 0.00)
+  Sprite: Assets/_Can Em All/Art/UI/New UI/Slicing/Gameplay/HUD Vacuum Icon.png | preserveAspect=True | type=Simple
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Weapon Selection/Empty Hands Slot | active=True | anchors=(0.5000, 0.5000)..(0.5000, 0.5000) | pivot=(0.5000, 0.5000) | position=(-200.0000, 0.0000) | size=(196.0000, 110.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+  Sprite: Assets/_Can Em All/Art/UI/New UI/Slicing/Gameplay/HUD Weapon Slots Mockup.png | preserveAspect=True | type=Simple
+  Click: SelectEmptyHands
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Weapon Selection/Empty Hands Slot/Action Icon | active=True | anchors=(0.5000, 0.5000)..(0.5000, 0.5000) | pivot=(0.5000, 0.5000) | position=(0.0000, 0.0000) | size=(64.0000, 64.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+  Sprite: Assets/_Can Em All/Art/UI/New UI/Slicing/Missing sprites/Layer 1.png | preserveAspect=True | type=Simple
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Weapon Selection/Previous Weapon | active=True | anchors=(0.5000, 0.5000)..(0.5000, 0.5000) | pivot=(0.5000, 0.5000) | position=(-340.0000, 0.0000) | size=(70.0000, 70.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+  Sprite: Assets/_Can Em All/Art/UI/New UI/Slicing/Gameplay/HUD Action Disc.png | preserveAspect=True | type=Simple
+  Click: PreviousWeapon
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Weapon Selection/Previous Weapon/Label | active=True | anchors=(0.5000, 0.5000)..(0.5000, 0.5000) | pivot=(0.5000, 0.5000) | position=(-3.0000, 8.0000) | size=(85.0000, 85.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Weapon Selection/Next Weapon | active=True | anchors=(0.5000, 0.5000)..(0.5000, 0.5000) | pivot=(0.5000, 0.5000) | position=(340.0000, 0.0000) | size=(70.0000, 70.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+  Sprite: Assets/_Can Em All/Art/UI/New UI/Slicing/Gameplay/HUD Action Disc.png | preserveAspect=True | type=Simple
+  Click: NextWeapon
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Weapon Selection/Next Weapon/Label | active=True | anchors=(0.5000, 0.5000)..(0.5000, 0.5000) | pivot=(0.5000, 0.5000) | position=(3.0000, 8.0000) | size=(85.0000, 85.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Vacuum Controls | active=False | anchors=(0.0000, 0.0000)..(1.0000, 1.0000) | pivot=(0.5000, 0.5000) | position=(0.0000, 0.0000) | size=(0.0000, 0.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Vacuum Controls/Type | active=True | anchors=(1.0000, 0.0000)..(1.0000, 0.0000) | pivot=(0.5000, 0.5000) | position=(-322.0000, 300.0000) | size=(104.0000, 104.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+  Sprite: Assets/_Can Em All/Art/UI/New UI/Slicing/Gameplay/HUD Action Disc.png | preserveAspect=True | type=Simple
+  Click: CycleKind
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Vacuum Controls/Type/Action Icon | active=True | anchors=(0.5000, 0.5000)..(0.5000, 0.5000) | pivot=(0.5000, 0.5000) | position=(1.8146, 4.1604) | size=(85.0000, 85.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+  Sprite: Assets/_Can Em All/Art/UI/New UI/Slicing/Gameplay/HUD Type Icon.png | preserveAspect=True | type=Simple
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Vacuum Controls/Capacity Info | active=True | anchors=(1.0000, 0.0000)..(1.0000, 0.0000) | pivot=(0.5000, 0.5000) | position=(-1355.2000, 745.2469) | size=(237.4900, 111.5457) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+  Sprite: Assets/_Can Em All/Art/UI/New UI/Slicing/Gameplay/HUD Weapon Slot.png | preserveAspect=False | type=Simple
+  Click: CycleKind
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Vacuum Controls/Capacity Info/Vacuum Capacity | active=True | anchors=(0.5000, 0.5000)..(0.5000, 0.5000) | pivot=(0.5000, 0.5000) | position=(0.0000, 0.0000) | size=(255.0000, 66.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Vacuum Controls/Eject | active=True | anchors=(1.0000, 0.0000)..(1.0000, 0.0000) | pivot=(0.5000, 0.5000) | position=(-310.0000, 145.0000) | size=(124.0000, 124.0000) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+  Sprite: Assets/_Can Em All/Art/UI/New UI/Slicing/Gameplay/HUD Action Disc.png | preserveAspect=True | type=Simple
+Factory Gameplay/Factory HUD/Safe Area/Gameplay Controls/Vacuum Controls/Eject/Action Icon | active=True | anchors=(0.5000, 0.5000)..(0.5000, 0.5000) | pivot=(0.5000, 0.5000) | position=(6.4000, 4.1876) | size=(98.1536, 98.1536) | scale=(1.0000, 1.0000, 1.0000) | rotation=(0.00, 0.00, 0.00)
+  Sprite: Assets/_Can Em All/Art/UI/New UI/Slicing/Gameplay/HUD Eject Icon.png | preserveAspect=True | type=Simple

@@ -1,0 +1,6 @@
+Main menu theme: SANDSTORM CLEANUP
+Asset: Assets/SandstormCleanup/Art/UI/Buried City Menu.png
+Generated using the built-in image_gen tool. The title is editable TextMesh Pro UI.
+
+Final generation prompt:
+Use case: stylized-concept. Asset type: landscape 16:9 main menu background for a Unity sand cleaning game. A once bustling modern industrial city almost buried beneath immense golden sand dunes. Clearly recognizable upper floors and rooftops of many concrete apartment buildings, factory warehouses, water towers and a few taller towers emerge from the sand. Streets and lower floors completely buried. Stylized polished low-poly 3D game art with broad clean shapes and appealing warm sand and muted teal architecture. Wide cinematic vista, buildings on both sides and across the middle distance, sweeping dunes leading into the city, soft dusty wind blowing streaks of sand near the surface, hazy sunny sky. Center upper area has calm sky space for a game title overlay, bottom center has simple dunes for buttons. Bright readable inviting exploration atmosphere. No people, no weapons, no text, no logos, no UI, no watermarks. Landscape widescreen composition.

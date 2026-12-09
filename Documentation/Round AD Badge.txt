@@ -1,0 +1,5 @@
+Built-in image_gen edit of the supplied AD badge reference.
+Asset: Assets/SandstormCleanup/Art/UI/Round AD Badge.png
+Current version: red interior, edited using built-in image_gen.
+Final edit prompt: Change ONLY the teal enamel interior to rich bright crimson red enamel. Preserve the gold rim, cream AD letters, circular shape, proportions, bevel, texture, lighting and shadows. Transparent background outside circle, same padding and composition. No additional elements or text.
+Prompt: Make the supplied AD badge perfectly circular, retaining its sandy gold beveled rim, deep teal enamel face and raised cream AD lettering. Omit editor chrome and checkerboard. Center letters, minimize ornaments for small-scale readability, transparent exterior, equal padding, no other text.

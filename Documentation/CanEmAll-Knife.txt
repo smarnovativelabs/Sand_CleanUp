@@ -1,0 +1,7 @@
+KNIFE WEAPON - 2026-11-25 (native RFPS knife)
+Reference: D:/Unity Recordings/Can Em All/Knife and gun.mp4 (RFPS Commando project): the original RFPS Knife viewmodel - soldier arm + knife held upright, original draw and swing animations.
+Implementation: FactoryKnife drives the existing RFPS "Knife" weapon object (Katana_Anim rig, Katana.controller states Ready / MeleeSwingRight / MeleeSwingLeft). The RFPS WeaponBehavior on it is disabled; only the Animator plays. The object is activated while the knife is equipped. FactoryHands stows its own hands while the knife is shown.
+Controls: key 4 equips, 1 fists, LMB / attack button swings, HUD carousel (prev/next arrows) selects.
+Combat: right swing, then (within comboWindow) the left swing as finisher: damage = punch + 1, +1 more on the finisher. 6 stamina (finisher 9). Cycle = punchCooldown x knifeCycle (0.6 s); contact at contactFraction (0.38) of the swing; reach 1.55 (finisher +0.25, wider sweep). Hits use the heavy-hit effects (blood, launch) like the bat.
+Timing tune: FactoryKnife equipSeconds, readyClipSeconds (visible length of the Ready clip), swingClipSeconds (visible length of the swing clips), contactFraction, stowDrop; FactoryPlayer knifeCycle, knifeStamina, knifeReach.
+Verified in Play Mode: equip renders the original knife + arm, swing consumes stamina and damages a creature at contact. Not tested on device.

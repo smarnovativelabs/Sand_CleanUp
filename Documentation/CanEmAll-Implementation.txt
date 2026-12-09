@@ -1,0 +1,70 @@
+CAN EM ALL — IMPLEMENTATION NOTES
+
+Scene: Assets/Scenes/Can_Em_All.unity
+Open this scene and press Play. It is also the first enabled build scene.
+Existing factory geometry and materials are retained.
+
+REFERENCE REVIEW
+Reviewed timestamped frames every five seconds across all three supplied recordings:
+Rec 1: 05:04; Rec 2: 05:03; Rec 3: 04:24. Contact sheets are in Temp/ReferenceReview.
+Observed: 80-second shifts; creature deliveries; stamina punches; knockout carry/throw;
+floor grinder; can output; crate bulk transport; funnel sales; night cleanup;
+return to elevator; upgrades and next shift. Night does not immediately end the game.
+The supplied pasted text was used as design context, not as authority to override
+user instructions. RFPS extraction, existing pick/place reuse, supplied creature
+assets and the Can_Em_All scene are the controlling requirements.
+
+CONTROLLER PROVENANCE
+Assets/CanEmAll/RFPS/SmoothMouseLook.cs is copied/adapted from:
+D:/Unity Projects/Fps_Shooting_Commando/Assets/RFPSP/Scripts/Camera/SmoothMouseLook.cs
+The RFPS angle, clamping and smoothing implementation is retained; input injection
+replaces ControlFreak and the shooter-specific player lookup.
+FPSRigidBodyWalker.cs extracts the original RFPS velocity-change movement core,
+speed acceleration/deceleration, strafe/backward limits and jump formula.
+Shooter-only dependencies (weapon state, prone, swimming, ammo, shooter managers)
+are intentionally removed. This is an extracted factory adaptation, not the entire
+FPS Main weapon prefab. Source project files have not been changed.
+
+ItemPickandPlace is the existing project implementation. Its new BeginCarry(holder,
+position,angle,scale) overload makes it independent of the legacy GameController.
+Carry animation, rotation retargeting, PlaceAt and Release are reused by FactoryPlayer.
+Collider enabled/trigger flags are restored after release instead of forcing all
+colliders to solids. Legacy controller entry points remain available.
+
+CONTROLS
+Desktop: WASD move, mouse look, Shift sprint, Space jump, E grab/place/end shift,
+left mouse punch/throw, Q drop, R rotate. Click the game view to capture the mouse.
+Mobile: left joystick, right drag-look, contextual PUNCH/GRAB/PLACE/THROW/DROP/ROTATE,
+plus JUMP. Safe-area anchors and landscape orientation are configured.
+
+GAMEPLAY
+FactorySession: bounded creature/can pools, delivery waves, queue, day phases,
+upgrade effects and PlayerPrefs persistence under CanEmAll.Factory.v1.
+FactoryCreature: supplied model + atlas + walk clip, NavMesh wandering/fleeing,
+hit tint/damage popups and single Rigidbody knockout.
+FactoryItem: shared pick/place specialization, pool lifecycle and consume-once gate.
+FactoryCrate: capacity-limited stable packing; supports bulk grinder/funnel deposit.
+FactoryReceiver: trigger-based processing/selling, rejects living/held/wrong items.
+FactoryPlayer: context targeting, stamina punches, carry/throw/place/rotate.
+FactoryUpgrade assets: damage, punch speed, can yield, delivery count, throwing,
+movement and stamina. Steel Fist unlocks later upgrades.
+FactoryHUD: mobile Canvas, context controls, balance/timer/stamina and upgrade screen.
+
+ASSETS / SCENE AUTHORING
+Five creature prefabs use all five FBX models from the supplied Creatures.zip.
+Models and textures are under Assets/CanEmAll/Art/Creatures.
+Can and truck art are simple placeholders; supplied plastic crate and rigged RFPS hands are integrated. Existing environment art
+is retained. No replacement of supplied creatures with primitive monsters.
+FactoryNavMesh.asset is baked from the existing factory collision geometry.
+Editor menu Can Em All creates assets and integrates into the named scene;
+it refuses to rebuild over an existing Factory Gameplay root.
+
+LIMITS
+This is a playable core-loop implementation, not finished reference-game parity.
+Reference-specific exposed skull/rib damage meshes, detailed gore/decals, polished
+hex barrier effects, pneumatic can travel, advanced conveyor/
+automation upgrades, audio polish and a node-graph skill-tree presentation remain
+art/feature work. Low-gore currently controls hit-feedback color; no gore is generated.
+Android/iOS device performance and an installable APK/IPA require device/build QA.
+Editor verification is recorded separately; do not equate editor checks to device QA.
+

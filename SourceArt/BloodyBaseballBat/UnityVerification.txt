@@ -1,0 +1,1 @@
+Verified: 2672 triangles, 2511 vertices, 1 submesh, 1 renderer, 1 material, 1024x1024 texture; bounds (0.14, 0.84, 0.14); shader Universal Render Pipeline/Simple Lit; Android/iOS ASTC 6x6; readable False

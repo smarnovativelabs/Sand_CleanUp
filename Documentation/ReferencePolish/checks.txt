@@ -1,0 +1,61 @@
+PASS
+Orange starts animated with nine inactive limb bodies
+Orange live locomotion keeps limb bodies with the skeleton
+Orange knockout enables ragdoll and X eyes
+Orange launches backward/upward
+Orange limb articulates independently
+Orange joints remain attached after landing
+Orange ragdoll can be picked up
+Orange carry freezes all limb bodies and retains expression
+Orange drop resumes ragdoll
+Orange can be packed in crate
+Orange crate disables limb simulation
+Orange respawn restores animation and normal eyes
+Blue starts animated with nine inactive limb bodies
+Blue live locomotion keeps limb bodies with the skeleton
+Blue knockout enables ragdoll and X eyes
+Blue launches backward/upward
+Blue limb articulates independently
+Blue joints remain attached after landing
+Blue ragdoll can be picked up
+Blue carry freezes all limb bodies and retains expression
+Blue drop resumes ragdoll
+Blue can be packed in crate
+Blue crate disables limb simulation
+Blue respawn restores animation and normal eyes
+Pink starts animated with nine inactive limb bodies
+Pink live locomotion keeps limb bodies with the skeleton
+Pink knockout enables ragdoll and X eyes
+Pink launches backward/upward
+Pink limb articulates independently
+Pink joints remain attached after landing
+Pink ragdoll can be picked up
+Pink carry freezes all limb bodies and retains expression
+Pink drop resumes ragdoll
+Pink can be packed in crate
+Pink crate disables limb simulation
+Pink respawn restores animation and normal eyes
+Red starts animated with nine inactive limb bodies
+Red live locomotion keeps limb bodies with the skeleton
+Red knockout enables ragdoll and X eyes
+Red launches backward/upward
+Red limb articulates independently
+Red joints remain attached after landing
+Red ragdoll can be picked up
+Red carry freezes all limb bodies and retains expression
+Red drop resumes ragdoll
+Red can be packed in crate
+Red crate disables limb simulation
+Red respawn restores animation and normal eyes
+Creepy starts animated with nine inactive limb bodies
+Creepy live locomotion keeps limb bodies with the skeleton
+Creepy knockout enables ragdoll and X eyes
+Creepy launches backward/upward
+Creepy limb articulates independently
+Creepy joints remain attached after landing
+Creepy ragdoll can be picked up
+Creepy carry freezes all limb bodies and retains expression
+Creepy drop resumes ragdoll
+Creepy can be packed in crate
+Creepy crate disables limb simulation
+Creepy respawn restores animation and normal eyes

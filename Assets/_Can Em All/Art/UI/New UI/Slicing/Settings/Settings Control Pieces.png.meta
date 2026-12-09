@@ -1,0 +1,531 @@
+fileFormatVersion: 2
+guid: 182c2ea1f5eb5e740a1db9747f914930
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 4
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Row Cap
+      rect:
+        serializedVersion: 2
+        x: 397
+        y: 668
+        width: 42
+        height: 86
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline:
+      - - {x: 21, y: 43}
+        - {x: 21, y: -43}
+        - {x: 20.999998, y: -43}
+        - {x: 15.517899, y: -42.63213}
+        - {x: 10.129595, y: -41.53481}
+        - {x: 4.9272923, y: -39.726818}
+        - {x: -0.000002503395, y: -37.23909}
+        - {x: -4.56798, y: -34.114193}
+        - {x: -8.698484, y: -30.405592}
+        - {x: -12.320839, y: -26.17674}
+        - {x: -15.373066, y: -21.500002}
+        - {x: -17.802944, y: -16.455381}
+        - {x: -19.568886, y: -11.129213}
+        - {x: -20.640686, y: -5.6126213}
+        - {x: -21, y: 0.0000037591794}
+        - {x: -20.640682, y: 5.612629}
+        - {x: -19.568884, y: 11.12922}
+        - {x: -17.802938, y: 16.455387}
+        - {x: -15.373061, y: 21.500008}
+        - {x: -12.320834, y: 26.176748}
+        - {x: -8.69848, y: 30.405596}
+        - {x: -4.5679827, y: 34.11419}
+        - {x: 0.0000037550926, y: 37.239094}
+        - {x: 4.9273086, y: 39.726826}
+        - {x: 10.129602, y: 41.534813}
+        - {x: 15.517912, y: 42.63213}
+        - {x: 21, y: 43}
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1b63e77ea208ef142acffb5f78b92845
+      internalID: 77940914
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Row Center
+      rect:
+        serializedVersion: 2
+        x: 438
+        y: 668
+        width: 1
+        height: 86
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline:
+      - - {x: -0.5, y: -43}
+        - {x: -0.5, y: 43}
+        - {x: 0.5, y: 43}
+        - {x: 0.5, y: -43}
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8a74780c009346d469f31cb6a5c099a3
+      internalID: -612025796
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Blue Cap
+      rect:
+        serializedVersion: 2
+        x: 863
+        y: 429
+        width: 32
+        height: 62
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline:
+      - - {x: 16, y: 31}
+        - {x: 16, y: -31}
+        - {x: 2, y: -31}
+        - {x: 1.9999992, y: -31}
+        - {x: -0.34947187, y: -30.846008}
+        - {x: -2.6587448, y: -30.386665}
+        - {x: -4.8883033, y: -29.629831}
+        - {x: -7.000001, y: -28.588457}
+        - {x: -8.9577055, y: -27.28036}
+        - {x: -10.7279215, y: -25.727922}
+        - {x: -12.280359, y: -23.957706}
+        - {x: -13.588457, y: -22.000002}
+        - {x: -14.629833, y: -19.888298}
+        - {x: -15.386665, y: -17.658741}
+        - {x: -15.846008, y: -15.349469}
+        - {x: -16, y: -12.999998}
+        - {x: -16, y: 12.999998}
+        - {x: -15.846008, y: 15.349469}
+        - {x: -15.386665, y: 17.658741}
+        - {x: -14.629833, y: 19.888298}
+        - {x: -13.588457, y: 22.000002}
+        - {x: -12.280359, y: 23.957706}
+        - {x: -10.7279215, y: 25.727922}
+        - {x: -8.9577055, y: 27.28036}
+        - {x: -7.000001, y: 28.588457}
+        - {x: -4.8883033, y: 29.629831}
+        - {x: -2.6587448, y: 30.386665}
+        - {x: -0.34947187, y: 30.846008}
+        - {x: 1.9999992, y: 31}
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ffcb103ee887923449c0378d2b4a65a4
+      internalID: -22963109
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Blue Center
+      rect:
+        serializedVersion: 2
+        x: 894
+        y: 429
+        width: 1
+        height: 62
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline:
+      - - {x: -0.5, y: -31}
+        - {x: -0.5, y: 31}
+        - {x: 0.5, y: 31}
+        - {x: 0.5, y: -31}
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e3c38a8db0106f648914a950d172ccd9
+      internalID: -1404704896
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Navy Cap
+      rect:
+        serializedVersion: 2
+        x: 815
+        y: 347
+        width: 30
+        height: 62
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline:
+      - - {x: 15, y: 31}
+        - {x: 15, y: -31}
+        - {x: 3, y: -31}
+        - {x: 2.9999993, y: -31}
+        - {x: 0.65052813, y: -30.846008}
+        - {x: -1.6587449, y: -30.386665}
+        - {x: -3.8883033, y: -29.629831}
+        - {x: -6.000001, y: -28.588457}
+        - {x: -7.9577055, y: -27.28036}
+        - {x: -9.7279215, y: -25.727922}
+        - {x: -11.280359, y: -23.957706}
+        - {x: -12.588457, y: -22.000002}
+        - {x: -13.629833, y: -19.888298}
+        - {x: -14.386665, y: -17.658741}
+        - {x: -14.846008, y: -15.349469}
+        - {x: -15, y: -12.999998}
+        - {x: -15, y: 12.999998}
+        - {x: -14.846008, y: 15.349469}
+        - {x: -14.386665, y: 17.658741}
+        - {x: -13.629833, y: 19.888298}
+        - {x: -12.588457, y: 22.000002}
+        - {x: -11.280359, y: 23.957706}
+        - {x: -9.7279215, y: 25.727922}
+        - {x: -7.9577055, y: 27.28036}
+        - {x: -6.000001, y: 28.588457}
+        - {x: -3.8883033, y: 29.629831}
+        - {x: -1.6587449, y: 30.386665}
+        - {x: 0.65052813, y: 30.846008}
+        - {x: 2.9999993, y: 31}
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cc995dc226fa75f488adeb81d2b61bf6
+      internalID: 102032123
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Navy Center
+      rect:
+        serializedVersion: 2
+        x: 844
+        y: 347
+        width: 1
+        height: 62
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline:
+      - - {x: -0.5, y: -31}
+        - {x: -0.5, y: 31}
+        - {x: 0.5, y: 31}
+        - {x: 0.5, y: -31}
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cd1b5aaa971408d4b8c3877e21856a5f
+      internalID: -184860288
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Gold Cap
+      rect:
+        serializedVersion: 2
+        x: 944
+        y: 347
+        width: 28
+        height: 62
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline:
+      - - {x: 14, y: 31}
+        - {x: 14, y: -31}
+        - {x: 4, y: -31}
+        - {x: 3.9999993, y: -31}
+        - {x: 1.6505282, y: -30.846008}
+        - {x: -0.65874493, y: -30.386665}
+        - {x: -2.8883033, y: -29.629831}
+        - {x: -5.000001, y: -28.588457}
+        - {x: -6.9577055, y: -27.28036}
+        - {x: -8.7279215, y: -25.727922}
+        - {x: -10.280359, y: -23.957706}
+        - {x: -11.588457, y: -22.000002}
+        - {x: -12.629833, y: -19.888298}
+        - {x: -13.386665, y: -17.658741}
+        - {x: -13.846008, y: -15.349469}
+        - {x: -14, y: -12.999998}
+        - {x: -14, y: 12.999998}
+        - {x: -13.846008, y: 15.349469}
+        - {x: -13.386665, y: 17.658741}
+        - {x: -12.629833, y: 19.888298}
+        - {x: -11.588457, y: 22.000002}
+        - {x: -10.280359, y: 23.957706}
+        - {x: -8.7279215, y: 25.727922}
+        - {x: -6.9577055, y: 27.28036}
+        - {x: -5.000001, y: 28.588457}
+        - {x: -2.8883033, y: 29.629831}
+        - {x: -0.65874493, y: 30.386665}
+        - {x: 1.6505282, y: 30.846008}
+        - {x: 3.9999993, y: 31}
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e4b3dfd81264c7f4891bc64f74aea805
+      internalID: 203546000
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Gold Center
+      rect:
+        serializedVersion: 2
+        x: 971
+        y: 347
+        width: 1
+        height: 62
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline:
+      - - {x: -0.5, y: -31}
+        - {x: -0.5, y: 31}
+        - {x: 0.5, y: 31}
+        - {x: 0.5, y: -31}
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 23f9d58e2ac543e4e97ee6d71781147a
+      internalID: 1904454127
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Close
+      rect:
+        serializedVersion: 2
+        x: 1204
+        y: 751
+        width: 96
+        height: 96
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline:
+      - - {x: 46, y: 0}
+        - {x: 45.778496, y: 4.5087886}
+        - {x: 45.116123, y: 8.974154}
+        - {x: 44.019257, y: 13.353094}
+        - {x: 42.49846, y: 17.60344}
+        - {x: 40.56838, y: 21.68425}
+        - {x: 38.2476, y: 25.55623}
+        - {x: 35.55848, y: 29.182093}
+        - {x: 32.526913, y: 32.526913}
+        - {x: 29.18209, y: 35.55848}
+        - {x: 25.556229, y: 38.247604}
+        - {x: 21.684246, y: 40.56838}
+        - {x: 17.603437, y: 42.49846}
+        - {x: 13.353093, y: 44.019257}
+        - {x: 8.974151, y: 45.116123}
+        - {x: 4.508788, y: 45.778496}
+        - {x: -0.0000020107238, y: 46}
+        - {x: -4.5087924, y: 45.778496}
+        - {x: -8.974154, y: 45.116123}
+        - {x: -13.353097, y: 44.019253}
+        - {x: -17.603441, y: 42.49846}
+        - {x: -21.684254, y: 40.56838}
+        - {x: -25.556236, y: 38.247597}
+        - {x: -29.18209, y: 35.558483}
+        - {x: -32.526913, y: 32.526913}
+        - {x: -35.558483, y: 29.18209}
+        - {x: -38.247604, y: 25.556229}
+        - {x: -40.568382, y: 21.684244}
+        - {x: -42.498463, y: 17.603432}
+        - {x: -44.019257, y: 13.353097}
+        - {x: -45.116123, y: 8.974154}
+        - {x: -45.778496, y: 4.508786}
+        - {x: -46, y: -0.0000040214477}
+        - {x: -45.778496, y: -4.5087943}
+        - {x: -45.116123, y: -8.974162}
+        - {x: -44.019253, y: -13.353104}
+        - {x: -42.49846, y: -17.603437}
+        - {x: -40.56838, y: -21.684252}
+        - {x: -38.247597, y: -25.556234}
+        - {x: -35.558475, y: -29.182096}
+        - {x: -32.526905, y: -32.526917}
+        - {x: -29.182093, y: -35.55848}
+        - {x: -25.556221, y: -38.24761}
+        - {x: -21.684248, y: -40.56838}
+        - {x: -17.603424, y: -42.498466}
+        - {x: -13.353089, y: -44.019257}
+        - {x: -8.974157, y: -45.116123}
+        - {x: -4.508779, y: -45.778496}
+        - {x: 0.0000005485445, y: -46}
+        - {x: 4.508802, y: -45.778496}
+        - {x: 8.974159, y: -45.116123}
+        - {x: 13.353111, y: -44.01925}
+        - {x: 17.603445, y: -42.498455}
+        - {x: 21.684248, y: -40.56838}
+        - {x: 25.55624, y: -38.247597}
+        - {x: 29.182093, y: -35.55848}
+        - {x: 32.526924, y: -32.5269}
+        - {x: 35.558487, y: -29.182085}
+        - {x: 38.2476, y: -25.556234}
+        - {x: 40.568382, y: -21.68424}
+        - {x: 42.49846, y: -17.603437}
+        - {x: 44.01926, y: -13.353083}
+        - {x: 45.116123, y: -8.974151}
+        - {x: 45.7785, y: -4.5087714}
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d902f13fda604bb49a37c67a7689d3cb
+      internalID: -1798614162
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Blue Cap: -22963109
+      Blue Center: -1404704896
+      Close: -1798614162
+      Gold Cap: 203546000
+      Gold Center: 1904454127
+      Navy Cap: 102032123
+      Navy Center: -184860288
+      Row Cap: 77940914
+      Row Center: -612025796
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

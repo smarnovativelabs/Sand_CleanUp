@@ -1,0 +1,10 @@
+80 CC0 creature SFX by rubberduck
+https://opengameart.org/content/80-cc0-creature-sfx
+Download: https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip
+License: Creative Commons Zero (CC0 1.0)
+https://creativecommons.org/publicdomain/zero/1.0/
+Retrieved 2026-11-23.
+
+BuildCreatureAudio.py uses the cute, alien, bug and burble categories.
+The game outputs are trimmed, filtered, resampled and sequenced derivatives.
+Source recordings remain unchanged. RFPS human voice recordings are no longer used.

@@ -1,0 +1,1 @@
+PASS: One second of suction strokes removed 299.9998 kg and lowered the sampled dune by 5.776165 metres. Previous rate: 12 kg/s. Tank capacity: 9000 kg.

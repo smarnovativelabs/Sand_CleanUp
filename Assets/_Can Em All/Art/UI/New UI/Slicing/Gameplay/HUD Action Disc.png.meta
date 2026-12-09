@@ -1,0 +1,217 @@
+fileFormatVersion: 2
+guid: e6bacf8448a1d0546ac0debd0503464b
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: HUD Action Disc
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 486
+        width: 490
+        height: 490
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline:
+      - - {x: 242, y: 0}
+        - {x: 240.8347, y: 23.720148}
+        - {x: 237.35004, y: 47.211857}
+        - {x: 231.57956, y: 70.248886}
+        - {x: 223.57884, y: 92.6094}
+        - {x: 213.42494, y: 114.07801}
+        - {x: 201.21564, y: 134.448}
+        - {x: 187.06853, y: 153.5232}
+        - {x: 171.11984, y: 171.11984}
+        - {x: 153.52318, y: 187.06853}
+        - {x: 134.44798, y: 201.21565}
+        - {x: 114.07799, y: 213.42496}
+        - {x: 92.60939, y: 223.57884}
+        - {x: 70.24888, y: 231.57956}
+        - {x: 47.211838, y: 237.35005}
+        - {x: 23.720146, y: 240.8347}
+        - {x: -0.0000105781555, y: 242}
+        - {x: -23.720167, y: 240.8347}
+        - {x: -47.211857, y: 237.35004}
+        - {x: -70.2489, y: 231.57954}
+        - {x: -92.60941, y: 223.57884}
+        - {x: -114.07803, y: 213.42494}
+        - {x: -134.44803, y: 201.21562}
+        - {x: -153.52318, y: 187.06854}
+        - {x: -171.11984, y: 171.11984}
+        - {x: -187.06854, y: 153.52318}
+        - {x: -201.21565, y: 134.44798}
+        - {x: -213.42497, y: 114.07798}
+        - {x: -223.57887, y: 92.60935}
+        - {x: -231.57956, y: 70.2489}
+        - {x: -237.35005, y: 47.211853}
+        - {x: -240.8347, y: 23.720137}
+        - {x: -242, y: -0.000021156311}
+        - {x: -240.8347, y: -23.720179}
+        - {x: -237.35004, y: -47.2119}
+        - {x: -231.57954, y: -70.24894}
+        - {x: -223.57884, y: -92.60939}
+        - {x: -213.42494, y: -114.07802}
+        - {x: -201.21562, y: -134.44801}
+        - {x: -187.06851, y: -153.52321}
+        - {x: -171.11981, y: -171.11987}
+        - {x: -153.5232, y: -187.06853}
+        - {x: -134.44794, y: -201.21568}
+        - {x: -114.077995, y: -213.42496}
+        - {x: -92.609314, y: -223.57889}
+        - {x: -70.24886, y: -231.57956}
+        - {x: -47.211872, y: -237.35004}
+        - {x: -23.720098, y: -240.8347}
+        - {x: 0.000002885821, y: -242}
+        - {x: 23.720219, y: -240.8347}
+        - {x: 47.21188, y: -237.35004}
+        - {x: 70.24898, y: -231.57954}
+        - {x: 92.609436, y: -223.57883}
+        - {x: 114.078, y: -213.42496}
+        - {x: 134.44804, y: -201.2156}
+        - {x: 153.5232, y: -187.06853}
+        - {x: 171.11989, y: -171.11978}
+        - {x: 187.06856, y: -153.52315}
+        - {x: 201.21564, y: -134.44801}
+        - {x: 213.42497, y: -114.077965}
+        - {x: 223.57886, y: -92.60939}
+        - {x: 231.57957, y: -70.248825}
+        - {x: 237.35005, y: -47.211838}
+        - {x: 240.83472, y: -23.720058}
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 483b10684b2fbbd4ba4feca74e6de27c
+      internalID: -1439676213
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      HUD Action Disc: -1439676213
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

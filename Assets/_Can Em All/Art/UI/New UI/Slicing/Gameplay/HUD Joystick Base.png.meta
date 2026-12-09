@@ -1,0 +1,217 @@
+fileFormatVersion: 2
+guid: 9a857ec290910d24d8e264a188a43bc5
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: HUD Joystick Base
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 576
+        height: 581
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline:
+      - - {x: 285, y: 0}
+        - {x: 283.62766, y: 28.179928}
+        - {x: 279.5238, y: 56.088467}
+        - {x: 272.728, y: 83.45684}
+        - {x: 263.30566, y: 110.02149}
+        - {x: 251.34755, y: 135.52657}
+        - {x: 236.96884, y: 159.72644}
+        - {x: 220.30797, y: 182.38808}
+        - {x: 201.52544, y: 203.2932}
+        - {x: 180.80208, y: 222.2405}
+        - {x: 158.33751, y: 239.04753}
+        - {x: 134.34805, y: 253.55237}
+        - {x: 109.06477, y: 265.61536}
+        - {x: 82.73112, y: 275.12036}
+        - {x: 55.600716, y: 281.97577}
+        - {x: 27.934883, y: 286.1156}
+        - {x: -0.0000124577455, y: 287.5}
+        - {x: -27.934908, y: 286.1156}
+        - {x: -55.600742, y: 281.97577}
+        - {x: -82.73115, y: 275.12033}
+        - {x: -109.064804, y: 265.61536}
+        - {x: -134.3481, y: 253.55235}
+        - {x: -158.33755, y: 239.04749}
+        - {x: -180.80208, y: 222.24051}
+        - {x: -201.52544, y: 203.2932}
+        - {x: -220.30798, y: 182.38806}
+        - {x: -236.96886, y: 159.72643}
+        - {x: -251.34758, y: 135.52654}
+        - {x: -263.3057, y: 110.02144}
+        - {x: -272.728, y: 83.456856}
+        - {x: -279.5238, y: 56.088463}
+        - {x: -283.62766, y: 28.179914}
+        - {x: -285, y: -0.000025134048}
+        - {x: -283.62766, y: -28.179964}
+        - {x: -279.5238, y: -56.088516}
+        - {x: -272.728, y: -83.4569}
+        - {x: -263.30566, y: -110.021484}
+        - {x: -251.34755, y: -135.52657}
+        - {x: -236.96881, y: -159.72646}
+        - {x: -220.30795, y: -182.3881}
+        - {x: -201.52539, y: -203.29323}
+        - {x: -180.8021, y: -222.2405}
+        - {x: -158.33745, y: -239.04756}
+        - {x: -134.34805, y: -253.55237}
+        - {x: -109.06469, y: -265.61542}
+        - {x: -82.731094, y: -275.12036}
+        - {x: -55.600758, y: -281.97577}
+        - {x: -27.934826, y: -286.1156}
+        - {x: 0.000003398591, y: -287.5}
+        - {x: 27.934969, y: -286.1156}
+        - {x: 55.60077, y: -281.97577}
+        - {x: 82.73123, y: -275.12033}
+        - {x: 109.06483, y: -265.61533}
+        - {x: 134.34807, y: -253.55237}
+        - {x: 158.33757, y: -239.04747}
+        - {x: 180.8021, y: -222.2405}
+        - {x: 201.5255, y: -203.29312}
+        - {x: 220.30801, y: -182.38803}
+        - {x: 236.96884, y: -159.72646}
+        - {x: 251.34758, y: -135.5265}
+        - {x: 263.30566, y: -110.021484}
+        - {x: 272.72803, y: -83.456764}
+        - {x: 279.5238, y: -56.088444}
+        - {x: 283.62766, y: -28.179821}
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dd8a0241dfc914248881b569b55c8154
+      internalID: 1998250135
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      HUD Joystick Base: 1998250135
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

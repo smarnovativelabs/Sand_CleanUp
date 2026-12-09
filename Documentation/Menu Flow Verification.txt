@@ -1,0 +1,4 @@
+PASS: Main Menu Play button loads City Environment.
+PASS: All 241 city cleaning surfaces initialize after runtime scene load.
+PASS: Persistent loading overlay is hidden.
+PASS: Gameplay MAIN MENU button returns to one MainMenu instance.

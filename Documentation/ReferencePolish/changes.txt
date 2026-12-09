@@ -1,0 +1,21 @@
+Reference gameplay polish - 2026-11-12
+
+Scene: Assets/_Can Em All/Scenes/Can_Em_All.unity
+Reference: D:/Unity Recordings/new rec.mp4
+Observed sequences: run/alternating hands around 2-4s; bat contact and airborne tumble around 41.9-43.4s; knockout eyes around 43.8-46s.
+
+Changes:
+- Existing RFPS controller retained. Reduced sprint FOV change and camera strafe roll for subtle motion.
+- Running hands retain a 0.6-second cycle with small coherent tremor and roll. Bat has damped look sway, stride bob, subtle idle/attack motion; original two-handed Katana stance, bat scale and overhead strike remain.
+- Creature locomotion uses its original Walk/Fast Run clips, with capped playback rate and smooth forward/turn lean. Authored walk speeds remain intact.
+- Each creature now has nine articulated physics bodies/joints (head, upper/lower arms and upper/lower legs), plus the existing root torso body. Knockouts inherit a shared launch velocity and tumble; joint limits constrain the limbs.
+- Added closed-eyelid surfaces and black X marks attached to the physical head for all five creature variants. Added matching material assets. Original FBX models, meshes, textures and source animation clips are unchanged.
+- Carry and crate storage suspend limb physics; release resumes it. Pool respawn restores the skeleton, animator, collider and eyes. Interpolation on animated limb bodies is disabled to avoid stretching.
+
+Validation:
+60 checks in checks.txt cover all five variants: live skeleton stability, articulated knockout, launch, landing, pickup, drop, crate and respawn.
+49 existing bat/controller/pickup regression checks pass (bat-regression.txt).
+Visuals: reference contact sheets, in-game motion-sheet.jpg and motion frames in this directory.
+Editor Play Mode verified advancing. No new runtime exceptions observed; the scene has 48 pre-existing negative-scale collider warnings. Imported legacy demo shader warnings remain outside this scene's gameplay work.
+
+This is a reference-matched timing/physics pass, not a claim of pixel-identical reproduction. Original RFPS arm art and supplied creature meshes remain different assets. Android device performance/feel has not been tested in this pass.

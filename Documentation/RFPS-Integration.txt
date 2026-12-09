@@ -1,0 +1,18 @@
+RFPS integration - 2026-11-12
+
+Scene: Assets/_Can Em All/Scenes/Can_Em_All.unity
+Source: D:\Unity Projects\Fps_Shooting_Commando\Assets\RFPSP
+Imported package: Assets/RFPS/Package
+Dependencies: Assets/RFPS/Dependencies
+Factory-specific rig assets: Assets/RFPS/Factory Integration
+Export: Documentation/RFPS-Complete.unitypackage
+
+All 3706 source files including metadata are present. Full RFPS controller and 15-entry weapon inventory are retained. The original full RFPS walker controls movement; FactoryRFPSInput bridges the existing mobile controls. The old extracted player is kept inactive as a backup.
+
+Bat uses original Katana arms, two-handed idle stance and Ready equip clip, with widened copied grip meshes and a procedural overhead downstroke. Bat world scale remains (0.6, 0.72, 0.6). Original source meshes and clips are retained. Can/crate/creature carry hides arms and weapon; factory pick/place is preserved.
+
+Creature hits include recoil, temporary navigation stagger, knockback, knockout launch and a success-only impact sound. The oversized solid parent collider on Game_Env/Colliders is disabled; child environment colliders remain.
+
+Compatibility: RFPS scripts are namespaced RFPSFull to avoid existing types. Shooting-project-specific callbacks use optional RFPSIntegration hooks. Unity 6/API compatibility repairs and targeted URP material conversion are included. Original scripts/materials/repaired texture sources are backed up in Documentation. Legacy demonstration water/particle effects are not fully modernized. All weapons are imported; individual firearm gameplay and mobile weapon selection were not validated as part of this melee integration.
+
+Validation: 49 Play Mode checks passed; see RFPS-PlayMode-Checks.txt. Visual motion frames are in RFPSMotion. Final saved scene audit: zero missing scripts under RFPS Main Complete, one active full RFPS walker, zero active extracted walkers. Can_Em_All scene saved in Edit Mode.

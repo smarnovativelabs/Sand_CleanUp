@@ -1,0 +1,4 @@
+State=Dumping tank=8276.836
+Sand dust - contact puffs count=27
+Sand grains - dumping count=72
+Sand grains - suction count=0

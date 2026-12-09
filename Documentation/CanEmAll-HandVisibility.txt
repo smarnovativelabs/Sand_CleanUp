@@ -1,0 +1,13 @@
+HAND VISIBILITY CORRECTION - new rec.mp4 (2026-11-12)
+Reference: D:/Unity Recordings/new rec.mp4, 2517 frames, ~24.993 fps, 100.709 seconds.
+Reviewed whole-video 1-second contact sheets plus every source frame in pickup, running, punch and equipment transition windows.
+Observed:
+- 12.524s / frame 313: crate pickup starts with no gripping hands; rotation/carry stays unobstructed through the following crate sequence.
+- 31.129s / frame 778: creature pickup starts without a gripping hand pose.
+- 3.961-4.241s: punch arm enters, strikes, retracts; intervening unarmed frames are empty.
+- 0.600-1.560s: alternating hands appear during running.
+- ~40.012s: bat equip shows a hand holding the bat. Later gun equipment uses its own visible viewmodel.
+Implementation follows the user's explicit rule: ALL carried factory items (can, crate, creature) suppress hand renderers, including while running. This supersedes the earlier crate grip implementation and preview.
+Empty-handed idle/walking hides hands; punch and empty-handed sprint show them. SetWeaponEquipped supplies the equipment-state visibility hook, not a new weapon system.
+Removed FactoryCrateGrip from scene/prefab and setup; restored original 1.6-unit hold distance. Crate width remains 1.35 units. Carry lerp and rotation remain the original pick/place behavior.
+Validation: 50 Play Mode checks passed. Idle, punch, sprint, equipment visibility hook, creature/can/crate carrying, rotation, processing, sale, and progression tested. Final console: zero errors and warnings.

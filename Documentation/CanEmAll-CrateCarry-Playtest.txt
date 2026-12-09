@@ -1,0 +1,44 @@
+PASS
+Player loop advances while unfocused
+Exactly one active gameplay camera
+Factory navigation baked
+Joystick centre dead zone suppresses drift
+Diagonal joystick has continuous clamped magnitude
+Second finger cannot release movement pointer
+Joystick release clears movement and sprint
+Mobile joystick drives RFPS rigidbody movement
+Mobile look feeds original RFPS SmoothMouseLook
+Truck wave spawns supplied creature model
+Creature is attached to baked navigation
+First-person skeletal punch starts
+Damage waits for animation contact
+Punch cooldown rejects repeated same-frame attack
+Punch consumes stamina and damages creature
+Rigged hands play one punch per attack
+Knockout switches NavMesh to single rigidbody
+Original pick-and-place attaches corpse to RFPS holder
+Shared carry lerp settles in RFPS hands
+Rotate held item
+Throw restores rigidbody with forward velocity
+Touch press alternates skeletal punch hand
+Unrelated finger cannot release held punch
+Punch pointer release stops repeated attacks
+Actual grinder trigger consumes one corpse
+Consumed corpse cannot be processed twice
+Factory processing produces pooled can
+Crate packs a can
+Packed item remains stable in crate
+RFPS can carry loaded crate
+Left wrist follows crate grip within 2 cm
+Right wrist follows crate grip within 2 cm
+Carry release preserves crate trigger collider
+Bulk sale pays once and removes crate contents
+Sold can cannot be sold twice
+Pooled can resets after reuse
+Actual funnel trigger credits sale
+Timer expires into closing phase without forcing upgrades
+Night stops new delivery waves
+Elevator opens upgrades and freezes gameplay
+Earned cash purchases available upgrade
+Upgrade changes damage and debits balance
+Next shift restores input, clock and progression

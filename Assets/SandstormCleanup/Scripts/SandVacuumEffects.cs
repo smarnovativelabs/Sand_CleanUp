@@ -1,0 +1,149 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace SandstormCleanup
+{
+    // Bounded, reused systems: grains travel to the nozzle/bin; dust stays at the source.
+    public sealed class SandVacuumEffects : MonoBehaviour
+    {
+        ParticleSystem suction, discharge, dust;
+        readonly ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[240];
+        Transform nozzle;
+        Vector3 dumpTarget;
+        Material material;
+        Texture2D texture;
+        float dumpEmission, dumpDustEmission;
+
+        public void Initialize(Transform muzzle)
+        {
+            nozzle = muzzle;
+            texture = new Texture2D(32,32,TextureFormat.RGBA32,false);
+            texture.name = "Soft sand particle";
+            texture.wrapMode = TextureWrapMode.Clamp;
+            for(int y=0;y<32;y++)for(int x=0;x<32;x++)
+            {
+                float r = Vector2.Distance(new Vector2(x+.5f,y+.5f),Vector2.one*16)/16;
+                texture.SetPixel(x,y,new Color(1,1,1,Mathf.Pow(Mathf.Clamp01(1-r*r),2)));
+            }
+            texture.Apply();
+            material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+            material.name = "Natural sand particles (runtime)";
+            material.SetTexture("_BaseMap",texture);
+            material.SetColor("_BaseColor",Color.white);
+            material.SetFloat("_Surface",1); material.SetFloat("_Blend",0);
+            material.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite",0);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue=3000;
+            suction=Create("Sand grains - suction",240,false);
+            discharge=Create("Sand grains - dumping",160,false);
+            dust=Create("Sand dust - contact puffs",96,true);
+        }
+
+        ParticleSystem Create(string label,int capacity,bool cloud)
+        {
+            var go=new GameObject(label);go.transform.SetParent(transform,false);
+            var ps=go.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main=ps.main;main.loop=false;main.playOnAwake=false;
+            main.simulationSpace=ParticleSystemSimulationSpace.World;main.maxParticles=capacity;
+            main.startSpeed=0;main.startLifetime=cloud?1.25f:1.15f;
+            main.startSize=cloud?.6f:.05f;
+            var emission=ps.emission;emission.enabled=false;
+            var shape=ps.shape;shape.enabled=false;
+            var color=ps.colorOverLifetime;color.enabled=true;
+            var gradient=new Gradient();
+            gradient.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.white,1)},
+                new[]{new GradientAlphaKey(0,0),new GradientAlphaKey(1,.08f),new GradientAlphaKey(1,.65f),new GradientAlphaKey(0,1)});
+            color.color=gradient;
+            if(cloud)
+            {
+                var size=ps.sizeOverLifetime;size.enabled=true;
+                size.size=new ParticleSystem.MinMaxCurve(1,AnimationCurve.Linear(0,.45f,1,2.3f));
+                var noise=ps.noise;noise.enabled=true;noise.strength=.15f;
+                noise.frequency=.6f;noise.scrollSpeed=.3f;noise.quality=ParticleSystemNoiseQuality.Low;
+            }
+            var renderer=go.GetComponent<ParticleSystemRenderer>();renderer.sharedMaterial=material;
+            renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;
+            renderer.maxParticleSize=cloud?.15f:.006f;
+            return ps;
+        }
+
+        public void Collect(Vector3 point,Vector3 normal,float radius)
+        {
+            if(!suction)return;
+            Vector3 tangent=Vector3.Cross(normal,Vector3.up);
+            if(tangent.sqrMagnitude<.01f)tangent=Vector3.right;
+            tangent.Normalize();Vector3 bitangent=Vector3.Cross(normal,tangent);
+            float spread=Mathf.Clamp(radius*.12f,.18f,.65f);
+            float distanceScale=Mathf.Clamp(Vector3.Distance(point,nozzle.position)/8,1,2);
+            for(int i=0;i<14;i++)
+            {
+                Vector2 disk=Random.insideUnitCircle*spread;
+                EmitGrain(suction,point+normal*Random.Range(.04f,.18f)+tangent*disk.x+bitangent*disk.y,distanceScale);
+            }
+            Puff(point+normal*.15f,normal,2,.55f);
+        }
+
+        public void Dump(Vector3 target,float deltaTime)
+        {
+            if(!discharge)return;
+            dumpTarget=target;
+            dumpEmission+=deltaTime*180;
+            int count=Mathf.Min(24,Mathf.FloorToInt(dumpEmission));dumpEmission-=count;
+            for(int i=0;i<count;i++)EmitGrain(discharge,nozzle.position+Random.insideUnitSphere*.045f,1);
+            // Dust rises from the receiving sand, not from the gun.
+            dumpDustEmission+=deltaTime*24;
+            int puffs=Mathf.Min(4,Mathf.FloorToInt(dumpDustEmission));dumpDustEmission-=puffs;
+            if(puffs>0)Puff(target,Vector3.up,puffs,.7f);
+        }
+
+        void EmitGrain(ParticleSystem ps,Vector3 position,float scale)
+        {
+            float shade=Random.value;
+            ps.Emit(new ParticleSystem.EmitParams{
+                position=position,velocity=Vector3.up*Random.Range(.3f,.9f),
+                startLifetime=Random.Range(.95f,1.25f),startSize=Random.Range(.012f,.035f)*scale,
+                startColor=Color.Lerp(new Color(.59f,.36f,.13f),new Color(.92f,.73f,.40f),shade)
+            },1);
+        }
+
+        void Puff(Vector3 point,Vector3 normal,int count,float size)
+        {
+            for(int i=0;i<count;i++)dust.Emit(new ParticleSystem.EmitParams{
+                position=point+Random.insideUnitSphere*.15f,
+                velocity=normal*Random.Range(.2f,.55f)+new Vector3(.12f,.08f,.04f),
+                startSize=Random.Range(size*.65f,size),startLifetime=Random.Range(.8f,1.5f),
+                startColor=new Color(.76f,.57f,.31f,Random.Range(.14f,.23f))
+            },1);
+        }
+
+        void LateUpdate()
+        {
+            if(!nozzle||!suction)return;
+            Guide(suction,nozzle.position,false);
+            Guide(discharge,dumpTarget,true);
+        }
+        void Guide(ParticleSystem ps,Vector3 target,bool dumping)
+        {
+            int count=ps.GetParticles(buffer);
+            for(int i=0;i<count;i++)
+            {
+                Vector3 delta=target-buffer[i].position;
+                if(delta.sqrMagnitude<.018f){buffer[i].remainingLifetime=0;continue;}
+                float age=1-buffer[i].remainingLifetime/buffer[i].startLifetime;
+                float phase=(buffer[i].randomSeed%1000)*.017f+age*12;
+                Vector3 curl=Vector3.Cross(delta.normalized,Vector3.up)*Mathf.Sin(phase)*.45f;
+                Vector3 lift=Vector3.up*(dumping?-age*.6f:(1-age)*.65f);
+                buffer[i].velocity=delta*8+curl+lift;
+            }
+            ps.SetParticles(buffer,count);
+        }
+        public void Clear()
+        {
+            if(suction)suction.Clear();if(discharge)discharge.Clear();if(dust)dust.Clear();dumpEmission=0;dumpDustEmission=0;
+        }
+        void OnDisable()=>Clear();
+        void OnDestroy(){if(material)Destroy(material);if(texture)Destroy(texture);}
+    }
+}

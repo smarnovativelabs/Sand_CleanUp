@@ -1,0 +1,6 @@
+HAND MOTION PASS - 2026-11-12
+Reference: new rec.mp4 running frames 14-39 and punch frames 94-119, reviewed in the previous visibility pass.
+FactoryHands now presents each arm independently. Punch begins below frame, rises using a smooth envelope, reaches full presentation before the existing 28% impact point, then lowers through recovery before hiding. Alternating skeletal left/right strike clips retain their damage timing and speed-upgrade scaling.
+Running uses a 0.6-second alternating arm cycle, a 0.12-second entry, and 0.2-second stow after sprint stops. The arms move below the viewport before renderers disable. Small fore/aft swing accompanies the alternating rise. No camera shake was introduced.
+Carried items and blocked gameplay immediately suppress hands; idle remains hidden. Equipment visibility remains supported by the existing hook.
+Validation: 53 Play Mode checks passed with zero runtime errors/warnings. Additional slow-motion frame sequences visually verified punch entry/contact/recovery and alternating running/stop. Temporary slow-motion time scale restored to 1.

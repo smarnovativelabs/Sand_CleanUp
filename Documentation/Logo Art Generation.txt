@@ -1,0 +1,6 @@
+Asset: Assets/SandstormCleanup/Art/UI/Sandstorm Cleanup Logo.png
+Generated with the built-in image_gen tool; transparent PNG.
+Applied to MainMenu Game Logo, legacy Logo and loading-screen LOGO.
+
+Final prompt:
+Use case: logo-brand. Create a polished illustrated 3D casual mobile game logo on a genuinely transparent background, landscape 3:2 canvas. Exact title on two tightly stacked lines: "SANDSTORM" and "CLEANUP". Massive highly legible chunky beveled capital letters, SANDSTORM in warm sandy gold, CLEANUP in ivory cream with teal inset shading. Strong dark deep teal outline and compact dimensional shadow keep it readable over a bright desert city background. Integrate a small recognizable modern city skyline with upper floors emerging from golden dunes along the top of the wordmark, plus one friendly industrial teal-and-orange vacuum nozzle at the lower right sucking a curved ribbon of sand under the text. The vacuum is a cleaning tool, not a weapon. Compact cohesive game badge silhouette, centered, occupies almost all canvas with a small safe transparent margin. Premium playful stylized 3D game art, crisp silhouettes, warm desert palette, subtle sand texture, no monsters, no cans, no unrelated ornaments, no background scene, no extra wording, no watermark. Spell both words exactly. Design must stay readable at mobile menu scale.

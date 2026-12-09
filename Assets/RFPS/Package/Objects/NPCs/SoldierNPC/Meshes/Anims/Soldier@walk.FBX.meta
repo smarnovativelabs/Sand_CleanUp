@@ -1,0 +1,680 @@
+fileFormatVersion: 2
+guid: c65b43680271dd9448e23f073db5b599
+ModelImporter:
+  serializedVersion: 21300
+  internalIDToNameTable:
+  - first:
+      1: 100000
+    second: LArmCollarbone
+  - first:
+      1: 100002
+    second: LArmForearm1
+  - first:
+      1: 100004
+    second: LArmForearm2
+  - first:
+      1: 100006
+    second: LArmHand
+  - first:
+      1: 100008
+    second: LArmIndex1
+  - first:
+      1: 100010
+    second: LArmIndex2
+  - first:
+      1: 100012
+    second: LArmIndex3
+  - first:
+      1: 100014
+    second: LArmMid1
+  - first:
+      1: 100016
+    second: LArmMid2
+  - first:
+      1: 100018
+    second: LArmMid3
+  - first:
+      1: 100020
+    second: LArmPinky1
+  - first:
+      1: 100022
+    second: LArmPinky2
+  - first:
+      1: 100024
+    second: LArmPinky3
+  - first:
+      1: 100026
+    second: LArmRing1
+  - first:
+      1: 100028
+    second: LArmRing2
+  - first:
+      1: 100030
+    second: LArmRing3
+  - first:
+      1: 100032
+    second: LArmThumb1
+  - first:
+      1: 100034
+    second: LArmThumb2
+  - first:
+      1: 100036
+    second: LArmThumb3
+  - first:
+      1: 100038
+    second: LArmUpper1
+  - first:
+      1: 100040
+    second: LArmUpper2
+  - first:
+      1: 100042
+    second: Lbrow
+  - first:
+      1: 100044
+    second: Leyelid
+  - first:
+      1: 100046
+    second: LLegAnkle
+  - first:
+      1: 100048
+    second: LLegCalf
+  - first:
+      1: 100050
+    second: LLegToe1
+  - first:
+      1: 100052
+    second: LLegUpper
+  - first:
+      1: 100054
+    second: Lmouth
+  - first:
+      1: 100056
+    second: Neck1
+  - first:
+      1: 100058
+    second: NeckHead
+  - first:
+      1: 100060
+    second: Pelvis
+  - first:
+      1: 100062
+    second: RArmCollarbone
+  - first:
+      1: 100064
+    second: RArmForearm1
+  - first:
+      1: 100066
+    second: RArmForearm2
+  - first:
+      1: 100068
+    second: RArmHand
+  - first:
+      1: 100070
+    second: RArmIndex1
+  - first:
+      1: 100072
+    second: RArmIndex2
+  - first:
+      1: 100074
+    second: RArmIndex3
+  - first:
+      1: 100076
+    second: RArmMid1
+  - first:
+      1: 100078
+    second: RArmMid2
+  - first:
+      1: 100080
+    second: RArmMid3
+  - first:
+      1: 100082
+    second: RArmPinky1
+  - first:
+      1: 100084
+    second: RArmPinky2
+  - first:
+      1: 100086
+    second: RArmPinky3
+  - first:
+      1: 100088
+    second: RArmRing1
+  - first:
+      1: 100090
+    second: RArmRing2
+  - first:
+      1: 100092
+    second: RArmRing3
+  - first:
+      1: 100094
+    second: RArmThumb1
+  - first:
+      1: 100096
+    second: RArmThumb2
+  - first:
+      1: 100098
+    second: RArmThumb3
+  - first:
+      1: 100100
+    second: RArmUpper1
+  - first:
+      1: 100102
+    second: RArmUpper2
+  - first:
+      1: 100104
+    second: Rbrow
+  - first:
+      1: 100106
+    second: Reyelid
+  - first:
+      1: 100108
+    second: RLegAnkle
+  - first:
+      1: 100110
+    second: RLegCalf
+  - first:
+      1: 100112
+    second: RLegToe1
+  - first:
+      1: 100114
+    second: RLegUpper
+  - first:
+      1: 100116
+    second: Rmouth
+  - first:
+      1: 100118
+    second: Soldier
+  - first:
+      1: 100120
+    second: //RootNode
+  - first:
+      1: 100122
+    second: Spine1
+  - first:
+      1: 100124
+    second: Spine2
+  - first:
+      1: 100126
+    second: Spine3
+  - first:
+      4: 400000
+    second: LArmCollarbone
+  - first:
+      4: 400002
+    second: LArmForearm1
+  - first:
+      4: 400004
+    second: LArmForearm2
+  - first:
+      4: 400006
+    second: LArmHand
+  - first:
+      4: 400008
+    second: LArmIndex1
+  - first:
+      4: 400010
+    second: LArmIndex2
+  - first:
+      4: 400012
+    second: LArmIndex3
+  - first:
+      4: 400014
+    second: LArmMid1
+  - first:
+      4: 400016
+    second: LArmMid2
+  - first:
+      4: 400018
+    second: LArmMid3
+  - first:
+      4: 400020
+    second: LArmPinky1
+  - first:
+      4: 400022
+    second: LArmPinky2
+  - first:
+      4: 400024
+    second: LArmPinky3
+  - first:
+      4: 400026
+    second: LArmRing1
+  - first:
+      4: 400028
+    second: LArmRing2
+  - first:
+      4: 400030
+    second: LArmRing3
+  - first:
+      4: 400032
+    second: LArmThumb1
+  - first:
+      4: 400034
+    second: LArmThumb2
+  - first:
+      4: 400036
+    second: LArmThumb3
+  - first:
+      4: 400038
+    second: LArmUpper1
+  - first:
+      4: 400040
+    second: LArmUpper2
+  - first:
+      4: 400042
+    second: Lbrow
+  - first:
+      4: 400044
+    second: Leyelid
+  - first:
+      4: 400046
+    second: LLegAnkle
+  - first:
+      4: 400048
+    second: LLegCalf
+  - first:
+      4: 400050
+    second: LLegToe1
+  - first:
+      4: 400052
+    second: LLegUpper
+  - first:
+      4: 400054
+    second: Lmouth
+  - first:
+      4: 400056
+    second: Neck1
+  - first:
+      4: 400058
+    second: NeckHead
+  - first:
+      4: 400060
+    second: Pelvis
+  - first:
+      4: 400062
+    second: RArmCollarbone
+  - first:
+      4: 400064
+    second: RArmForearm1
+  - first:
+      4: 400066
+    second: RArmForearm2
+  - first:
+      4: 400068
+    second: RArmHand
+  - first:
+      4: 400070
+    second: RArmIndex1
+  - first:
+      4: 400072
+    second: RArmIndex2
+  - first:
+      4: 400074
+    second: RArmIndex3
+  - first:
+      4: 400076
+    second: RArmMid1
+  - first:
+      4: 400078
+    second: RArmMid2
+  - first:
+      4: 400080
+    second: RArmMid3
+  - first:
+      4: 400082
+    second: RArmPinky1
+  - first:
+      4: 400084
+    second: RArmPinky2
+  - first:
+      4: 400086
+    second: RArmPinky3
+  - first:
+      4: 400088
+    second: RArmRing1
+  - first:
+      4: 400090
+    second: RArmRing2
+  - first:
+      4: 400092
+    second: RArmRing3
+  - first:
+      4: 400094
+    second: RArmThumb1
+  - first:
+      4: 400096
+    second: RArmThumb2
+  - first:
+      4: 400098
+    second: RArmThumb3
+  - first:
+      4: 400100
+    second: RArmUpper1
+  - first:
+      4: 400102
+    second: RArmUpper2
+  - first:
+      4: 400104
+    second: Rbrow
+  - first:
+      4: 400106
+    second: Reyelid
+  - first:
+      4: 400108
+    second: RLegAnkle
+  - first:
+      4: 400110
+    second: RLegCalf
+  - first:
+      4: 400112
+    second: RLegToe1
+  - first:
+      4: 400114
+    second: RLegUpper
+  - first:
+      4: 400116
+    second: Rmouth
+  - first:
+      4: 400118
+    second: Soldier
+  - first:
+      4: 400120
+    second: //RootNode
+  - first:
+      4: 400122
+    second: Spine1
+  - first:
+      4: 400124
+    second: Spine2
+  - first:
+      4: 400126
+    second: Spine3
+  - first:
+      74: 7400002
+    second: walk
+  - first:
+      95: 9500000
+    second: //RootNode
+  - first:
+      111: 11100000
+    second: //RootNode
+  - first:
+      41386430: 2186277476908879412
+    second: ImportLogs
+  externalObjects: {}
+  materials:
+    materialImportMode: 1
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 0
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    rigImportErrors: 
+    rigImportWarnings: "Copied Avatar Rig Configuration mis-match. Inbetween bone
+      rotation in copied configuration does not match rotation in animation file:\n\t'Spine1'
+      : rotation error = 1.731136 deg\n\t'RArmUpper2' : rotation error = 3.355466
+      deg\n\t'RArmForearm2' : rotation error = 2.518029 deg\n\t'LArmForearm2' : rotation
+      error = 10.236370 deg\n"
+    animationImportErrors: 
+    animationImportWarnings: "\nClip 'Take 001' has import animation warnings that
+      might lower retargeting quality:\nNote: Activate translation DOF on avatar
+      to improve retargeting quality.\n\t'Spine1' is inbetween humanoid transforms
+      and has rotation animation that will be discarded.\n\t'RArmUpper2' is inbetween
+      humanoid transforms and has rotation animation that will be discarded.\n\t'RArmForearm2'
+      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'LArmUpper2'
+      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'LArmForearm2'
+      is inbetween humanoid transforms and has rotation animation that will be discarded.\n"
+    animationRetargetingWarnings: "\nRetargeting quality report for clip 'Take 001':\n\tLeftUpperArm
+      average position error 1.0 mm and maximum position error 1.8 mm at time 0:20
+      (50.0%) Frame 20\n\tLeftLowerArm average position error 0.6 mm and maximum
+      position error 1.1 mm at time 0:21 (52.5%) Frame 21\n\tLeftHand average position
+      error 0.5 mm and maximum position error 1.2 mm at time 0:20 (50.0%) Frame 20\n\tRightUpperArm
+      average position error 1.0 mm and maximum position error 1.8 mm at time 0:20
+      (50.0%) Frame 20\n\tRightLowerArm average position error 0.6 mm and maximum
+      position error 1.1 mm at time 0:18 (45.0%) Frame 18\n\tRightHand average position
+      error 0.5 mm and maximum position error 1.2 mm at time 0:20 (50.0%) Frame 20\n\tHead
+      average position error 1.0 mm and maximum position error 1.8 mm at time 0:20
+      (50.0%) Frame 20\n"
+    animationDoRetargetingWarnings: 1
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 0
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 2
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations:
+    - serializedVersion: 16
+      name: walk
+      takeName: Take 001
+      internalID: 0
+      firstFrame: 0
+      lastFrame: 40
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 1
+      loopBlend: 0
+      loopBlendOrientation: 1
+      loopBlendPositionY: 1
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 1
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      transformMask:
+      - path: 
+        weight: 1
+      - path: Pelvis
+        weight: 1
+      - path: Pelvis/LLegUpper
+        weight: 1
+      - path: Pelvis/LLegUpper/LLegCalf
+        weight: 1
+      - path: Pelvis/LLegUpper/LLegCalf/LLegAnkle
+        weight: 1
+      - path: Pelvis/LLegUpper/LLegCalf/LLegAnkle/LLegToe1
+        weight: 1
+      - path: Pelvis/RLegUpper
+        weight: 1
+      - path: Pelvis/RLegUpper/RLegCalf
+        weight: 1
+      - path: Pelvis/RLegUpper/RLegCalf/RLegAnkle
+        weight: 1
+      - path: Pelvis/RLegUpper/RLegCalf/RLegAnkle/RLegToe1
+        weight: 1
+      - path: Pelvis/Spine1
+        weight: 1
+      - path: Pelvis/Spine1/Spine2
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2/LArmForearm1
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2/LArmForearm1/LArmForearm2
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2/LArmForearm1/LArmForearm2/LArmHand
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2/LArmForearm1/LArmForearm2/LArmHand/LArmIndex1
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2/LArmForearm1/LArmForearm2/LArmHand/LArmIndex1/LArmIndex2
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2/LArmForearm1/LArmForearm2/LArmHand/LArmIndex1/LArmIndex2/LArmIndex3
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2/LArmForearm1/LArmForearm2/LArmHand/LArmMid1
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2/LArmForearm1/LArmForearm2/LArmHand/LArmMid1/LArmMid2
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2/LArmForearm1/LArmForearm2/LArmHand/LArmMid1/LArmMid2/LArmMid3
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2/LArmForearm1/LArmForearm2/LArmHand/LArmPinky1
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2/LArmForearm1/LArmForearm2/LArmHand/LArmPinky1/LArmPinky2
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2/LArmForearm1/LArmForearm2/LArmHand/LArmPinky1/LArmPinky2/LArmPinky3
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2/LArmForearm1/LArmForearm2/LArmHand/LArmRing1
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2/LArmForearm1/LArmForearm2/LArmHand/LArmRing1/LArmRing2
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2/LArmForearm1/LArmForearm2/LArmHand/LArmRing1/LArmRing2/LArmRing3
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2/LArmForearm1/LArmForearm2/LArmHand/LArmThumb1
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2/LArmForearm1/LArmForearm2/LArmHand/LArmThumb1/LArmThumb2
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/LArmCollarbone/LArmUpper1/LArmUpper2/LArmForearm1/LArmForearm2/LArmHand/LArmThumb1/LArmThumb2/LArmThumb3
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/Neck1
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/Neck1/NeckHead
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/Neck1/NeckHead/Lbrow
+        weight: 0
+      - path: Pelvis/Spine1/Spine2/Spine3/Neck1/NeckHead/Leyelid
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/Neck1/NeckHead/Lmouth
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/Neck1/NeckHead/Rbrow
+        weight: 0
+      - path: Pelvis/Spine1/Spine2/Spine3/Neck1/NeckHead/Reyelid
+        weight: 0
+      - path: Pelvis/Spine1/Spine2/Spine3/Neck1/NeckHead/Rmouth
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2/RArmForearm1
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2/RArmForearm1/RArmForearm2
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2/RArmForearm1/RArmForearm2/RArmHand
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2/RArmForearm1/RArmForearm2/RArmHand/RArmIndex1
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2/RArmForearm1/RArmForearm2/RArmHand/RArmIndex1/RArmIndex2
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2/RArmForearm1/RArmForearm2/RArmHand/RArmIndex1/RArmIndex2/RArmIndex3
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2/RArmForearm1/RArmForearm2/RArmHand/RArmMid1
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2/RArmForearm1/RArmForearm2/RArmHand/RArmMid1/RArmMid2
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2/RArmForearm1/RArmForearm2/RArmHand/RArmMid1/RArmMid2/RArmMid3
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2/RArmForearm1/RArmForearm2/RArmHand/RArmPinky1
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2/RArmForearm1/RArmForearm2/RArmHand/RArmPinky1/RArmPinky2
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2/RArmForearm1/RArmForearm2/RArmHand/RArmPinky1/RArmPinky2/RArmPinky3
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2/RArmForearm1/RArmForearm2/RArmHand/RArmRing1
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2/RArmForearm1/RArmForearm2/RArmHand/RArmRing1/RArmRing2
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2/RArmForearm1/RArmForearm2/RArmHand/RArmRing1/RArmRing2/RArmRing3
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2/RArmForearm1/RArmForearm2/RArmHand/RArmThumb1
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2/RArmForearm1/RArmForearm2/RArmHand/RArmThumb1/RArmThumb2
+        weight: 1
+      - path: Pelvis/Spine1/Spine2/Spine3/RArmCollarbone/RArmUpper1/RArmUpper2/RArmForearm1/RArmForearm2/RArmHand/RArmThumb1/RArmThumb2/RArmThumb3
+        weight: 1
+      - path: Soldier
+        weight: 0
+      maskType: 0
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+    isReadable: 1
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 0.01
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importVisibility: 0
+    importBlendShapes: 1
+    importCameras: 0
+    importLights: 0
+    nodeNameCollisionStrategy: 0
+    fileIdsGeneration: 1
+    swapUVChannels: 0
+    generateSecondaryUV: 1
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    meshOptimizationFlags: -1
+    indexFormat: 1
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 0
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 4
+    normalCalculationMode: 0
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 1
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  referencedClips: []
+  importAnimation: 1
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 0.01
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 0
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 3
+  humanoidOversampling: 1
+  avatarSetup: 1
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 0
+  remapMaterialsIfMaterialImportModeIsNone: 1
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

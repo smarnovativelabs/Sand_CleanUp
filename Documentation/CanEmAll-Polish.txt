@@ -1,0 +1,8 @@
+POLISH PASS - 2026-11-12
+Scene: Assets/Scenes/Can_Em_All.unity
+RFPS source rig: UnityPilot1boneArms2.FBX, imported with original material/animation dependencies.
+Custom skeletal Idle, PunchLeft, PunchRight and Carry clips; alternating attacks, contact-time damage, subtle viewmodel sway/bob.
+Mobile: radial dead zone, fixed joystick centre, separate pointer ownership, exponential input/camera smoothing, focus/pause reset, hold-to-punch and circular action controls.
+Crate: supplied Downloads/Crate/source/Plastic Crate.zip FBX + Sky Blue texture. Both scene crates and Crate.prefab use the supplied model, uniformly scaled to the previous 1.35-unit width. Original carry/store/receiver behavior retained.
+41 Editor Play Mode checks passed, including delayed punch damage, alternating hands, pointer ownership, original carry/throw, loaded crate sale, and shift/upgrade progression.
+Device performance and touch feel still require Android/iOS hardware validation.

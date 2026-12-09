@@ -1,0 +1,21 @@
+City cleaning Play-mode verification
+PASS: Existing vacuum is equipped and ready.
+PASS: Whole city has independently cleanable mesh surfaces.
+PASS: Dusty wind emits particles.
+PASS: Existing RFPS walker responds to movement input.
+PASS: Aim ray hits a reachable city surface.
+PASS: Ray-hit surface is cleanable.
+PASS: Suction removes sand and increases tank mass.
+PASS: Removed surface mass equals collected tank mass.
+PASS: Surface mask round-trip preserves cleared pixels.
+PASS: Full tank blocks removal.
+PASS: Dumping away from a bin cannot award coins.
+PASS: Bin unload removes exactly the stored mass.
+PASS: Dump pays once; empty tank pays nothing.
+PASS: Unaffordable upgrades are rejected.
+PASS: Paid tank upgrade changes capacity and deducts its price.
+PASS: JSON save is written.
+PASS: Save/load restores capacity contents, economy and sand masks.
+PASS: Touch joystick feeds the reused input adapter.
+PASS: Touch release clears movement.
+PASS: Completed.

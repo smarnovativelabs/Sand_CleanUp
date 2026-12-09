@@ -1,0 +1,8 @@
+BAT WEAPON - 2026-11-12
+Scene: Assets/Scenes/Can_Em_All.unity
+Final model: supplied Assets/CanEmAll/Art/Bat/BloodyBaseballBat/BloodyBaseballBat.prefab with its original URP mobile material/texture. Source assets are unchanged. The equipped wrapper fits the previous bat's dimensions: 0.072 x 0.7956 x 0.072 Unity units, with the handle at the same grip origin.
+Controls: mobile BAT/FISTS toggle, SWING attack button (hold repeats); desktop B toggles, 1 selects fists, 2 selects bat, left mouse attacks.
+Animations: right-hand equip/holster blend, upright ready pose, skeletal arm extension plus forward/downward bat swing and recovery. Equipment rendering follows hand presentation. No imported shooter managers or weapon pack dependencies.
+Combat: bat duration = punch cooldown x 1.45, impact at 32% of swing, 25 stamina, current punch damage + 1, 2.8-unit hit reach. Shared line-of-sight targeting prevents hits through solid obstructions. Attack cannot begin during equip or holster; pending contact/recovery blocks weapon switching.
+Carry precedence: can/crate/creature pickup immediately hides weapon and hands, cancels weapon presentation, and blocks attacks. Selection is remembered; drop/place/throw restores the selected weapon via equip transition. Rotation remains independent of hands. Blocked gameplay suppresses the viewmodel.
+Validation: 53 gameplay checks + 28 focused bat checks passed on the supplied model. Final Play Mode console: zero errors, zero warnings. Equip/swing/recovery/holster sequence also inspected via slow-motion frame captures. Device QA remains separate from Editor verification.

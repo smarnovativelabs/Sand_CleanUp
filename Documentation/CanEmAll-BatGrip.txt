@@ -1,0 +1,5 @@
+BAT GRIP AND MOTION - 2026-11-12
+Current scene: Assets/_Can Em All/Scenes/Can_Em_All.unity
+FactoryBat now anchors the handle in wrist-local palm space, aligns the wrist/finger axis with the bat shaft, and poses all four fingers plus thumb around the handle. The handle follows the palm throughout equip, strike and recovery. Supplied model dimensions and viewmodel scale are unchanged.
+Attack presentation now uses quaternion-blended wind-up, contact at the existing 32% impact time, follow-through, and smooth recovery. Finger pose blends in below the viewport during equip and stays closed until the weapon is mostly stowed. Pickup still immediately suppresses weapon and hands.
+Validation: 30 focused Play Mode checks passed, including palm attachment within 1 mm during ready and follow-through, damage/cooldown, all three carried item types, hide/re-equip, and unequip. Slow-motion equip/attack/recovery/holster frames inspected. Zero runtime errors in the final test; 48 existing environment negative-scale BoxCollider warnings remain outside this change.

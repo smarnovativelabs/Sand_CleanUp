@@ -1,0 +1,18 @@
+#if UNITY_EDITOR
+using UnityEngine;using System;using System.Collections;using System.IO;using System.Linq;
+namespace CanEmAll.Editor{
+public sealed class FactoryCarryClearancePlaytest:MonoBehaviour{
+FactorySession s;string report="";
+[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]static void Launch(){if(!File.Exists("Temp/RunCarryClearance.flag"))return;File.Delete("Temp/RunCarryClearance.flag");var s=FindFirstObjectByType<FactorySession>();if(!s)return;s.PersistProgress=false;var t=new GameObject("Carry clearance test").AddComponent<FactoryCarryClearancePlaytest>();t.s=s;t.StartCoroutine(t.Guard());}
+void Check(bool ok,string label){report+=(ok?"PASS: ":"FAIL: ")+label+"\n";File.WriteAllText("Temp/CarryClearanceVerification.txt",report);if(!ok)throw new Exception(label);}
+IEnumerator Guard(){var r=Run();while(true){bool n;try{n=r.MoveNext();}catch(Exception e){File.AppendAllText("Temp/CarryClearanceVerification.txt",e.ToString());break;}if(!n)break;yield return r.Current;}}
+IEnumerator Run(){yield return null;Time.timeScale=1;if(s.Phase==ShiftPhase.Upgrades)s.NextShiftButton();yield return new WaitForSeconds(5.6f);var p=s.player;p.transform.position=s.elevator.position+Vector3.forward*4;p.GetComponent<Rigidbody>().position=p.transform.position;yield return new WaitForSeconds(.3f);
+var look=p.view.GetComponentInParent<RFPSFull.SmoothMouseLook>();look.enabled=false;p.view.transform.parent.rotation=Quaternion.identity;
+var wall=GameObject.CreatePrimitive(PrimitiveType.Cube);wall.name="Carry test wall";wall.transform.localScale=new Vector3(5,5,.15f);wall.transform.position=p.view.transform.position+Vector3.forward*4;
+s.SpawnWave();yield return new WaitForSeconds(6);var creature=FindObjectsByType<FactoryCreature>(FindObjectsSortMode.None).First(c=>!c.Delivering);creature.Hit(999,Vector3.forward);yield return new WaitForSeconds(.5f);var items=new[]{s.SpawnCan(),FindFirstObjectByType<FactoryCrate>().Item,creature.GetComponent<FactoryItem>()};
+p.GetComponent<Rigidbody>().isKinematic=true;p.transform.position=new Vector3(-10,8,14);p.GetComponent<Rigidbody>().position=p.transform.position;yield return new WaitForSeconds(.5f);
+foreach(var item in items){Check(p.Pick(item),"Pick "+item.kind);yield return new WaitForSeconds(.6f);float baseScale=p.holdPoint.localScale.x;float largestAngular=0;for(int i=0;i<60;i++){wall.transform.position=p.view.transform.position+Vector3.forward*Mathf.Lerp(3,.6f,i/59f);Physics.SyncTransforms();yield return null;yield return new WaitForEndOfFrame();var bounds=item.GetComponentsInChildren<Renderer>().Where(r=>r.enabled).Select(r=>r.bounds).Aggregate((a,b)=>{a.Encapsulate(b);return a;});float z=p.view.transform.InverseTransformPoint(bounds.center).z;largestAngular=Mathf.Max(largestAngular,bounds.extents.magnitude/Mathf.Max(.01f,z));Check(z-bounds.extents.magnitude>p.view.nearClipPlane,"Held "+item.kind+" stays ahead of camera at sample "+i);}
+Check(p.holdPoint.localScale.x<baseScale,"Near-wall "+item.kind+" compacts instead of filling view");yield return new WaitForSeconds(.6f);var heldScale=p.holdPoint.localScale;yield return new WaitForSeconds(.3f);Check(Vector3.Distance(heldScale,p.holdPoint.localScale)<.01f,"Stationary obstruction is stable");wall.transform.position=p.view.transform.position+Vector3.forward*4;yield return new WaitForSeconds(1);Check(p.holdPoint.localScale.x>.99f,"Leaving wall restores full carry view");p.Drop();yield return new WaitForSeconds(.3f);Check(Mathf.Abs(item.transform.localScale.x-item.normalScale)<.01f,"Release restores normal item scale");}
+Destroy(wall);look.enabled=true;}
+}}
+#endif

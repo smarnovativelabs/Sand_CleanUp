@@ -1,0 +1,16 @@
+Deep city burial Play-mode checks
+PASS: Streets remain buried beneath over 30 metres of sand.
+PASS: Existing controller stands on the dune collider.
+PASS: Vacuum aim ray hits deep sand.
+PASS: Vacuum lowers the actual dune height.
+PASS: Excavated volume matches tank mass and respects capacity.
+PASS: Terrain collision follows the excavated surface.
+PASS: Full tank stops deep excavation.
+PASS: Deep-burial save was written to a separate verification slot.
+PASS: Restoring untouched snapshot restores the dune.
+PASS: Save/load restores deformed terrain, collider and tank.
+PASS: Deep excavation reveals the original buried street collider.
+PASS: Return-to-camp reaches an unloading bin on top of sand.
+PASS: Raised camp unloads sand and pays the expected coins.
+PASS: Automatic suction works on deep sand in normal Update.
+PASS: Completed.
