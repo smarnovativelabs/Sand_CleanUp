@@ -1,0 +1,1 @@
+Welded original FBX geometry; 0.38m fixed rung spacing.

@@ -9,6 +9,8 @@ namespace CanEmAll
     {
         public float moveX, moveY, lookX, lookY;
         public bool Blocked, Sprint;
+        public bool LadderMounted {get;set;}
+        public float LadderMoveY {get;private set;}
         /// <summary>Set by the player while out of stamina; suppresses sprint for every consumer (RFPS walker, hands).</summary>
         public bool SprintLocked;
         public float touchSensitivity = .035f;
@@ -17,7 +19,7 @@ namespace CanEmAll
         bool jump;
         FactoryPlayer owner;
         void Awake(){owner=GetComponent<FactoryPlayer>();}
-        public bool CanLook => !Blocked || (owner && owner.session && owner.session.LiftLookAllowed);
+        public bool CanLook => !Blocked || LadderMounted || (owner && owner.session && owner.session.LiftLookAllowed);
         public bool TouchSprint;
         public bool PunchHeld;
         public bool previewTouchControls;
@@ -39,6 +41,7 @@ namespace CanEmAll
                 if (kb.spaceKey.wasPressedThisFrame) jump = true;
             }
             move = Vector2.ClampMagnitude(move, 1);
+            LadderMoveY = LadderMounted ? move.y : 0;
             moveX = Blocked ? 0 : move.x; moveY = Blocked ? 0 : move.y;
             Sprint = !Blocked && !SprintLocked && (TouchSprint || (kb != null && kb.leftShiftKey.isPressed));
             Vector2 look = pendingLook * touchSensitivity;
@@ -55,6 +58,6 @@ namespace CanEmAll
         void OnApplicationFocus(bool focus) { if (!focus) ResetTouch(); }
         void OnApplicationPause(bool paused) { if (paused) ResetTouch(); }
         void OnDisable() => ResetTouch();
-        public void ResetTouch() { if(owner && owner.vacuum){owner.vacuum.TouchSuck=false;owner.vacuum.TouchFire=false;} TouchMove = pendingLook = Vector2.zero; moveX = moveY = lookX = lookY = 0; TouchSprint = jump = PunchHeld = false; }
+        public void ResetTouch() { if(owner && owner.vacuum){owner.vacuum.TouchSuck=false;owner.vacuum.TouchFire=false;} TouchMove = pendingLook = Vector2.zero; LadderMoveY=0; moveX = moveY = lookX = lookY = 0; TouchSprint = jump = PunchHeld = false; }
     }
 }

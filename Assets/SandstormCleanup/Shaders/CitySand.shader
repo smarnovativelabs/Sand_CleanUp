@@ -22,6 +22,7 @@ Shader "Sandstorm/City Sand"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
  TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
  TEXTURE2D(_SandMask); SAMPLER(sampler_SandMask);
+ float _SandRevealAmount;
  CBUFFER_START(UnityPerMaterial)
  float4 _BaseMap_ST; half4 _BaseColor; half4 _SandColor;
  CBUFFER_END
@@ -44,7 +45,9 @@ Shader "Sandstorm/City Sand"
  half3 albedo=lerp(clean,sand,smoothstep(0,1,amount));
  half3 n=normalize(i.normalWS);Light light=GetMainLight(TransformWorldToShadowCoord(i.positionWS));
  half3 lighting=SampleSH(n)+light.color*(saturate(dot(n,light.direction))*light.shadowAttenuation);
- return half4(MixFog(albedo*lighting,i.fog),1);
+ half3 lit=albedo*lighting;
+ lit=lerp(lit,half3(.1,1,.8),saturate(_SandRevealAmount)*smoothstep(.01,.16,amount));
+ return half4(MixFog(lit,i.fog),1);
  }
  ENDHLSL
  }

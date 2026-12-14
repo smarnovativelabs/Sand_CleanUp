@@ -22,6 +22,20 @@ namespace SandstormCleanup
         public double InitialMass {get;private set;}
         public double RemainingMass {get;private set;}
         public float RemovedMass=>(float)(InitialMass-RemainingMass);
+        public int SurveyRevision { get; private set; }
+        public Bounds SurveyBounds { get { Initialize(); return new Bounds(transform.position+data.size*.5f,data.size); } }
+        // Allocation-free sampling for the low-resolution survey map; never reads back GPU data.
+        public Color32 SurveyColor(float u,float v)
+        {
+            int x=Mathf.Clamp(Mathf.RoundToInt(u*(resolution-1)),0,resolution-1);
+            int z=Mathf.Clamp(Mathf.RoundToInt(v*(resolution-1)),0,resolution-1);
+            float floor=Mathf.Clamp01((excavationFloor-transform.position.y)/data.size.y);
+            float depth=(heights[z,x]-floor)*data.size.y;
+            if(depth<=.15f)return new Color32(53,170,151,255);
+            float removed=Mathf.Clamp01((initial[z,x]-heights[z,x])/Mathf.Max(.00001f,initial[z,x]-floor));
+            if(removed>.002f)return Color32.Lerp(new Color32(242,198,108,255),new Color32(90,185,160,255),removed);
+            return new Color32(179,120,55,255);
+        }
         void Awake()=>Initialize();
         public void Initialize()
         {
@@ -71,24 +85,76 @@ namespace SandstormCleanup
                 heights[z,x]=value;removed+=actual;changes[z*resolution+x]=value;
                 x0=Mathf.Min(x0,x);z0=Mathf.Min(z0,z);x1=Mathf.Max(x1,x);z1=Mathf.Max(z1,z);
             }
-            RemainingMass=Math.Max(0,RemainingMass-removed);return removed;
+            RemainingMass=Math.Max(0,RemainingMass-removed);if(removed>0)SurveyRevision++;return removed;
         }
         float Kernel(int x,int z,Vector3 local,float radius)
         {
             float dx=x*stepX-local.x,dz=z*stepZ-local.z;
             float f=Mathf.Clamp01(1-(dx*dx+dz*dz)/(radius*radius));return f*f;
         }
-        void LateUpdate(){if(Time.time>=nextFlush){Flush();nextFlush=Time.time+.1f;}}
+        // SyncHeightmap rebuilds terrain LOD patches: 32-46 ms per call on a Helio P35 phone.
+        // That cost is almost fixed: a 33x33-sample edit costs about as much as 400 brush strokes
+        // (editor: ~2.5-3.5 ms either way, 11 ms for the whole terrain), so the only lever is how often it runs.
+        // Heights, SampleHeight and the TerrainCollider already update from SetHeightsDelayLOD,
+        // and instanced terrain renders from the heightmap texture, so LOD only needs to
+        // catch up when digging pauses, or at a slow interval during continuous digging.
+        /// <summary>Terrain cost for one of the game's quality settings (Low / Medium / High).</summary>
+        [Serializable]
+        public struct TerrainBudget
+        {
+            [Tooltip("Terrain mesh error in pixels: higher = fewer triangles, coarser distant dunes.")]
+            [Range(1,50)] public float pixelError;
+            [Tooltip("Beyond this distance the terrain draws its cheap pre-blended base map.")]
+            public float basemapDistance;
+            [Tooltip("Seconds between pushing dug heights to the terrain while digging.")]
+            [Range(.05f,.5f)] public float flushInterval;
+            [Tooltip("LOD rebuild (~40 ms on a Helio P35) runs this long after digging pauses...")]
+            public float lodSyncIdleDelay;
+            [Tooltip("...or at most this often during continuous digging.")]
+            public float lodSyncMaxInterval;
+            public TerrainBudget(float error,float basemap,float flush,float idle,float max){pixelError=error;basemapDistance=basemap;flushInterval=flush;lodSyncIdleDelay=idle;lodSyncMaxInterval=max;}
+        }
+        [Header("Quality settings (Low / Medium / High from the game's settings)")]
+        // One ~40 ms LOD hitch per 20 s (Low) / 10 s (Medium) / 5 s (High) of digging, or after a short pause,
+        // instead of every 1.5 s; dug pits may look slightly smoothed from afar until it runs.
+        public TerrainBudget low=new TerrainBudget(12,80,.2f,1.5f,20);
+        public TerrainBudget medium=new TerrainBudget(6,150,.15f,1f,10);
+        public TerrainBudget high=new TerrainBudget(3,250,.1f,.5f,5);
+        /// <summary>Applied level: 1 Low, 2 Medium, 3 High (0 before the first apply).</summary>
+        public int Level{get;private set;}
+        TerrainBudget budget=new TerrainBudget(3,250,.1f,.4f,1.5f);
+        /// <summary>Applies the terrain budget of quality level 1 Low, 2 Medium or 3 High.</summary>
+        public void ApplyLevel(int level)
+        {
+            Initialize();
+            Level=Mathf.Clamp(level,CityQuality.Low,CityQuality.High);
+            budget=CityQuality.Pick(Level,low,medium,high);
+            terrain.heightmapPixelError=budget.pixelError;
+            terrain.basemapDistance=budget.basemapDistance;
+        }
+        bool lodDirty;
+        float lastHeightEdit,lastLodSync;
+        void Start()=>ApplyLevel(CityQuality.Level);
+        void LateUpdate()
+        {
+            // Follows the settings panel live: changing Low/Medium/High in game re-applies the budget.
+            if(CityQuality.Level!=Level)ApplyLevel(CityQuality.Level);
+            if(Time.time>=nextFlush){Flush();nextFlush=Time.time+budget.flushInterval;}
+            if(lodDirty&&(Time.time-lastHeightEdit>=budget.lodSyncIdleDelay||Time.time-lastLodSync>=budget.lodSyncMaxInterval))SyncLod();
+        }
         public void Flush()
         {
             if(x1<x0||z1<z0)return;
             int width=x1-x0+1,height=z1-z0+1;
             var patch=new float[height,width];
             for(int z=0;z<height;z++)for(int x=0;x<width;x++)patch[z,x]=heights[z0+z,x0+x];
-            // Terrain rendering and TerrainCollider use the same updated heightfield.
-            data.SetHeightsDelayLOD(x0,z0,patch);data.SyncHeightmap();terrain.Flush();
+            // Terrain rendering and TerrainCollider use the same updated heightfield; LOD sync is deferred.
+            data.SetHeightsDelayLOD(x0,z0,patch);terrain.Flush();
+            if(!lodDirty)lastLodSync=Time.time;
+            lodDirty=true;lastHeightEdit=Time.time;
             x0=z0=int.MaxValue;x1=z1=-1;
         }
+        void SyncLod(){data.SyncHeightmap();lodDirty=false;lastLodSync=Time.time;}
         public Snapshot Capture()
         {
             Initialize();var snapshot=new Snapshot{resolution=resolution,indices=new int[changes.Count],heights=new float[changes.Count]};
@@ -106,7 +172,7 @@ namespace SandstormCleanup
                 RemainingMass-=(heights[z,x]-value)*data.size.y*SampleArea(x,z)*kilogramsPerCubicMetre;
                 heights[z,x]=value;changes[index]=value;
             }
-            x0=z0=0;x1=z1=resolution-1;Flush();
+            x0=z0=0;x1=z1=resolution-1;Flush();SyncLod();SurveyRevision++;
         }
         void OnDestroy()
         {

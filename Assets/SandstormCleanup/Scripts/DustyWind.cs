@@ -12,7 +12,31 @@ namespace SandstormCleanup
         [Range(0,1)] public float stormStrength=.75f;
         public float stormSpeed=11;
         public int stormParticleLimit=320;
+        /// <summary>GPU budget of the dust sprites for one of the game's quality settings.</summary>
+        [System.Serializable]
+        public struct DustBudget
+        {
+            [Tooltip("Fraction of the authored particle count and emission rate.")]
+            [Range(.05f,1)] public float particleScale;
+            [Tooltip("Largest on-screen sprite size, as a fraction of screen height.")]
+            [Range(.05f,.35f)] public float maxParticleSize;
+            [Tooltip("Alpha multiplier so fewer sprites still read as the same haze.")]
+            [Range(1,2)] public float alphaBoost;
+            public DustBudget(float scale,float size,float boost){particleScale=scale;maxParticleSize=size;alphaBoost=boost;}
+        }
+        [Header("Quality settings (Low / Medium / High from the game's settings)")]
+        [Tooltip("The big soft dust sprites stack over the whole screen when looking at the sky or horizon. " +
+                 "On a Helio P35 / PowerVR GE8320 the authored storm (High) gives ~13.5 FPS at the sky, Medium ~26 FPS.")]
+        public DustBudget low=new DustBudget(.2f,.15f,1.5f);
+        public DustBudget medium=new DustBudget(.35f,.2f,1.35f);
+        public DustBudget high=new DustBudget(1,.35f,1);
+        /// <summary>Applied level: 1 Low, 2 Medium, 3 High.</summary>
+        public int Level{get;private set;}
+        float emissionScale=1;
         readonly System.Collections.Generic.List<ParticleSystem> windLayers=new System.Collections.Generic.List<ParticleSystem>();
+        // Authored values of each wind layer, so quality can be switched both ways at runtime.
+        readonly System.Collections.Generic.List<(int max,float rate,Color color,float size)> windDefaults=new System.Collections.Generic.List<(int,float,Color,float)>();
+        ParticleSystem.MinMaxGradient dustColor;
         ParticleSystem dust;
         Material material;
         Texture2D texture;
@@ -59,9 +83,41 @@ namespace SandstormCleanup
             var color=dust.colorOverLifetime;color.enabled=true;var gradient=new Gradient();
             gradient.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.white,1)},new[]{new GradientAlphaKey(0,0),new GradientAlphaKey(1,.2f),new GradientAlphaKey(.7f,.7f),new GradientAlphaKey(0,1)});color.color=gradient;
             var renderer=dust.GetComponent<ParticleSystemRenderer>();renderer.sharedMaterial=material;renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;
-            renderer.maxParticleSize=.35f;
+            renderer.maxParticleSize=AuthoredMaxParticleSize;
+            dustColor=main.startColor;
+            ApplyLevel(CityQuality.Level);
             dust.Play();
         }
+        const float AuthoredMaxParticleSize=.35f;
+        /// <summary>Applies the dust budget of quality level 1 Low, 2 Medium or 3 High.</summary>
+        public void ApplyLevel(int level)
+        {
+            Level=Mathf.Clamp(level,1,3);
+            var b=Level==1?low:Level==2?medium:high;
+            emissionScale=b.particleScale;
+            if(dust)
+            {
+                var main=dust.main;
+                main.maxParticles=Mathf.Max(1,Mathf.RoundToInt(stormParticleLimit*b.particleScale));
+                main.startColor=new ParticleSystem.MinMaxGradient(Boost(dustColor.colorMin,b.alphaBoost),Boost(dustColor.colorMax,b.alphaBoost));
+                dust.GetComponent<ParticleSystemRenderer>().maxParticleSize=b.maxParticleSize;
+            }
+            for(int i=0;i<windLayers.Count;i++)
+            {
+                var ps=windLayers[i];if(!ps)continue;var d=windDefaults[i];
+                var main=ps.main;main.maxParticles=Mathf.Max(1,Mathf.RoundToInt(d.max*b.particleScale));
+                main.startColor=Boost(d.color,b.alphaBoost);
+                var emission=ps.emission;emission.rateOverTime=d.rate*emissionScale;
+                ps.GetComponent<ParticleSystemRenderer>().maxParticleSize=Mathf.Min(d.size,b.maxParticleSize);
+            }
+        }
+        /// <summary>Shows or hides every dust and wind sprite (used for on-device A/B measurements).</summary>
+        public void SetVisible(bool visible)
+        {
+            if(dust)dust.GetComponent<ParticleSystemRenderer>().enabled=visible;
+            foreach(var ps in windLayers)if(ps)ps.GetComponent<ParticleSystemRenderer>().enabled=visible;
+        }
+        static Color Boost(Color c,float boost)=>new Color(c.r,c.g,c.b,Mathf.Clamp01(c.a*boost));
         void SpawnWind(GameObject prefab,bool flow)
         {
             var instance=Instantiate(prefab,transform);
@@ -86,11 +142,14 @@ namespace SandstormCleanup
                 velocity.x=drift.x;velocity.y=.05f;velocity.z=drift.z;
                 renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;
                 windLayers.Add(ps);
+                windDefaults.Add((main.maxParticles,emission.rateOverTime.constant,main.startColor.color,renderer.maxParticleSize));
                 ps.Play();
             }
         }
         void LateUpdate()
         {
+            // Follows the settings panel live: changing Low/Medium/High in game re-applies the budget.
+            if(dust&&CityQuality.Level!=Level)ApplyLevel(CityQuality.Level);
             Vector3 wind=direction.sqrMagnitude>.001f?direction.normalized:Vector3.right;
             if(follow)transform.position=follow.position+Vector3.up*1.5f-wind*14;
             // Slow gusts alter existing particles as well as emission, without burst spawning.
@@ -98,7 +157,7 @@ namespace SandstormCleanup
             float strength=Mathf.Clamp01(stormStrength)*gust;
             if(dust)
             {
-                var emission=dust.emission;emission.rateOverTime=Mathf.Lerp(12,80,strength);
+                var emission=dust.emission;emission.rateOverTime=Mathf.Lerp(12,80,strength)*emissionScale;
                 var velocity=dust.velocityOverLifetime;velocity.x=wind.x*stormSpeed*gust;velocity.z=wind.z*stormSpeed*gust;
             }
             foreach(var ps in windLayers)

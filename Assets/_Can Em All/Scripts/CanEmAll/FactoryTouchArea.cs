@@ -17,7 +17,7 @@ namespace CanEmAll
         bool dragged;
         FactoryItem heldAtPress;
         public int ActivePointer => pointer;
-        bool InputBlocked => isJoystick ? input.Blocked : !input.CanLook;
+        bool InputBlocked => isJoystick ? (input.Blocked && !input.LadderMounted) : !input.CanLook;
         public void OnPointerDown(PointerEventData e)
         {
             if (pointer != int.MinValue || InputBlocked) return;

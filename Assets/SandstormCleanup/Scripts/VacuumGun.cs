@@ -12,7 +12,7 @@ namespace SandstormCleanup
         public DumpsterZone[] bins;
         public Material particleMaterial;
         public float Stored;
-        public bool autoVacuum=true;
+        public bool autoVacuum=false;
         public bool touchHeld;
         public enum Mode { Ready, Suction, Full, Dumping }
         public Mode State {get;private set;}
@@ -43,7 +43,7 @@ namespace SandstormCleanup
             {
                 State=Mode.Dumping;
                 float amount=Unload(Time.deltaTime*upgrades.tool.dumpPerSecond);
-                Vector3 outlet=near.outlet?near.outlet.position:near.transform.position+Vector3.up;
+                Vector3 outlet=near.SandLandingPoint;
                 if(amount>0){effects.Dump(outlet,Time.deltaTime);if(!dumpAudio.isPlaying)dumpAudio.Play();Haptic();}
             }
             else
@@ -82,7 +82,9 @@ namespace SandstormCleanup
         public float Unload(float budget)
         {
             var bin=NearestBin();if(!bin||!bin.Contains(original.player.transform.position))return 0;
-            float amount=Mathf.Min(Stored,Mathf.Max(0,budget));Stored-=amount;upgrades.Coins+=amount*upgrades.tool.coinsPerKg;return amount;
+            if(!float.IsFinite(budget)||budget<=0)return 0;
+            float amount=Mathf.Min(Stored,Mathf.Max(0,budget));Stored-=amount;upgrades.Coins+=amount*upgrades.tool.coinsPerKg;
+            bin.Deposit(amount);return amount;
         }
         public DumpsterZone NearestBin()
         {

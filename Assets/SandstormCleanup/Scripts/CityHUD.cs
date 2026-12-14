@@ -10,7 +10,7 @@ namespace SandstormCleanup
     {
         public VacuumGun vacuum;
         public SaveSystem save;
-        TMP_Text status,details,prompt,autoLabel;
+        TMP_Text status,details,prompt,autoLabel,ladderLabel,ladderHint;
         Image tank,progress;
         GameObject panel;
         readonly TMP_Text[] upgradeLabels=new TMP_Text[4];
@@ -33,7 +33,7 @@ namespace SandstormCleanup
             prompt=Label(safe,"",new Vector2(.36f,.08f),new Vector2(.98f,.2f),20);
             var reticle=Label(safe,"+",new Vector2(.48f,.47f),new Vector2(.52f,.53f),28);reticle.alignment=TextAlignmentOptions.Center;
             Button(safe,"UPGRADES",new Vector2(.77f,.88f),new Vector2(.97f,.97f),()=>TogglePanel());
-            autoLabel=Button(safe,"AUTO: ON",new Vector2(.77f,.76f),new Vector2(.97f,.85f),()=>{vacuum.autoVacuum=!vacuum.autoVacuum;}).GetComponentInChildren<TMP_Text>();
+            autoLabel=Button(safe,"AUTO: OFF",new Vector2(.77f,.76f),new Vector2(.97f,.85f),()=>{save.SetAutoVacuum(!vacuum.autoVacuum);Refresh();}).GetComponentInChildren<TMP_Text>();
             var look=Rect("Drag to look",safe,new Vector2(.38f,.23f),new Vector2(.98f,.74f),Vector2.zero,Vector2.zero);
             var lookImage=look.gameObject.AddComponent<Image>();lookImage.color=Color.clear;lookImage.raycastTarget=vacuum.original.player.input.UseTouchControls;
             var area=look.gameObject.AddComponent<FactoryTouchArea>();area.input=vacuum.original.player.input;
@@ -43,15 +43,21 @@ namespace SandstormCleanup
             joy.knob=Rect("Knob",joystick,new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(-18,-18),new Vector2(18,18));joy.knob.gameObject.AddComponent<Image>().color=new Color(.8f,.9f,.9f,.8f);
             Label(joystick,"MOVE",Vector2.zero,Vector2.one,16).alignment=TextAlignmentOptions.Bottom;
             Button(safe,"JUMP",new Vector2(.8f,.24f),new Vector2(.96f,.34f),()=>vacuum.original.player.input.Jump());
+            ladderLabel=Button(safe,"PLACE LADDER",new Vector2(.04f,.38f),new Vector2(.24f,.48f),()=>save.player.Ladder.Use()).GetComponentInChildren<TMP_Text>();
+            ladderHint=Label(safe,"",new Vector2(.03f,.49f),new Vector2(.3f,.61f),16);
             if(save.burial)Button(safe,"RETURN TO CAMP",new Vector2(.54f,.88f),new Vector2(.75f,.97f),()=>save.player.ReturnToCamp());
             Button(safe,"SUCK",new Vector2(.8f,.38f),new Vector2(.96f,.49f),()=>{}).gameObject.AddComponent<CitySuctionButton>().gun=vacuum;
-            Label(safe,"WASD move   Mouse look   Shift sprint   Space jump   R camp   Esc cursor",new Vector2(.25f,.01f),new Vector2(.98f,.045f),14);
+            var survey=gameObject.AddComponent<SandSurveyUI>();
+            var scan=Button(safe,"HIGHLIGHT SAND",new Vector2(.77f,.64f),new Vector2(.97f,.73f),()=>survey.Highlight());
+            Button(safe,"SAND MAP",new Vector2(.77f,.53f),new Vector2(.97f,.62f),()=>survey.ToggleMap());
+            Label(safe,"WASD move   Mouse look   Space jump   L ladder   R camp   Esc cursor",new Vector2(.25f,.01f),new Vector2(.98f,.045f),14);
             panel=Rect("Upgrade panel",safe,new Vector2(.17f,.2f),new Vector2(.83f,.78f),Vector2.zero,Vector2.zero).gameObject;
             panel.AddComponent<Image>().color=new Color(.025f,.07f,.1f,.98f);
             Label(panel.transform,"EQUIPMENT WORKSHOP",new Vector2(.06f,.84f),new Vector2(.9f,.97f),25);
-            for(int i=0;i<4;i++){int index=i;var button=Button(panel.transform,"",new Vector2(.06f,.64f-i*.17f),new Vector2(.94f,.78f-i*.17f),()=>{if(vacuum.upgrades.Purchase(index))save.Save();Refresh();});upgradeLabels[i]=button.GetComponentInChildren<TMP_Text>();}
+            for(int i=0;i<4;i++){int index=i;var button=Button(panel.transform,"",new Vector2(.06f,.64f-i*.17f),new Vector2(.94f,.78f-i*.17f),()=>{if(vacuum.upgrades.Purchase(index))save.SaveInBackground();Refresh();});upgradeLabels[i]=button.GetComponentInChildren<TMP_Text>();}
             Button(panel.transform,"CLOSE",new Vector2(.7f,.02f),new Vector2(.95f,.12f),()=>TogglePanel());panel.SetActive(false);
             Button(panel.transform,"MAIN MENU",new Vector2(.06f,.02f),new Vector2(.4f,.12f),ReturnToMainMenu);
+            survey.Initialize(safe,save,vacuum,scan.GetComponentInChildren<TMP_Text>());
             Refresh();UpdateSafeArea();
             if(GameManager.instance)GameManager.instance.EnableLoadingScreen(false);
         }
@@ -81,12 +87,13 @@ namespace SandstormCleanup
             progress.rectTransform.anchorMax=new Vector2(Mathf.Clamp01(zone),1);
             tank.rectTransform.anchorMax=new Vector2(Mathf.Clamp01(vacuum.Stored/vacuum.Capacity),1);
             autoLabel.text="AUTO: "+(vacuum.autoVacuum?"ON":"OFF");
+            if(save.player.Ladder){ladderLabel.text=save.player.Ladder.ButtonText;ladderLabel.GetComponentInParent<UnityEngine.UI.Button>(true).gameObject.SetActive(save.player.Ladder.CanUse);ladderHint.text=save.player.Ladder.Message;}
             var bin=vacuum.NearestBin();float distance=bin?Vector3.Distance(bin.transform.position,vacuum.original.player.transform.position):0;
             string direction="";if(bin){var local=vacuum.original.player.view.transform.InverseTransformDirection(bin.transform.position-vacuum.original.player.transform.position);direction=local.z<0?"BEHIND":local.x>2?"RIGHT":local.x<-2?"LEFT":"AHEAD";}
             prompt.text=vacuum.Stored.ToString("F1")+" / "+vacuum.Capacity.ToString("F0")+" kg  |  "+vacuum.State.ToString().ToUpper()+"\nDROP-OFF "+direction+"  "+distance.ToString("F0")+" m";
             for(int i=0;i<4;i++)if(upgradeLabels[i])upgradeLabels[i].text=names[i]+"  Lv "+vacuum.upgrades.levels[i]+"   "+(vacuum.upgrades.levels[i]>=vacuum.upgrades.tool.maximumLevel?"MAX":vacuum.upgrades.Cost(i)+" COINS");
         }
-        void TogglePanel(){panel.SetActive(!panel.activeSelf);vacuum.original.player.input.Blocked=panel.activeSelf;}
+        void TogglePanel(){if(save.player.Ladder && save.player.Ladder.IsClimbing)return;panel.SetActive(!panel.activeSelf);vacuum.original.player.input.Blocked=panel.activeSelf;}
         public void ReturnToMainMenu()
         {
             save.Save();

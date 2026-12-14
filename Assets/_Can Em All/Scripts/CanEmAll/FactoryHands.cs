@@ -18,6 +18,56 @@ namespace CanEmAll
         public bool HandsVisible => handsVisible || (player && player.bat && player.bat.Katana && player.bat.Katana.Visible) || (player && player.knife && player.knife.Visible) || (player && player.GunVisible);
         public float RunBlend => runBlend;
         public float EquipBlend => equipBlend;
+        public bool Climbing {get;private set;}
+        public float ClimbPhase {get;private set;}
+        Vector3 climbHeadOffset;
+        Vector3 ClimbEye=>player.transform.position+climbHeadOffset;
+
+        SandstormCleanup.LadderPoseFrames climbPoses;
+        Transform[] climbBones;
+        bool climbAnimatorEnabled;
+        SkinnedMeshRenderer climbSleeves;
+        Mesh regularSleeves,forearmSleeves;
+        public bool ForearmsOnly=>climbSleeves && climbSleeves.sharedMesh==forearmSleeves;
+        Vector3 ladderBottom,ladderAxis,ladderForward,ladderRight;
+        float ladderLength;
+        Transform leftUpper,leftLower,leftHand,leftMiddle,rightUpper,rightLower,rightHand,rightMiddle,leftIndex,leftPinky,rightIndex,rightPinky;
+        public bool GripEngaged {get;private set;}
+        float gripWeight;
+        public float GripError {get;private set;}
+        public void ConfigureLadder(Vector3 bottom,Vector3 axis,Vector3 forward,float length)
+        {
+            ladderBottom=bottom;ladderAxis=axis;ladderForward=forward;
+            ladderRight=Vector3.Cross(axis,forward).normalized;ladderLength=length;
+        }
+        public bool HasBakedClimb=>climbPoses;
+        public float RungSpacing {get;set;}=.34f;
+#if UNITY_EDITOR
+        public long ClimbAllocatedBytes {get;private set;}
+        public double ClimbCpuMilliseconds {get;private set;}
+        int climbSamples;
+#endif
+        public void SetClimbing(bool value,bool downward=false)
+        {
+            Climbing=value;
+            if(value)
+            {
+                punching=false;runBlend=equipBlend=0;ClimbPhase=0;
+                climbHeadOffset=player.view.transform.position-player.transform.position;
+#if UNITY_EDITOR
+                ClimbAllocatedBytes=0;ClimbCpuMilliseconds=0;climbSamples=0;
+#endif
+                climbAnimatorEnabled=animator.enabled;animator.enabled=false;
+                if(climbSleeves && forearmSleeves)climbSleeves.sharedMesh=forearmSleeves;
+            }
+            else
+            {
+                motionRoot.localPosition=restPosition;motionRoot.localRotation=restRotation;
+                animator.enabled=climbAnimatorEnabled;
+                if(climbSleeves)climbSleeves.sharedMesh=regularSleeves;
+                Stow();
+            }
+        }
         public float PunchProgress => punching ? Mathf.Clamp01((Time.time-punchStart)/punchDuration) : 1;
         Vector3 restPosition;
         Quaternion restRotation;
@@ -31,7 +81,7 @@ namespace CanEmAll
         [Range(0,1)] public float runFingerCurl = .15f, runThumbCurl = .55f;
         Transform[] fingers;
         Quaternion[] fingerRest, fingerOpen;
-        bool[] isThumb;
+        bool[] isThumb,fingerIsLeft;
         float openBlend;
         [Range(0,1)] public float runFingerClose = .8f; // pull spread fingers together into a blade hand
         Transform[] splayBones, splayGuides;
@@ -40,12 +90,31 @@ namespace CanEmAll
         static readonly int Right = Animator.StringToHash("PunchRight");
         void Awake()
         {
+            climbPoses=Resources.Load<SandstormCleanup.LadderPoseFrames>("LadderPoses");
+            if(climbPoses)
+            {
+                climbBones=new Transform[climbPoses.paths.Length];
+                for(int i=0;i<climbBones.Length;i++)climbBones[i]=motionRoot.Find(climbPoses.paths[i]);
+            }
             restPosition=motionRoot.localPosition; restRotation=motionRoot.localRotation;
             handRenderers=motionRoot.GetComponentsInChildren<Renderer>(true);
+            forearmSleeves=Resources.Load<Mesh>("Ladder/ClimbingForearms");
+            foreach(var r in handRenderers)
+                if(r is SkinnedMeshRenderer skin && skin.sharedMesh && skin.sharedMesh.name.Contains("Sleeve"))
+                {climbSleeves=skin;regularSleeves=skin.sharedMesh;}
             foreach(var t in motionRoot.GetComponentsInChildren<Transform>())
             {
                 if(t.name=="LArmCollarbone") leftCollar=t;
                 if(t.name=="RArmCollarbone") rightCollar=t;
+                switch(t.name)
+                {
+                    case "LArmIndex1":leftIndex=t;break;case "LArmPinky1":leftPinky=t;break;
+                    case "RArmIndex1":rightIndex=t;break;case "RArmPinky1":rightPinky=t;break;
+                    case "LArmUpper1":leftUpper=t;break;case "LArmForearm1":leftLower=t;break;
+                    case "LArmHand":leftHand=t;break;case "LArmMid1":leftMiddle=t;break;
+                    case "RArmUpper1":rightUpper=t;break;case "RArmForearm1":rightLower=t;break;
+                    case "RArmHand":rightHand=t;break;case "RArmMid1":rightMiddle=t;break;
+                }
             }
             leftRest=leftCollar.localPosition; rightRest=rightCollar.localPosition;
             CacheFingerPoses();
@@ -59,10 +128,11 @@ namespace CanEmAll
             foreach(var t in motionRoot.GetComponentsInChildren<Transform>(true))
                 if(t.parent && (t.parent.name.EndsWith("ArmHand")||IsFinger(t.parent.name)) && IsFinger(t.name)) list.Add(t);
             fingers=list.ToArray();
-            fingerRest=new Quaternion[fingers.Length]; fingerOpen=new Quaternion[fingers.Length]; isThumb=new bool[fingers.Length];
+            fingerRest=new Quaternion[fingers.Length]; fingerOpen=new Quaternion[fingers.Length]; isThumb=new bool[fingers.Length];fingerIsLeft=new bool[fingers.Length];
             for(int i=0;i<fingers.Length;i++)
             {
                 fingerRest[i]=fingers[i].localRotation; fingerOpen[i]=fingerRest[i]; isThumb[i]=fingers[i].name.Contains("Thumb");
+                fingerIsLeft[i]=fingers[i].name.StartsWith("L");
                 if(!skin) continue;
                 int self=System.Array.IndexOf(skin.bones,fingers[i]), parent=System.Array.IndexOf(skin.bones,fingers[i].parent);
                 var binds=skin.sharedMesh.bindposes;
@@ -115,6 +185,7 @@ namespace CanEmAll
         }
         void Update()
         {
+            if(Climbing)return;
             // Restore the authoring pose before Animator; never accumulate additive offsets.
             leftCollar.localPosition=leftRest; rightCollar.localPosition=rightRest;
             if(fingers!=null) for(int i=0;i<fingers.Length;i++) if(fingers[i]) fingers[i].localRotation=fingerRest[i];
@@ -158,6 +229,19 @@ namespace CanEmAll
         public void HitFeedback() => impactKick=.025f;
         void LateUpdate()
         {
+            if(Climbing && player)
+            {
+#if UNITY_EDITOR
+                long allocated=System.GC.GetAllocatedBytesForCurrentThread(),ticks=System.Diagnostics.Stopwatch.GetTimestamp();
+#endif
+                PresentClimbing();
+#if UNITY_EDITOR
+                long elapsed=System.Diagnostics.Stopwatch.GetTimestamp()-ticks;
+                long bytes=System.GC.GetAllocatedBytesForCurrentThread()-allocated;
+                if(++climbSamples>5){ClimbAllocatedBytes+=bytes;ClimbCpuMilliseconds=System.Math.Max(ClimbCpuMilliseconds,elapsed*1000.0/System.Diagnostics.Stopwatch.Frequency);}
+#endif
+                return;
+            }
             if(!player || player.input.Blocked || player.Held || (player.vacuum && player.vacuum.Selected) || (player.bat && player.bat.Katana && (player.bat.Selected || player.bat.Visible)) || (player.knife && (player.knife.Selected || player.knife.Visible)) || player.GunShownOrSelected)
             {
                 // The RFPS knife, pistol and Uzi viewmodels carry their own arm; the generic hands stay away while one is shown.
@@ -207,7 +291,68 @@ namespace CanEmAll
             PoseFingers(openBlend);
             SetVisible(punching || runBlend>.001f || equipBlend>.001f);
         }
-        void OnDisable() { Stow(); if(animator) animator.speed=1; }
+        void PresentClimbing()
+        {
+            float travel=Vector3.Dot(ClimbEye-ladderBottom,ladderAxis)/RungSpacing;
+            ClimbPhase=travel*Mathf.PI;
+            // Pose the original rig in ladder space. Looking around cannot move a planted hand.
+            motionRoot.SetPositionAndRotation(ClimbEye-ladderAxis*1.70f+ladderForward*.22f,
+                Quaternion.LookRotation(ladderForward,ladderAxis));
+            if(climbPoses)
+            {
+                float frame=Mathf.Repeat(travel*.5f,1)*(climbPoses.frameCount-1);
+                int first=Mathf.FloorToInt(frame),second=first+1;float blend=frame-first;
+                for(int i=0;i<climbBones.Length;i++)
+                {
+                    if(!climbBones[i])continue;
+                    int a=first*climbBones.Length+i,b=second*climbBones.Length+i;
+                    climbBones[i].localPosition=Vector3.LerpUnclamped(climbPoses.positions[a],climbPoses.positions[b],blend);
+                    climbBones[i].localRotation=Quaternion.SlerpUnclamped(climbPoses.rotations[a],climbPoses.rotations[b],blend);
+                }
+            }
+            float gap=Vector3.ProjectOnPlane(ClimbEye-ladderBottom,ladderAxis).magnitude;
+            gripWeight=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.65f,.95f,gap));
+            float headAlong=Vector3.Dot(ClimbEye-ladderBottom,ladderAxis);
+            gripWeight*=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(ladderLength-.35f,ladderLength+.35f,headAlong));
+            GripEngaged=gripWeight>.99f;
+            GripError=0;
+            Grip(leftUpper,leftLower,leftHand,leftMiddle,travel,0,-1);
+            Grip(rightUpper,rightLower,rightHand,rightMiddle,travel,1,1);
+            SetVisible(climbPoses);
+        }
+        void Grip(Transform upper,Transform lower,Transform hand,Transform middle,float travel,int offset,int side)
+        {
+            float cycle=(travel+offset)*.5f,phase=Mathf.Repeat(cycle,1);
+            float rung=(Mathf.Floor(cycle)*2-offset-.5f)*RungSpacing;
+            float retract=0;
+            if(phase>=.5f)
+            {
+                float t=(phase-.5f)*2;
+                rung+=Mathf.SmoothStep(0,1,t)*2*RungSpacing;
+                retract=Mathf.Sin(t*Mathf.PI)*.13f;
+            }
+            rung=Mathf.Clamp(rung,RungSpacing*.5f,ladderLength+.6f);
+            // Wrist sits just behind the rung; fingers curl over its top surface.
+            var target=ladderBottom+ladderAxis*(rung+.065f)+ladderRight*(side*.23f)-ladderForward*(.11f+retract);
+            target=Vector3.Lerp(motionRoot.TransformPoint(new Vector3(side*.23f,1.12f,.32f)),target,gripWeight);
+            var shoulder=upper.position;
+            float a=Vector3.Distance(shoulder,lower.position),b=Vector3.Distance(lower.position,hand.position);
+            var direction=(target-shoulder).normalized;
+            float distance=Mathf.Clamp(Vector3.Distance(target,shoulder),.02f,a+b-.002f);
+            float along=(a*a-b*b+distance*distance)/(2*distance);
+            var pole=ClimbEye+ladderRight*(side*.48f)-ladderAxis*.55f-ladderForward*.2f;
+            var bend=Vector3.ProjectOnPlane(pole-shoulder,direction).normalized;
+            var elbow=shoulder+direction*along+bend*Mathf.Sqrt(Mathf.Max(0,a*a-along*along));
+            upper.rotation=Quaternion.FromToRotation(lower.position-shoulder,elbow-shoulder)*upper.rotation;
+            lower.rotation=Quaternion.FromToRotation(hand.position-lower.position,shoulder+direction*distance-lower.position)*lower.rotation;
+            var index=side<0?leftIndex:rightIndex;var pinky=side<0?leftPinky:rightPinky;
+            var fingerDirection=middle.position-hand.position;
+            var across=Vector3.ProjectOnPlane(index.position-pinky.position,fingerDirection).normalized;
+            var current=Quaternion.LookRotation(fingerDirection,across);
+            var desired=Quaternion.LookRotation(ladderForward-ladderAxis*.15f,ladderRight*(-side));
+            hand.rotation=desired*Quaternion.Inverse(current)*hand.rotation;
+            if(phase<.5f && GripEngaged)GripError=Mathf.Max(GripError,Vector3.Distance(hand.position,target));
+        }
+        void OnDisable() { if(climbSleeves && regularSleeves)climbSleeves.sharedMesh=regularSleeves;Climbing=false;Stow(); if(animator) animator.speed=1; }
     }
 }
-

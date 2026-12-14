@@ -25,9 +25,12 @@ namespace SandstormCleanup
             var mesh = GetComponent<MeshFilter>().sharedMesh;
             var vertices = mesh.vertices; var uv = mesh.uv2; var tris = mesh.triangles;
             int count = resolution * resolution;
-            amounts = new byte[count]; colors = new Color32[count];
+            amounts = new byte[count];
+            // R8 masks upload the amounts bytes directly: a quarter of the RGBA32 upload and no Color32 copy.
+            // The shader reads .r, which is the same value in both formats.
+            colors = SystemInfo.SupportsTextureFormat(TextureFormat.R8) ? null : new Color32[count];
             positions = new Vector3[count]; weights = new float[count];
-            for (int i=0;i<count;i++) { amounts[i]=255; colors[i]=new Color32(255,255,255,255); }
+            for (int i=0;i<count;i++) SetSample(i,255);
             if(uv.Length != vertices.Length) { Debug.LogError("Missing sand atlas: "+name,this); enabled=false; return; }
             for(int t=0;t<tris.Length;t+=3)
             {
@@ -51,38 +54,62 @@ namespace SandstormCleanup
             }
             for(int i=0;i<count;i++) InitialMass+=weights[i];
             RemainingMass=InitialMass;
-            mask=new Texture2D(resolution,resolution,TextureFormat.RGBA32,false,true){name="Sand mask "+id,wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+            mask=new Texture2D(resolution,resolution,colors==null?TextureFormat.R8:TextureFormat.RGBA32,false,true){name="Sand mask "+id,wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
             var block=new MaterialPropertyBlock();GetComponent<Renderer>().GetPropertyBlock(block);block.SetTexture("_SandMask",mask);GetComponent<Renderer>().SetPropertyBlock(block);
             dirty=true;Upload();
         }
         static float Cross(Vector2 a,Vector2 b)=>a.x*b.y-a.y*b.x;
+        void SetSample(int i,byte value){amounts[i]=value;if(colors!=null)colors[i]=new Color32(value,value,value,255);}
         public float Remove(Vector3 worldPoint,float radius,float budget)
         {
             Initialize(); if(!enabled||budget<=0)return 0;
             float removed=0, r2=radius*radius;
             // Bound work to the ray-hit renderer; no city-wide scans and no GPU readback.
+            // A 256x256 mask is 65k samples: one Transform.TransformPoint engine call each took ~25 ms
+            // per stroke on a Helio P35. Samples are rejected in local space first; a local axis moves
+            // at most |row of worldToLocal| per world metre, so the box below holds the whole brush sphere.
+            var toWorld=transform.localToWorldMatrix; var toLocal=transform.worldToLocalMatrix;
+            Vector3 c=toLocal.MultiplyPoint3x4(worldPoint);
+            float ex=radius*1.001f*new Vector3(toLocal.m00,toLocal.m01,toLocal.m02).magnitude;
+            float ey=radius*1.001f*new Vector3(toLocal.m10,toLocal.m11,toLocal.m12).magnitude;
+            float ez=radius*1.001f*new Vector3(toLocal.m20,toLocal.m21,toLocal.m22).magnitude;
             for(int i=0;i<amounts.Length;i++)
             {
                 if(weights[i]<=0||amounts[i]==0)continue;
-                float d=(transform.TransformPoint(positions[i])-worldPoint).sqrMagnitude;
+                Vector3 p=positions[i];
+                if(Mathf.Abs(p.x-c.x)>ex||Mathf.Abs(p.y-c.y)>ey||Mathf.Abs(p.z-c.z)>ez)continue;
+                float d=(toWorld.MultiplyPoint3x4(p)-worldPoint).sqrMagnitude;
                 if(d>r2)continue;
                 float unit=weights[i]/255f;
                 int take=Mathf.Min(amounts[i],Mathf.FloorToInt((budget-removed)/unit),Mathf.Max(1,Mathf.CeilToInt(64*(1-d/r2))));
                 if(take<=0)continue;
-                amounts[i]-=(byte)take;removed+=take*unit;colors[i]=new Color32(amounts[i],amounts[i],amounts[i],255);dirty=true;
+                SetSample(i,(byte)(amounts[i]-take));removed+=take*unit;dirty=true;
             }
+            if(removed>0)version++;
             RemainingMass=Math.Max(0,RemainingMass-removed);
             return removed;
         }
         void LateUpdate()=>Upload();
-        void Upload(){if(!dirty||!mask)return;mask.SetPixels32(colors);mask.Apply(false,false);dirty=false;}
+        void Upload(){if(!dirty||!mask)return;if(colors==null)mask.SetPixelData(amounts,0);else mask.SetPixels32(colors);mask.Apply(false,false);dirty=false;}
         public string Capture()=>Convert.ToBase64String(amounts);
+        int version;
+        byte[] captured;
+        int capturedVersion=-1;
+        /// <summary>Copy of the mask bytes so a background save can encode them; the same data Capture() encodes.
+        /// The copy is never written to afterwards, so an unchanged surface hands out the same array again
+        /// instead of copying (and allocating) its whole mask on every autosave.</summary>
+        public byte[] CaptureBytes()
+        {
+            if(amounts==null)return null;
+            if(captured==null||capturedVersion!=version){captured=(byte[])amounts.Clone();capturedVersion=version;}
+            return captured;
+        }
         public void Restore(string data)
         {
             Initialize();var saved=Convert.FromBase64String(data);if(saved.Length!=amounts.Length)return;
             RemainingMass=0;
-            for(int i=0;i<saved.Length;i++){amounts[i]=saved[i];colors[i]=new Color32(saved[i],saved[i],saved[i],255);RemainingMass+=weights[i]*saved[i]/255.0;}
-            dirty=true;Upload();
+            for(int i=0;i<saved.Length;i++){SetSample(i,saved[i]);RemainingMass+=weights[i]*saved[i]/255.0;}
+            version++;dirty=true;Upload();
         }
         void OnDestroy(){if(mask)Destroy(mask);}
     }
