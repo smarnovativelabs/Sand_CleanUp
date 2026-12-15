@@ -13,7 +13,7 @@ namespace SandstormCleanup
         SaveSystem save;
         VacuumGun vacuum;
         GameObject mapPanel;
-        RectTransform mapRect,playerMarker;
+        RectTransform mapRect,playerMarker,truckMarker;
         RectTransform[] binMarkers;
         Bounds[] structures;
         Bounds world;
@@ -30,6 +30,8 @@ namespace SandstormCleanup
         public void Initialize(RectTransform safe,SaveSystem saveSystem,VacuumGun gun,TMP_Text label)
         {
             save=saveSystem;vacuum=gun;highlightLabel=label;
+            Shader.SetGlobalVector("_MinerCampBounds",MinerCamp.Active(save)?
+                new Vector4(MinerCamp.Left,MinerCamp.Right,MinerCamp.StartZ,1):Vector4.zero);
             if(save.burial)
             {
                 world=save.burial.SurveyBounds;
@@ -66,9 +68,10 @@ namespace SandstormCleanup
             playerMarker=Marker("YOU",mapRect,new Color(.25f,.85f,1),16);
             binMarkers=new RectTransform[vacuum.bins.Length];
             for(int i=0;i<binMarkers.Length;i++)binMarkers[i]=Marker("DROP-OFF",mapRect,Color.white,9);
+            if(vacuum.truck)truckMarker=Marker("TRUCK",mapRect,new Color(1,.65f,.1f),12);
             playerMarker.SetAsLastSibling();
             Label(mapPanel.transform,"<color=#B37837>SAND</color>   <color=#F2C66C>PARTLY CLEANED</color>   <color=#35AA97>CLEARED</color>",new Vector2(.10f,.12f),new Vector2(.90f,.19f),18);
-            Label(mapPanel.transform,"BLUE: YOU   |   WHITE: DROP-OFF   |   OUTLINES: CITY STRUCTURES",new Vector2(.10f,.06f),new Vector2(.90f,.12f),15);
+            Label(mapPanel.transform,vacuum.truck?"BLUE: YOU    |    AMBER: TRUCK    |    WHITE: BASE CAMP":"BLUE: YOU   |   WHITE: DROP-OFF   |   OUTLINES: CITY STRUCTURES",new Vector2(.10f,.06f),new Vector2(.90f,.12f),15);
             Label(mapPanel.transform,"Ground sand coverage updates as you clean",new Vector2(.15f,.01f),new Vector2(.85f,.06f),14);
             var close=Rect("Close map",mapPanel.transform,new Vector2(.84f,.89f),new Vector2(.98f,.98f));
             close.gameObject.AddComponent<Image>().color=new Color(.12f,.29f,.31f);
@@ -114,6 +117,7 @@ namespace SandstormCleanup
             }
             if(!mapPanel.activeSelf)return;
             Place(playerMarker,vacuum.original.player.transform.position);
+            if(truckMarker)Place(truckMarker,vacuum.truck.transform.position);
             for(int i=0;i<binMarkers.Length;i++)if(vacuum.bins[i])Place(binMarkers[i],vacuum.bins[i].transform.position);
             if(!save.burial)return;
             if(row<0&&Time.unscaledTime>=nextMapRefresh&&renderedRevision!=save.burial.SurveyRevision)
@@ -163,6 +167,7 @@ namespace SandstormCleanup
         void OnDisable(){CloseMap();if(highlighting)EndHighlight();}
         void OnDestroy()
         {
+            Shader.SetGlobalVector("_MinerCampBounds",Vector4.zero);
             if(terrain&&terrain.materialTemplate==highlightTerrain)terrain.materialTemplate=originalTerrain;
             if(mapTexture)Destroy(mapTexture);
             if(highlightTerrain)Destroy(highlightTerrain);

@@ -27,6 +27,17 @@ namespace SandstormCleanup
         bool ringsOutward;
         public UpgradeManager upgrades;
         public DumpsterZone[] bins;
+        public OutpostTruck truck;
+        Collider intakeTray;
+        bool Accepts(DumpsterZone zone) => zone && zone.isActiveAndEnabled &&
+            (!truck || zone == truck.machine || (zone == truck.bed && truck.CanLoad));
+        bool InDumpRange(DumpsterZone zone)
+        {
+            if(!truck)return zone.Contains(original.player.transform.position);
+            Vector3 target=zone.outlet ? zone.outlet.position : zone.transform.position;
+            float reach=Range;
+            return (target-original.player.view.transform.position).sqrMagnitude<=reach*reach;
+        }
         public Material particleMaterial;
         public float Stored;
         public bool autoVacuum=false;
@@ -40,9 +51,16 @@ namespace SandstormCleanup
         public DeepSandBurial BurialTarget {get;private set;}
         public float Capacity=>upgrades.TankCapacity(upgrades.VacuumTier);
         public float Range=>(UsingShovel?4.5f:upgrades.tool.range)*upgrades.Stat(0);
-        public float Radius=>(UsingShovel?2f:upgrades.tool.radius)*Mathf.Sqrt(upgrades.Stat(0));
+        public float Radius=>UsingShovel?1.5f:upgrades.tool.radius*Mathf.Sqrt(upgrades.Stat(0));
+        bool campEnabled;
+        void Awake()=>campEnabled=MinerCamp.Active(this);
+        bool Protected(Vector3 point)=>campEnabled && MinerCamp.Contains(point);
         public float RemovedLastStroke {get;private set;}
         SandVacuumEffects effects;
+        internal void TipSand(Transform hinge,Vector3 destination)
+        {
+            if(effects)effects.TipSand(hinge,destination);
+        }
         AudioSource dumpAudio;
         float nextStroke,nextHaptic;
         static readonly int TerrainRing=Shader.PropertyToID("_SandDigRing");
@@ -75,6 +93,10 @@ namespace SandstormCleanup
         public int QueryMask=>Physics.DefaultRaycastLayers & ~(1<<original.player.gameObject.layer) & ~(1<<8);
         IEnumerator Start()
         {
+            // The intake tray is a trigger so it doesn't obstruct the truck's route.
+            if(truck && truck.machine)
+                foreach(var c in truck.machine.GetComponentsInChildren<BoxCollider>())
+                    if(c.isTrigger){intakeTray=c;break;}
             viewMesh=original.visual.GetComponent<MeshFilter>();
             if(viewMesh && wideHead && discHead)
             {
@@ -223,7 +245,7 @@ namespace SandstormCleanup
             if(right==null || !right.isPressed)rightHeld=false;
             // Aim selects the bin. Leaving its range cancels the hold until a new press.
             if(DumpTarget && (DumpHeld || rightHeld) && Stored>0 &&
-               DumpTarget.isActiveAndEnabled && DumpTarget.Contains(original.player.transform.position))
+               Accepts(DumpTarget) && InDumpRange(DumpTarget))
             {
                 if(Time.timeScale>0)Pour(DumpTarget);
                 return;
@@ -237,10 +259,13 @@ namespace SandstormCleanup
                 return;
             }
             var view=original.player.view.transform;
-            // Keep the bin interaction independent of the shovel's shorter reach.
-            bool hasHit=Physics.Raycast(view.position,view.forward,out var hit,UsingShovel?Mathf.Max(6,Range):Range,QueryMask,QueryTriggerInteraction.Ignore);
+            bool hasHit=Physics.Raycast(view.position,view.forward,out var hit,Range,QueryMask,QueryTriggerInteraction.Ignore);
             var bin=hasHit ? hit.collider.GetComponentInParent<DumpsterZone>() : null;
-            if(bin && (!bin.isActiveAndEnabled || !bin.Contains(original.player.transform.position)))bin=null;
+            if(hasHit && truck && hit.transform==truck.rearLid)bin=truck.bed;
+            if(intakeTray && truck && bin!=truck.machine && InDumpRange(truck.machine) &&
+               intakeTray.Raycast(new Ray(view.position,view.forward),out _,hasHit?hit.distance:Range))
+                bin=truck.machine;
+            if(bin && (!Accepts(bin) || !InDumpRange(bin)))bin=null;
             // A held SUCK must never turn into a dump when the reticle crosses a bin.
             if(bin!=DumpTarget)
             {
@@ -254,6 +279,7 @@ namespace SandstormCleanup
                 if(Stored>0 && rightHeld)Pour(bin);
                 return;
             }
+            if(hasHit && Protected(hit.point)){scoopTerrain=null;return;}
             if(!hasHit || hit.distance>Range)
             {
                 // The scoop can lower the ground beyond reach before the blade comes back.
@@ -272,6 +298,7 @@ namespace SandstormCleanup
             }
             Target=hit.collider.GetComponent<SandSurface>();
             BurialTarget=hit.collider.GetComponent<DeepSandBurial>();
+            if(Target && Target.VacuumOnly && UsingShovel){Target=null;return;}
             if(!(Target||BurialTarget))return;
             // Deposited heaps are render-only meshes. Don't preview or dig through them.
             var aim=new Ray(view.position,view.forward);
@@ -279,7 +306,7 @@ namespace SandstormCleanup
                 if(zone && zone.PileBlocksAim(aim,hit.distance))return;
             if(BurialTarget?hit.point.y>BurialTarget.excavationFloor+.01f:Target.RemainingMass>0)
             {
-                float radius=BurialTarget?BurialTarget.BrushRadius(Radius):Radius;
+                float radius=BurialTarget?BurialTarget.BrushRadius(Radius,UsingShovel):Radius;
                 brush=new Vector4(hit.point.x,hit.point.y,hit.point.z,radius*radius);
                 if(State==Mode.Full)brush.w=-brush.w;
             }
@@ -296,7 +323,7 @@ namespace SandstormCleanup
                         scoopBrush=brush;
                         scoopDirection=view.forward;
                         scoopTerrain=BurialTarget;
-                        effects.Collect(hit.point,hit.normal,Radius);
+                        effects.Scoop(hit.point,hit.normal);
                         Haptic();
                     }
                 }
@@ -325,24 +352,43 @@ namespace SandstormCleanup
             // Only collider hits in range enter here; geometry blocks suction behind walls.
             var surface=hit.collider?hit.collider.GetComponent<SandSurface>():null;
             var burial=hit.collider?hit.collider.GetComponent<DeepSandBurial>():null;
-            if((!surface&&!burial)||Vector3.Distance(original.player.view.transform.position,hit.point)>Range+.1f){RemovedLastStroke=0;return 0;}
+            if((!surface&&!burial)||Protected(hit.point)||(surface && surface.VacuumOnly && UsingShovel)||
+               Vector3.Distance(original.player.view.transform.position,hit.point)>Range+.1f){RemovedLastStroke=0;return 0;}
             float available=Mathf.Min(budget,Mathf.Max(0,Capacity-Stored));
-            float amount=burial?burial.Remove(hit.point,Radius,available):surface.Remove(hit.point,Radius,available);
+            float amount=burial?burial.Remove(hit.point,Radius,available,UsingShovel):surface.Remove(hit.point,Radius,available);
             Stored+=amount;RemovedLastStroke=amount;return amount;
         }
         public float Unload(float budget)
         {
-            var bin=NearestBin();if(!bin||!bin.Contains(original.player.transform.position))return 0;
+            var bin=DumpTarget ? DumpTarget : NearestBin();
+            if(!bin||!InDumpRange(bin))return 0;
             return UnloadInto(bin,budget);
         }
         float UnloadInto(DumpsterZone bin,float budget)
         {
             if(!float.IsFinite(budget)||budget<=0)return 0;
-            float amount=Mathf.Min(Stored,Mathf.Max(0,budget));Stored-=amount;upgrades.Coins+=amount*upgrades.tool.coinsPerKg;
-            bin.Deposit(amount);return amount;
+            if(!Accepts(bin))return 0;
+            float amount=Mathf.Min(Stored,budget);
+            bool loadingTruck=truck && bin==truck.bed;
+            if(loadingTruck)amount=Mathf.Min(amount,truck.Capacity-truck.Cargo);
+            else upgrades.Coins+=amount*upgrades.tool.coinsPerKg;
+            Stored-=amount;
+            bin.Deposit(amount);
+            if(loadingTruck)truck.DispatchIfFull();
+            return amount;
         }
         public DumpsterZone NearestBin()
         {
+            if(truck)
+            {
+                if(DumpTarget && Accepts(DumpTarget))return DumpTarget;
+                var machine=truck.machine;
+                var eye=original.player.view.transform.position;
+                if(Accepts(machine) && InDumpRange(machine) && (!truck.CanLoad || !InDumpRange(truck.bed) ||
+                   (machine.transform.position-eye).sqrMagnitude<(truck.bed.transform.position-eye).sqrMagnitude))
+                    return machine;
+                return truck.bed;
+            }
             DumpsterZone best=null;float distance=float.MaxValue;
             foreach(var bin in bins){if(!bin)continue;float d=(bin.transform.position-original.player.transform.position).sqrMagnitude;if(d<distance){best=bin;distance=d;}}
             return best;

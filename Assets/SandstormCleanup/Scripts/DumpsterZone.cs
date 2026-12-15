@@ -14,6 +14,10 @@ namespace SandstormCleanup
             ? "bin_"+Mathf.RoundToInt(transform.position.x*100)+"_"+Mathf.RoundToInt(transform.position.z*100)
             : saveId;
         SandBinPile pile;
+        internal void SetTipProgress(float progress)
+        {
+            if(pile)pile.SetTipProgress(progress);
+        }
         public bool PileBlocksAim(Ray aim,float distance)=>
             DepositedKg>0 && pile && isActiveAndEnabled && pile.BlocksAim(aim,distance);
         public Vector3 SandLandingPoint=>pile?pile.LandingPoint:(outlet?outlet.position:transform.position+Vector3.up);

@@ -6,6 +6,10 @@ namespace SandstormCleanup
     public sealed class SandSurface : MonoBehaviour
     {
         public string id;
+        public const string PavingId="miner-city-paving";
+        public bool VacuumOnly=>id=="miner-Roads.003" || id==PavingId;
+        public const float PavingWidth=384f;
+        bool protectCamp;
         public int resolution = 128;
         [Tooltip("Optional readable R8 coverage in UV2. Unassigned surfaces start fully covered.")]
         public Texture2D initialCoverage;
@@ -24,8 +28,7 @@ namespace SandstormCleanup
         public void Initialize()
         {
             if (mask) return;
-            var mesh = GetComponent<MeshFilter>().sharedMesh;
-            var vertices = mesh.vertices; var uv = mesh.uv2; var tris = mesh.triangles;
+            protectCamp=MinerCamp.Active(this);
             int count = resolution * resolution;
             amounts = new byte[count];
             // R8 masks upload the amounts bytes directly: a quarter of the RGBA32 upload and no Color32 copy.
@@ -41,6 +44,44 @@ namespace SandstormCleanup
                 for(int i=0;i<count;i++)SetSample(i,coverage[i]);
             }
             else for(int i=0;i<count;i++)SetSample(i,255);
+            if(id==PavingId)InitializePaving();
+            else InitializeMesh();
+            var toWorld=transform.localToWorldMatrix;
+            bool crosses=protectCamp && GetComponent<Renderer>().bounds.max.z>=MinerCamp.StartZ;
+            for(int i=0;i<count;i++)
+            {
+                if(crosses && weights[i]>0 && MinerCamp.Contains(toWorld.MultiplyPoint3x4(positions[i])))
+                    weights[i]=-1; // Locked samples keep their visual dust, with no collectible mass.
+                if(weights[i]>0)InitialMass+=weights[i]*amounts[i]/255.0;
+                if(amounts[i]==0 && weights[i]>0)ClearPadding(i);
+            }
+            RemainingMass=InitialMass;
+            mask=new Texture2D(resolution,resolution,colors==null?TextureFormat.R8:TextureFormat.RGBA32,false,true){name="Sand mask "+id,wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+            var block=new MaterialPropertyBlock();GetComponent<Renderer>().GetPropertyBlock(block);
+            block.SetTexture(id==PavingId?"_PavingCoverage":"_SandMask",mask);
+            GetComponent<Renderer>().SetPropertyBlock(block);
+            dirty=true;Upload();
+        }
+        void InitializePaving()
+        {
+            // One world-space mask across the whole flat paving mesh, independent of atlas seams.
+            float step=PavingWidth/resolution;
+            float y=GetComponent<Renderer>().bounds.center.y;
+            var toLocal=transform.worldToLocalMatrix;
+            for(int i=0;i<amounts.Length;i++)
+            {
+                if(amounts[i]==0)continue;
+                var world=new Vector3((i%resolution+.5f)*step-PavingWidth*.5f,y,
+                                      (i/resolution+.5f)*step-PavingWidth*.5f);
+                positions[i]=toLocal.MultiplyPoint3x4(world);
+                weights[i]=step*step*kgPerSquareMetre;
+            }
+        }
+        void InitializeMesh()
+        {
+            var mesh=GetComponent<MeshFilter>().sharedMesh;
+            var vertices=mesh.vertices;var uv=mesh.uv2;var tris=mesh.triangles;
+            int count=amounts.Length;
             if(uv.Length != vertices.Length) { Debug.LogError("Missing sand atlas: "+name,this); enabled=false; return; }
             for(int t=0;t<tris.Length;t+=3)
             {
@@ -62,16 +103,6 @@ namespace SandstormCleanup
                     int k=y*resolution+x; positions[k]=vertices[ia]*(1-v-w)+vertices[ib]*v+vertices[ic]*w; weights[k]=weight;
                 }
             }
-            for(int i=0;i<count;i++)
-            {
-                InitialMass+=weights[i]*amounts[i]/255.0;
-                // An initially clear road sample will never receive a removal stroke.
-                if(amounts[i]==0 && weights[i]>0)ClearPadding(i);
-            }
-            RemainingMass=InitialMass;
-            mask=new Texture2D(resolution,resolution,colors==null?TextureFormat.R8:TextureFormat.RGBA32,false,true){name="Sand mask "+id,wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
-            var block=new MaterialPropertyBlock();GetComponent<Renderer>().GetPropertyBlock(block);block.SetTexture("_SandMask",mask);GetComponent<Renderer>().SetPropertyBlock(block);
-            dirty=true;Upload();
         }
         static float Cross(Vector2 a,Vector2 b)=>a.x*b.y-a.y*b.x;
         void SetSample(int i,byte value){amounts[i]=value;if(colors!=null)colors[i]=new Color32(value,value,value,255);}
@@ -88,7 +119,7 @@ namespace SandstormCleanup
         }
         public float Remove(Vector3 worldPoint,float radius,float budget)
         {
-            Initialize(); if(!enabled||budget<=0)return 0;
+            Initialize(); if(!enabled||budget<=0||(protectCamp && MinerCamp.Contains(worldPoint)))return 0;
             float removed=0, r2=radius*radius;
             // Bound work to the ray-hit renderer; no city-wide scans and no GPU readback.
             // A 256x256 mask is 65k samples: one Transform.TransformPoint engine call each took ~25 ms
@@ -135,7 +166,10 @@ namespace SandstormCleanup
         {
             Initialize();var saved=Convert.FromBase64String(data);if(saved.Length!=amounts.Length)return;
             RemainingMass=0;
-            for(int i=0;i<saved.Length;i++){SetSample(i,saved[i]);RemainingMass+=weights[i]*saved[i]/255.0;}
+            for(int i=0;i<saved.Length;i++){
+                if(weights[i]<0)continue;
+                SetSample(i,saved[i]);RemainingMass+=weights[i]*saved[i]/255.0;
+            }
             // Repair the edges of strokes saved before padding was cleared.
             for(int i=0;i<saved.Length;i++)
                 if(weights[i]>0 && amounts[i]==0)ClearPadding(i);

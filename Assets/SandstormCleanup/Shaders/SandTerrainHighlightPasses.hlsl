@@ -466,7 +466,7 @@ void SplatmapFragment(
     InputData inputData;
     InitializeInputData(IN, normalTS, inputData);
     SetupTerrainDebugTextureData(inputData, IN.uvMainAndLM.xy);
-    albedo=lerp(albedo,half3(.1,1,.8),saturate(_SandRevealAmount)*smoothstep(.05,.25,inputData.positionWS.y-_SandRevealFloor));
+    albedo=lerp(albedo,half3(.1,1,.8),saturate(_SandRevealAmount)*DigAllowed(inputData.positionWS)*smoothstep(.05,.25,inputData.positionWS.y-_SandRevealFloor));
 
 #if defined(_DBUFFER)
     half3 specular = half3(0.0h, 0.0h, 0.0h);
@@ -487,7 +487,7 @@ void SplatmapFragment(
     {
         float2 offset = inputData.positionWS.xz - _SandDigRing.xz;
         ring = SandBrushOpacity(float3(offset,0), _SandDigRing)
-             * saturate((inputData.positionWS.y - _SandRevealFloor) * 20);
+             * saturate((inputData.positionWS.y - _SandRevealFloor) * 20) * DigAllowed(inputData.positionWS);
     }
 
 #ifdef TERRAIN_GBUFFER

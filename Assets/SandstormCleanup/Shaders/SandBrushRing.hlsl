@@ -1,5 +1,11 @@
 #ifndef SAND_BRUSH_RING_INCLUDED
 #define SAND_BRUSH_RING_INCLUDED
+float4 _MinerCampBounds;
+half DigAllowed(float3 world)
+{
+    return (_MinerCampBounds.w>0 && world.z>=_MinerCampBounds.z &&
+            world.x>=_MinerCampBounds.x && world.x<=_MinerCampBounds.y) ? 0.h : 1.h;
+}
 // xyz is the brush centre. Signed squared radius, negative when full, zero when hidden.
 half SandBrushOpacity(float3 delta, float4 brush)
 {

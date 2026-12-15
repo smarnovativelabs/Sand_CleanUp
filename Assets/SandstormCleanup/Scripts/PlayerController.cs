@@ -37,6 +37,7 @@ namespace SandstormCleanup
         public void ReturnToCamp()
         {
             if(Ladder){Ladder.StopTraversal();Ladder.Stow();}
+            if(vacuum && vacuum.truck){Teleport(spawn);return;}
             var bin=vacuum?vacuum.NearestBin():null;
             var point=bin?bin.transform.position+Vector3.right*3:spawn;
             if(burial)point.y=burial.SurfaceHeight(point)+1.4f;

@@ -49,10 +49,31 @@ namespace SandstormCleanup
         readonly List<Vector3> vertices=new List<Vector3>(5000);
         readonly List<int> triangles=new List<int>(7500);
         static readonly float[] retreats={0,.8f,1.5f,2.5f,4,6,8,12,18,24};
+        readonly HashSet<Collider> blockedSupports=new HashSet<Collider>();
+        void Exclude(Transform root)
+        {
+            if(root)foreach(var c in root.GetComponentsInChildren<Collider>(true))blockedSupports.Add(c);
+        }
+        bool Blocked(RaycastHit hit)=>blockedSupports.Contains(hit.collider);
+        bool AimingAtBlockedSurface()
+        {
+            var view=controller.player.view.transform;
+            return Physics.Raycast(view.position,view.forward,out var hit,reach,mask,QueryTriggerInteraction.Ignore) && Blocked(hit);
+        }
         void Start()
         {
             body=controller.player.GetComponent<Rigidbody>();capsule=controller.player.GetComponent<CapsuleCollider>();
             walker=controller.player.GetComponent<RFPSFull.FPSRigidBodyWalker>();sights=controller.player.GetComponentInChildren<RFPSFull.Ironsights>(true);mask=controller.vacuum.QueryMask;
+            var truck=controller.vacuum.truck;
+            if(truck)
+            {
+                Exclude(truck.transform);
+                if(truck.machine)Exclude(truck.machine.transform);
+                foreach(var surface in truck.save.surfaces)
+                    if(surface && surface.id=="miner-entry-tunnel")Exclude(surface.transform);
+            }
+            // The camp flag and steps are children of the imported container building.
+            if(MinerCamp.Active(this))Exclude(GameObject.Find("Countainer_House")?.transform);
         }
         void Update()
         {
@@ -79,23 +100,29 @@ namespace SandstormCleanup
         }
         bool NearWallOrEdge()
         {
-            if(!body || controller.player.input.Blocked)return false;
+            if(!body || controller.player.input.Blocked || AimingAtBlockedSurface())return false;
             var bounds=capsule.bounds;
             var forward=Vector3.ProjectOnPlane(controller.player.view.transform.forward,Vector3.up).normalized;
             if(forward.sqrMagnitude<.5f)forward=Vector3.forward;
             var right=Vector3.Cross(Vector3.up,forward);
             // Short, allocation-free probes at ~3 Hz, never a full placement search each frame.
             bool grounded=Physics.Raycast(bounds.center,Vector3.down,out var ground,bounds.extents.y+.5f,mask,QueryTriggerInteraction.Ignore);
+            if(grounded && Blocked(ground))return false;
             for(int i=0;i<8;i++)
             {
                 var direction=i==0?forward:i==1?-forward:i==2?right:i==3?-right
                     :i==4?(forward+right)*.7071068f:i==5?(forward-right)*.7071068f
                     :i==6?(-forward+right)*.7071068f:(-forward-right)*.7071068f;
-                if(Physics.SphereCast(bounds.center,.12f,direction,out var wall,4.5f,mask,QueryTriggerInteraction.Ignore) && wall.normal.y<.65f)return true;
+                if(Physics.SphereCast(bounds.center,.12f,direction,out var wall,4.5f,mask,QueryTriggerInteraction.Ignore))
+                {
+                    if(Blocked(wall))continue;
+                    if(wall.normal.y<.65f)return true;
+                }
                 if(grounded && i<4)
                 {
                     var sample=ground.point+direction*2.5f+Vector3.up*.5f;
-                    if(!Physics.Raycast(sample,Vector3.down,out var edge,2.1f,mask,QueryTriggerInteraction.Ignore) || ground.point.y-edge.point.y>1.25f)return true;
+                    if(!Physics.Raycast(sample,Vector3.down,out var edge,2.1f,mask,QueryTriggerInteraction.Ignore) ||
+                       (!Blocked(edge) && ground.point.y-edge.point.y>1.25f))return true;
                 }
             }
             return false;
@@ -115,6 +142,8 @@ namespace SandstormCleanup
             Stow();
             controller.burial?.Flush();Physics.SyncTransforms();
             var bounds=capsule.bounds;
+            if(AimingAtBlockedSurface() ||
+               (Physics.Raycast(bounds.center,Vector3.down,out var ground,bounds.extents.y+.5f,mask,QueryTriggerInteraction.Ignore) && Blocked(ground)))return false;
             centerOffset=bounds.center-body.position;radius=Mathf.Max(bounds.extents.x,bounds.extents.z)+.025f;
             half=Mathf.Max(0,bounds.extents.y-radius);feetOffset=body.position.y-bounds.min.y;
             start=body.position+Vector3.up*.12f;
@@ -141,7 +170,7 @@ namespace SandstormCleanup
         {
             // Ray hits real roof colliders as well as the deformed sand collider.
             point.y=down?start.y+.5f:start.y+maximumRise+3;
-            if(!Physics.Raycast(point,Vector3.down,out var hit,maximumRise+4,mask,QueryTriggerInteraction.Ignore) || hit.normal.y<.78f)return false;
+            if(!Physics.Raycast(point,Vector3.down,out var hit,maximumRise+4,mask,QueryTriggerInteraction.Ignore) || hit.normal.y<.78f || Blocked(hit))return false;
             float rise=hit.point.y-(start.y-feetOffset);
             if(down?(rise> -1.25f || rise< -maximumRise):(rise<1.25f || rise>maximumRise))return false;
             var landing=hit.point+Vector3.up*(feetOffset+.15f);
@@ -150,7 +179,7 @@ namespace SandstormCleanup
             for(int i=0;i<4;i++)
             {
                 var offset=i==0?Vector3.right:i==1?Vector3.left:i==2?Vector3.forward:Vector3.back;
-                if(!Physics.Raycast(hit.point+offset*radius+Vector3.up*.45f,Vector3.down,out var support,.9f,mask,QueryTriggerInteraction.Ignore) || support.normal.y<.7f)return false;
+                if(!Physics.Raycast(hit.point+offset*radius+Vector3.up*.45f,Vector3.down,out var support,.9f,mask,QueryTriggerInteraction.Ignore) || support.normal.y<.7f || Blocked(support))return false;
             }
             var outward=Vector3.ProjectOnPlane(landing-start,Vector3.up);float distance=outward.magnitude;outward/=distance;
             foreach(float retreat in retreats)
@@ -347,7 +376,7 @@ namespace SandstormCleanup
                 foreach(int side in new[]{-1,1})
                 {
                     var end=exit+right*side;
-                    if(Physics.Raycast(end+Vector3.up*.3f,Vector3.down,out var foot,2.5f,mask,QueryTriggerInteraction.Ignore))
+                    if(Physics.Raycast(end+Vector3.up*.3f,Vector3.down,out var foot,2.5f,mask,QueryTriggerInteraction.Ignore) && !Blocked(foot))
                     {
                         Beam(end,foot.point,.09f);
                         Beam(foot.point-right*.25f+Vector3.up*.035f,foot.point+right*.25f+Vector3.up*.035f,.14f);

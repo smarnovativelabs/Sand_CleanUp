@@ -7,7 +7,7 @@ namespace SandstormCleanup
     {
         [Serializable] public class SurfaceRecord {public string id,mask;}
         [Serializable] public class BinRecord {public string id;public float kilograms;}
-        [Serializable] public class Data {public int version=1;public float coins,tank;public int[] levels;public Vector3 position;public SurfaceRecord[] surfaces;public DeepSandBurial.Snapshot burial;public BinRecord[] bins;}
+        [Serializable] public class Data {public int version=1;public float coins,tank;public int[] levels;public Vector3 position;public SurfaceRecord[] surfaces;public DeepSandBurial.Snapshot burial;public BinRecord[] bins;public float truckCargo;public int truckState,truckLevel;public Vector3 truckPosition;}
         public SandSurface[] surfaces;
         public DeepSandBurial burial;
         public UpgradeManager upgrades;
@@ -49,6 +49,13 @@ namespace SandstormCleanup
                 if(burial)data.burial=burial.Capture();
                 // Bin piles are session-only. Retain the optional field solely to read legacy files.
                 data.bins=null;
+                if(vacuum.truck)
+                {
+                    data.truckLevel=vacuum.truck.Level;
+                    data.truckPosition=vacuum.truck.transform.position;
+                    data.truckCargo=vacuum.truck.Cargo;
+                    data.truckState=(int)vacuum.truck.State;
+                }
                 return job;
             }catch(Exception e){Debug.LogWarning("City save failed: "+e.Message);return null;}
         }
@@ -98,6 +105,15 @@ namespace SandstormCleanup
                 vacuum.Stored=Mathf.Clamp(data.tank,0,vacuum.Capacity);
                 // Do not restore legacy pile records. New scene instances always start empty;
                 // loading other progress mid-session must not erase this session's deposits.
+                // Start at the outpost, but let deliveries already in transit resume their route.
+                bool campStart=!loaded && MinerCamp.Active(this) && vacuum.truck;
+                if(vacuum.truck)
+                {
+                    var parking=campStart && data.truckState==(int)OutpostTruck.Trip.Following
+                        ? vacuum.truck.transform.position : data.truckPosition;
+                    vacuum.truck.Restore(data.truckCargo,data.truckState,parking,data.truckLevel);
+                }
+                if(campStart){player.Teleport(player.spawn);return;}
                 if(float.IsFinite(data.position.x)&&float.IsFinite(data.position.y)&&float.IsFinite(data.position.z)&&Mathf.Abs(data.position.x)<500&&Mathf.Abs(data.position.z)<500&&data.position.y>-5&&data.position.y<200)
                 {
                     var position=data.position;

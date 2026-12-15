@@ -4,6 +4,13 @@ using UnityEngine;
 
 namespace SandstormCleanup
 {
+    // The entrance meadow begins where the inclined road emerges from the dunes.
+    internal static class MinerCamp
+    {
+        public const float Left=-113, Right=64, StartZ=200;
+        public static bool Contains(Vector3 p)=>p.z>=StartZ && p.x>=Left && p.x<=Right;
+        public static bool Active(Component owner)=>owner.gameObject.scene.name=="Sand_Miner";
+    }
     /// <summary>A real, walkable heightfield above the city. Only changed height samples are saved.</summary>
     [DefaultExecutionOrder(-500)]
     [RequireComponent(typeof(Terrain),typeof(TerrainCollider))]
@@ -17,8 +24,10 @@ namespace SandstormCleanup
         [HideInInspector] public byte[] groundOffsets;
         [HideInInspector] public byte[] surveyFeatures;
         float floorNormalized,decimetre;
+        int campStart=int.MaxValue,campLeft,campRight;
         float FloorAt(int x,int z)
         {
+            if(z>=campStart && x>=campLeft && x<=campRight)return initial[z,x];
             return groundOffsets!=null && groundOffsets.Length==resolution*resolution?
                 floorNormalized+groundOffsets[z*resolution+x]*decimetre:floorNormalized;
         }
@@ -78,6 +87,13 @@ namespace SandstormCleanup
             RemoveRaisedPaintSamples();
             heights=data.GetHeights(0,0,resolution,resolution);initial=(float[,])heights.Clone();
             stepX=data.size.x/(resolution-1);stepZ=data.size.z/(resolution-1);
+            if(MinerCamp.Active(this))
+            {
+                Vector3 origin=transform.position;
+                campStart=Mathf.CeilToInt((MinerCamp.StartZ-origin.z)/stepZ);
+                campLeft=Mathf.CeilToInt((MinerCamp.Left-origin.x)/stepX);
+                campRight=Mathf.FloorToInt((MinerCamp.Right-origin.x)/stepX);
+            }
             double mass=0;
             float heightScale=data.size.y;
             for(int z=0;z<resolution;z++)for(int x=0;x<resolution;x++)
@@ -128,17 +144,33 @@ namespace SandstormCleanup
             SurveyRevision++;
         }
         float SampleArea(int x,int z)=>stepX*stepZ*(x==0||x==resolution-1?.5f:1)*(z==0||z==resolution-1?.5f:1);
+        // Check the live grid, including strokes that have not reached the terrain collider yet.
+        internal bool PitNear(Vector3 world)
+        {
+            if(heights==null || initial==null || changes.Count==0)return false;
+            var p=world-transform.position;
+            const float clearance=3.25f;
+            int xMin=Mathf.Max(0,Mathf.CeilToInt((p.x-clearance)/stepX));
+            int xMax=Mathf.Min(resolution-1,Mathf.FloorToInt((p.x+clearance)/stepX));
+            int zMin=Mathf.Max(0,Mathf.CeilToInt((p.z-clearance)/stepZ));
+            int zMax=Mathf.Min(resolution-1,Mathf.FloorToInt((p.z+clearance)/stepZ));
+            float limit=1f/data.size.y;
+            for(int z=zMin;z<=zMax;z++)for(int x=xMin;x<=xMax;x++)
+                if(initial[z,x]-heights[z,x]>limit)return true;
+            return false;
+        }
         public float SurfaceHeight(Vector3 world)
         {
             var t=terrain?terrain:GetComponent<Terrain>();
             return t.transform.position.y+t.SampleHeight(world);
         }
         public int District(Vector3 world)=>(world.x<0?0:2)+(world.z<0?0:1);
-        public float BrushRadius(float radius)=>Mathf.Max(radius,minimumBrushRadius);
-        public float Remove(Vector3 world,float radius,float budget)
+        public float BrushRadius(float radius,bool shovel=false)=>shovel?radius:Mathf.Max(radius,minimumBrushRadius);
+        public float Remove(Vector3 world,float radius,float budget,bool shovel=false)
         {
             Initialize();if(budget<=0||!float.IsFinite(budget))return 0;
-            radius=BrushRadius(radius);
+            if(campStart!=int.MaxValue && MinerCamp.Contains(world))return 0;
+            radius=BrushRadius(radius,shovel);
             Vector3 local=world-transform.position;
             int minX=Mathf.Clamp(Mathf.FloorToInt((local.x-radius)/stepX),0,resolution-1);
             int maxX=Mathf.Clamp(Mathf.CeilToInt((local.x+radius)/stepX),0,resolution-1);
@@ -155,6 +187,8 @@ namespace SandstormCleanup
                 float k=Kernel(x,z,local,radius);if(k<=0||heights[z,x]<=floor)continue;
                 float massPerNormalizedHeight=SampleArea(x,z)*kilogramsPerCubicMetre*data.size.y;
                 float requested=Mathf.Min(budget*k/sum,Mathf.Max(0,budget-removed));
+                // A small scoop must not drive a single height sample down to bedrock.
+                if(shovel)requested=Mathf.Min(requested,.65f*k*SampleArea(x,z)*kilogramsPerCubicMetre);
                 float old=heights[z,x];
                 float value=Mathf.Max(floor,old-requested/massPerNormalizedHeight);
                 float actual=(old-value)*massPerNormalizedHeight;

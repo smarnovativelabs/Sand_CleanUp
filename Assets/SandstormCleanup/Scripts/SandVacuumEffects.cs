@@ -9,7 +9,34 @@ namespace SandstormCleanup
     {
         // Same base colour as the Dune Ripples terrain texture in DeepBurialSetup.
         static readonly Color DuneSand=new Color(.72f,.54f,.32f);
-        ParticleSystem suction, discharge, dust;
+        ParticleSystem suction, discharge, dust, shovel;
+        ParticleSystem tipper;
+        float pourRemainder;
+        public void TipSand(Transform hinge,Vector3 destination)
+        {
+            if(!tipper)
+            {
+                tipper=Create("Sand grains - tipper",96,false,true);
+                var main=tipper.main;
+                main.gravityModifier=1;
+                tipper.GetComponent<ParticleSystemRenderer>().maxParticleSize=.06f;
+            }
+            pourRemainder+=Time.deltaTime*200;
+            int count=Mathf.Min(14,(int)pourRemainder);
+            pourRemainder-=Mathf.Floor(pourRemainder);
+            Vector3 origin=hinge.TransformPoint(new Vector3(0,.45f,-.68f));
+            Vector3 velocity=(destination-origin)/.39f-Physics.gravity*.195f;
+            for(int i=0;i<count;i++)
+            {
+                Color sand=DuneSand*Random.Range(.8f,1.16f);
+                sand.a=1;
+                tipper.Emit(new ParticleSystem.EmitParams{
+                    position=origin+hinge.right*Random.Range(-.65f,.65f),
+                    velocity=velocity+Random.insideUnitSphere*.44f,
+                    startColor=sand,startLifetime=.41f,startSize=Random.Range(.17f,.32f)
+                },1);
+            }
+        }
         readonly ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[240];
         Transform nozzle;
         Vector3 dumpTarget;
@@ -42,6 +69,10 @@ namespace SandstormCleanup
             suction=Create("Sand grains - suction",240,false);
             discharge=Create("Sand grains - dumping",160,false,true);
             dust=Create("Sand dust - contact puffs",96,true);
+            shovel=Create("Sand grains - shovel",48,false);
+            var grains=shovel.main;
+            grains.gravityModifier=.95f;
+            shovel.GetComponent<ParticleSystemRenderer>().maxParticleSize=.019f;
         }
 
         ParticleSystem Create(string label,int capacity,bool cloud,bool dumping=false)
@@ -71,6 +102,25 @@ namespace SandstormCleanup
             renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;
             renderer.maxParticleSize=cloud?.15f:.006f;
             return ps;
+        }
+
+        public void Scoop(Vector3 point,Vector3 normal)
+        {
+            if(!shovel)return;
+            var origin=point+normal*.16f;
+            Puff(origin,normal,5,.54f);
+            for(int i=0;i<20;i++)
+            {
+                Color grain=DuneSand*Random.Range(.48f,.88f);
+                grain.a=1;
+                var scatter=Vector3.ProjectOnPlane(Random.insideUnitSphere,normal);
+                shovel.Emit(new ParticleSystem.EmitParams{
+                    position=origin+scatter*.25f,
+                    velocity=Vector3.up*Random.Range(1.2f,2.3f)+normal*.65f+scatter*1.6f,
+                    startLifetime=Random.Range(.36f,.57f),startSize=Random.Range(.04f,.085f),
+                    startColor=grain
+                },1);
+            }
         }
 
         public void Collect(Vector3 point,Vector3 normal,float radius)
@@ -150,6 +200,7 @@ namespace SandstormCleanup
         }
         public void Clear()
         {
+            if(shovel)shovel.Clear();
             if(suction)suction.Clear();if(discharge)discharge.Clear();if(dust)dust.Clear();dumpEmission=0;dumpDustEmission=0;
         }
         void OnDisable()=>Clear();

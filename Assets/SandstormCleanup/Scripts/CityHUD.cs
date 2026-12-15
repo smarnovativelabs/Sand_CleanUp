@@ -12,6 +12,8 @@ namespace SandstormCleanup
         public SaveSystem save;
         TMP_Text status,details,prompt,autoLabel,ladderLabel,ladderHint;
         Image tank,progress;
+        Button sendTruck;
+        TMP_Text truckLabel,capacityLabel;
         GameObject panel;
         readonly TMP_Text[] upgradeLabels=new TMP_Text[4];
         readonly string[] names={"RANGE + WIDTH","SUCTION POWER","TANK CAPACITY","MOVE SPEED"};
@@ -49,6 +51,14 @@ namespace SandstormCleanup
             ladderHint=Label(safe,"",new Vector2(.03f,.49f),new Vector2(.3f,.61f),16);
             if(save.burial)Button(safe,"RETURN TO CAMP",new Vector2(.54f,.88f),new Vector2(.75f,.97f),()=>save.player.ReturnToCamp());
             Button(safe,"SUCK",new Vector2(.8f,.38f),new Vector2(.96f,.49f),()=>{}).gameObject.AddComponent<CitySuctionButton>().gun=vacuum;
+            if(vacuum.truck)
+            {
+                sendTruck=Button(safe,"SEND TRUCK",new Vector2(.54f,.76f),new Vector2(.75f,.85f),()=>vacuum.truck.Send()).GetComponent<Button>();
+                truckLabel=sendTruck.GetComponentInChildren<TMP_Text>();
+                truckLabel.enableAutoSizing=true;
+                truckLabel.fontSizeMin=12;
+                truckLabel.fontSizeMax=18;
+            }
             var survey=gameObject.AddComponent<SandSurveyUI>();
             var scan=Button(safe,"HIGHLIGHT SAND",new Vector2(.77f,.64f),new Vector2(.97f,.73f),()=>survey.Highlight());
             Button(safe,"SAND MAP",new Vector2(.77f,.53f),new Vector2(.97f,.62f),()=>survey.ToggleMap());
@@ -56,7 +66,15 @@ namespace SandstormCleanup
             panel=Rect("Upgrade panel",safe,new Vector2(.17f,.2f),new Vector2(.83f,.78f),Vector2.zero,Vector2.zero).gameObject;
             panel.AddComponent<Image>().color=new Color(.025f,.07f,.1f,.98f);
             Label(panel.transform,"EQUIPMENT WORKSHOP",new Vector2(.06f,.84f),new Vector2(.9f,.97f),25);
-            for(int i=0;i<4;i++){int index=i;var button=Button(panel.transform,"",new Vector2(.06f,.64f-i*.17f),new Vector2(.94f,.78f-i*.17f),()=>{if(vacuum.upgrades.Purchase(index))save.SaveInBackground();Refresh();});upgradeLabels[i]=button.GetComponentInChildren<TMP_Text>();}
+            for(int i=0;i<4;i++){int index=i;var button=Button(panel.transform,"",new Vector2(.06f,.695f-i*.135f),new Vector2(.94f,.81f-i*.135f),()=>{if(vacuum.upgrades.Purchase(index))save.SaveInBackground();Refresh();});upgradeLabels[i]=button.GetComponentInChildren<TMP_Text>();}
+            if(vacuum.truck)
+            {
+                capacityLabel=Button(panel.transform,"TRUCK CAPACITY",new Vector2(.06f,.155f),new Vector2(.94f,.27f),
+                    ()=>{vacuum.truck.Upgrade();Refresh();}).GetComponentInChildren<TMP_Text>();
+                capacityLabel.enableAutoSizing=true;
+                capacityLabel.fontSizeMin=12;
+                capacityLabel.fontSizeMax=18;
+            }
             Button(panel.transform,"CLOSE",new Vector2(.7f,.02f),new Vector2(.95f,.12f),()=>TogglePanel());panel.SetActive(false);
             Button(panel.transform,"MAIN MENU",new Vector2(.06f,.02f),new Vector2(.4f,.12f),ReturnToMainMenu);
             survey.Initialize(safe,save,vacuum,scan.GetComponentInChildren<TMP_Text>());
@@ -99,8 +117,25 @@ namespace SandstormCleanup
                 prompt.rectTransform.anchorMax=raisedPrompt?new Vector2(.49f,.75f):new Vector2(.98f,.2f);
             }
             prompt.text=vacuum.Stored.ToString("F1")+" / "+vacuum.Capacity.ToString("F0")+" kg  |  "+vacuum.State.ToString().ToUpper()+"\nDROP-OFF "+direction+"  "+distance.ToString("F0")+" m";
+            if(vacuum.truck)
+            {
+                var truck=vacuum.truck;
+                sendTruck.interactable=truck.CanSend;
+                string action=truck.CanSend ? (Application.isMobilePlatform?"SEND TRUCK":"SEND TRUCK [T]") : truck.Status;
+                truckLabel.text=$"{action}\n{truck.Cargo:0} / {truck.Capacity:0} kg";
+                string hint=truck.Waiting ? "WAITING FOR ROUTE" : truck.Status;
+                string target=bin==truck.machine ? "MACHINE" : "TRUCK";
+                if(bin==truck.machine)hint="DIRECT DROP-OFF";
+                prompt.text=$"{vacuum.Stored:0} / {vacuum.Capacity:0} kg  |  {vacuum.State.ToString().ToUpper()}\n{target} {direction} {distance:0} m  |  {hint}";
+            }
             if(panel.activeSelf)
             {
+                if(capacityLabel)
+                {
+                    var t=vacuum.truck;
+                    capacityLabel.text=$"TRUCK CAPACITY   {t.Capacity:0} kg" + (t.NextCost==0 ? "   MAX" :
+                        $"  >  {t.Capacity+t.baseCapacity:0} kg   |   {t.NextCost} COINS");
+                }
                 var u=vacuum.upgrades;
                 for(int i=0;i<4;i++)upgradeLabels[i].text=names[i]+"  Lv "+u.levels[i]+"   "+(u.levels[i]>=u.tool.maximumLevel?"MAX":u.Cost(i)+" COINS");
                 int tier=u.VacuumTier;

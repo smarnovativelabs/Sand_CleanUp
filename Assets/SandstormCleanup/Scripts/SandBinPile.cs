@@ -12,6 +12,14 @@ namespace SandstormCleanup
         static Material sharedMaterial;
         static int users;
         Transform mound;
+        Vector3 loadedScale;
+        internal void SetTipProgress(float progress)
+        {
+            if(!mound)return;
+            mound.localScale=new Vector3(loadedScale.x,loadedScale.y*(1-progress),loadedScale.z*(1-progress));
+            mound.localPosition=new Vector3(0,FloorHeight,-loadedScale.z*progress);
+            if(progress>=1)mound.gameObject.SetActive(false);
+        }
         MeshRenderer pileRenderer;
         public bool BlocksAim(Ray aim,float distance)=>
             pileRenderer && pileRenderer.bounds.IntersectRay(aim,out float entry) && entry<distance;
@@ -27,7 +35,8 @@ namespace SandstormCleanup
             // Gentler early growth: avoid the cube-root curve's large initial size jump.
             float fill=Mathf.Clamp01(kilograms/fullAt);
             float scale=Mathf.Pow(fill,.6f);
-            mound.localScale=new Vector3(1.24f,1.3f*scale,.74f);
+            loadedScale=new Vector3(1.24f,1.3f*scale,.74f);
+            SetTipProgress(0);
             // At the base dumping rate this updates roughly 10 times/second, with no idle work.
             if(lastShapeFill<0 || Mathf.Abs(fill-lastShapeFill)>=.002f || (fill==1 && lastShapeFill!=1))
             {
