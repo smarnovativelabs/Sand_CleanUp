@@ -4,8 +4,11 @@ using UnityEngine.Rendering;
 namespace SandstormCleanup
 {
     // Bounded, reused systems: grains travel to the nozzle/bin; dust stays at the source.
+    [DefaultExecutionOrder(100)] // Follow the vacuum's final pose in LateUpdate.
     public sealed class SandVacuumEffects : MonoBehaviour
     {
+        // Same base colour as the Dune Ripples terrain texture in DeepBurialSetup.
+        static readonly Color DuneSand=new Color(.72f,.54f,.32f);
         ParticleSystem suction, discharge, dust;
         readonly ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[240];
         Transform nozzle;
@@ -37,11 +40,11 @@ namespace SandstormCleanup
             material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             material.renderQueue=3000;
             suction=Create("Sand grains - suction",240,false);
-            discharge=Create("Sand grains - dumping",160,false);
+            discharge=Create("Sand grains - dumping",160,false,true);
             dust=Create("Sand dust - contact puffs",96,true);
         }
 
-        ParticleSystem Create(string label,int capacity,bool cloud)
+        ParticleSystem Create(string label,int capacity,bool cloud,bool dumping=false)
         {
             var go=new GameObject(label);go.transform.SetParent(transform,false);
             var ps=go.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -54,7 +57,8 @@ namespace SandstormCleanup
             var color=ps.colorOverLifetime;color.enabled=true;
             var gradient=new Gradient();
             gradient.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.white,1)},
-                new[]{new GradientAlphaKey(0,0),new GradientAlphaKey(1,.08f),new GradientAlphaKey(1,.65f),new GradientAlphaKey(0,1)});
+                new[]{new GradientAlphaKey(dumping?1:0,0),new GradientAlphaKey(1,.08f),
+                    new GradientAlphaKey(1,(cloud || dumping) ? .65f : .94f),new GradientAlphaKey(0,1)});
             color.color=gradient;
             if(cloud)
             {
@@ -90,8 +94,6 @@ namespace SandstormCleanup
             if(!discharge)return;
             dumpTarget=target;
             dumpEmission+=deltaTime*180;
-            int count=Mathf.Min(24,Mathf.FloorToInt(dumpEmission));dumpEmission-=count;
-            for(int i=0;i<count;i++)EmitGrain(discharge,nozzle.position+Random.insideUnitSphere*.045f,1);
             // Dust rises from the receiving sand, not from the gun.
             dumpDustEmission+=deltaTime*24;
             int puffs=Mathf.Min(4,Mathf.FloorToInt(dumpDustEmission));dumpDustEmission-=puffs;
@@ -100,11 +102,12 @@ namespace SandstormCleanup
 
         void EmitGrain(ParticleSystem ps,Vector3 position,float scale)
         {
-            float shade=Random.value;
+            Color grain=DuneSand*Random.Range(.77f,1.17f);
+            grain.a=1f;
             ps.Emit(new ParticleSystem.EmitParams{
-                position=position,velocity=Vector3.up*Random.Range(.3f,.9f),
+                position=position,velocity=ps==discharge ? Vector3.zero : Vector3.up*Random.Range(.3f,.9f),
                 startLifetime=Random.Range(.95f,1.25f),startSize=Random.Range(.012f,.035f)*scale,
-                startColor=Color.Lerp(new Color(.59f,.36f,.13f),new Color(.92f,.73f,.40f),shade)
+                startColor=grain
             },1);
         }
 
@@ -114,7 +117,7 @@ namespace SandstormCleanup
                 position=point+Random.insideUnitSphere*.15f,
                 velocity=normal*Random.Range(.2f,.55f)+new Vector3(.12f,.08f,.04f),
                 startSize=Random.Range(size*.65f,size),startLifetime=Random.Range(.8f,1.5f),
-                startColor=new Color(.76f,.57f,.31f,Random.Range(.14f,.23f))
+                startColor=new Color(DuneSand.r,DuneSand.g,DuneSand.b,Random.Range(.14f,.23f))
             },1);
         }
 
@@ -123,6 +126,9 @@ namespace SandstormCleanup
             if(!nozzle||!suction)return;
             Guide(suction,nozzle.position,false);
             Guide(discharge,dumpTarget,true);
+            // Emit after steering so the first visible frame stays at the funnel lip.
+            int count=Mathf.Min(24,Mathf.FloorToInt(dumpEmission));dumpEmission-=count;
+            for(int i=0;i<count;i++)EmitGrain(discharge,nozzle.position+Random.insideUnitSphere*.012f,1);
         }
         void Guide(ParticleSystem ps,Vector3 target,bool dumping)
         {
@@ -130,12 +136,15 @@ namespace SandstormCleanup
             for(int i=0;i<count;i++)
             {
                 Vector3 delta=target-buffer[i].position;
-                if(delta.sqrMagnitude<.018f){buffer[i].remainingLifetime=0;continue;}
+                float distanceSq=delta.sqrMagnitude;
+                if(distanceSq < (dumping ? .018f : .012f*.012f)){buffer[i].remainingLifetime=0;continue;}
                 float age=1-buffer[i].remainingLifetime/buffer[i].startLifetime;
                 float phase=(buffer[i].randomSeed%1000)*.017f+age*12;
                 Vector3 curl=Vector3.Cross(delta.normalized,Vector3.up)*Mathf.Sin(phase)*.45f;
                 Vector3 lift=Vector3.up*(dumping?-age*.6f:(1-age)*.65f);
-                buffer[i].velocity=delta*8+curl+lift;
+                // Straighten the last 30 cm so lift and swirl cannot hold grains above the opening.
+                float drift=dumping ? 1f : Mathf.Clamp01(distanceSq/.09f);
+                buffer[i].velocity=delta*8+(curl+lift)*drift;
             }
             ps.SetParticles(buffer,count);
         }

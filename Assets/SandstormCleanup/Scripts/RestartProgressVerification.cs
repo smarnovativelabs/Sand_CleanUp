@@ -17,7 +17,7 @@ namespace SandstormCleanup.Editor
         static void Run()
         {
             if(EditorApplication.isPlaying || UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty)return;
-            UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/SandstormCleanup/Scenes/City Environment.unity");
+            UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/SandstormCleanup/Scenes/Sand_Miner.unity");
             Directory.CreateDirectory("Documentation");
             File.WriteAllText(Report,"Play stop/restart persistence verification\nIsolated save slot; no manual Save call; automatic timer disabled to exercise OnApplicationQuit.\n");
             SessionState.SetString(Slot,"RestartProgressTest-"+System.Guid.NewGuid().ToString("N"));

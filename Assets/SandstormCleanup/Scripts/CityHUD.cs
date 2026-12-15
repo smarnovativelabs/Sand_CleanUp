@@ -19,8 +19,10 @@ namespace SandstormCleanup
         RectTransform safe;
         Rect lastSafe;
         float nextRefresh;
+        bool raisedPrompt;
         void Start()
         {
+            gameObject.AddComponent<CityMusic>();
             if(!FindFirstObjectByType<EventSystem>())new GameObject("City Event System",typeof(EventSystem),typeof(InputSystemUIInputModule));
             var canvas=new GameObject("Sandstorm HUD",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
             canvas.transform.SetParent(transform,false);canvas.GetComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;
@@ -50,7 +52,7 @@ namespace SandstormCleanup
             var survey=gameObject.AddComponent<SandSurveyUI>();
             var scan=Button(safe,"HIGHLIGHT SAND",new Vector2(.77f,.64f),new Vector2(.97f,.73f),()=>survey.Highlight());
             Button(safe,"SAND MAP",new Vector2(.77f,.53f),new Vector2(.97f,.62f),()=>survey.ToggleMap());
-            Label(safe,"WASD move   Mouse look   Space jump   L ladder   R camp   Esc cursor",new Vector2(.25f,.01f),new Vector2(.98f,.045f),14);
+            if(!Application.isMobilePlatform)Label(safe,"WASD move   Right-click dump   Space jump   L ladder   R camp   Esc cursor",new Vector2(.25f,.01f),new Vector2(.98f,.045f),14);
             panel=Rect("Upgrade panel",safe,new Vector2(.17f,.2f),new Vector2(.83f,.78f),Vector2.zero,Vector2.zero).gameObject;
             panel.AddComponent<Image>().color=new Color(.025f,.07f,.1f,.98f);
             Label(panel.transform,"EQUIPMENT WORKSHOP",new Vector2(.06f,.84f),new Vector2(.9f,.97f),25);
@@ -90,10 +92,24 @@ namespace SandstormCleanup
             if(save.player.Ladder){ladderLabel.text=save.player.Ladder.ButtonText;ladderLabel.GetComponentInParent<UnityEngine.UI.Button>(true).gameObject.SetActive(save.player.Ladder.CanUse);ladderHint.text=save.player.Ladder.Message;}
             var bin=vacuum.NearestBin();float distance=bin?Vector3.Distance(bin.transform.position,vacuum.original.player.transform.position):0;
             string direction="";if(bin){var local=vacuum.original.player.view.transform.InverseTransformDirection(bin.transform.position-vacuum.original.player.transform.position);direction=local.z<0?"BEHIND":local.x>2?"RIGHT":local.x<-2?"LEFT":"AHEAD";}
+            if(raisedPrompt!=(vacuum.upgrades.VacuumTier!=1))
+            {
+                raisedPrompt=!raisedPrompt;
+                prompt.rectTransform.anchorMin=raisedPrompt?new Vector2(.03f,.63f):new Vector2(.36f,.08f);
+                prompt.rectTransform.anchorMax=raisedPrompt?new Vector2(.49f,.75f):new Vector2(.98f,.2f);
+            }
             prompt.text=vacuum.Stored.ToString("F1")+" / "+vacuum.Capacity.ToString("F0")+" kg  |  "+vacuum.State.ToString().ToUpper()+"\nDROP-OFF "+direction+"  "+distance.ToString("F0")+" m";
-            for(int i=0;i<4;i++)if(upgradeLabels[i])upgradeLabels[i].text=names[i]+"  Lv "+vacuum.upgrades.levels[i]+"   "+(vacuum.upgrades.levels[i]>=vacuum.upgrades.tool.maximumLevel?"MAX":vacuum.upgrades.Cost(i)+" COINS");
+            if(panel.activeSelf)
+            {
+                var u=vacuum.upgrades;
+                for(int i=0;i<4;i++)upgradeLabels[i].text=names[i]+"  Lv "+u.levels[i]+"   "+(u.levels[i]>=u.tool.maximumLevel?"MAX":u.Cost(i)+" COINS");
+                int tier=u.VacuumTier;
+                int unlock=tier==0?UpgradeManager.FirstVacuumLevel:tier==1?UpgradeManager.WideLevel:UpgradeManager.DiscLevel;
+                upgradeLabels[1].text+=tier<3?$"   |   LV {unlock}  GUN {tier+1}  ({u.TankCapacity(tier+1):F0} KG)":"   |   GUN 3 EQUIPPED";
+                upgradeLabels[2].text+=$"   |   {vacuum.Capacity:F0} KG";
+            }
         }
-        void TogglePanel(){if(save.player.Ladder && save.player.Ladder.IsClimbing)return;panel.SetActive(!panel.activeSelf);vacuum.original.player.input.Blocked=panel.activeSelf;}
+        void TogglePanel(){if(save.player.Ladder && save.player.Ladder.IsClimbing)return;panel.SetActive(!panel.activeSelf);vacuum.original.player.input.Blocked=panel.activeSelf;if(panel.activeSelf)Refresh();}
         public void ReturnToMainMenu()
         {
             save.Save();

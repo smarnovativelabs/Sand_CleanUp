@@ -7,6 +7,8 @@ namespace SandstormCleanup
     {
         public string id;
         public int resolution = 128;
+        [Tooltip("Optional readable R8 coverage in UV2. Unassigned surfaces start fully covered.")]
+        public Texture2D initialCoverage;
         public float kgPerSquareMetre = 2;
         public int district;
         Texture2D mask;
@@ -30,7 +32,15 @@ namespace SandstormCleanup
             // The shader reads .r, which is the same value in both formats.
             colors = SystemInfo.SupportsTextureFormat(TextureFormat.R8) ? null : new Color32[count];
             positions = new Vector3[count]; weights = new float[count];
-            for (int i=0;i<count;i++) SetSample(i,255);
+            if(initialCoverage)
+            {
+                if(initialCoverage.format!=TextureFormat.R8 || initialCoverage.width!=resolution ||
+                   initialCoverage.height!=resolution || !initialCoverage.isReadable)
+                    throw new InvalidOperationException("Invalid sand coverage for "+name);
+                var coverage=initialCoverage.GetPixelData<byte>(0);
+                for(int i=0;i<count;i++)SetSample(i,coverage[i]);
+            }
+            else for(int i=0;i<count;i++)SetSample(i,255);
             if(uv.Length != vertices.Length) { Debug.LogError("Missing sand atlas: "+name,this); enabled=false; return; }
             for(int t=0;t<tris.Length;t+=3)
             {
@@ -52,7 +62,12 @@ namespace SandstormCleanup
                     int k=y*resolution+x; positions[k]=vertices[ia]*(1-v-w)+vertices[ib]*v+vertices[ic]*w; weights[k]=weight;
                 }
             }
-            for(int i=0;i<count;i++) InitialMass+=weights[i];
+            for(int i=0;i<count;i++)
+            {
+                InitialMass+=weights[i]*amounts[i]/255.0;
+                // An initially clear road sample will never receive a removal stroke.
+                if(amounts[i]==0 && weights[i]>0)ClearPadding(i);
+            }
             RemainingMass=InitialMass;
             mask=new Texture2D(resolution,resolution,colors==null?TextureFormat.R8:TextureFormat.RGBA32,false,true){name="Sand mask "+id,wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
             var block=new MaterialPropertyBlock();GetComponent<Renderer>().GetPropertyBlock(block);block.SetTexture("_SandMask",mask);GetComponent<Renderer>().SetPropertyBlock(block);
@@ -60,6 +75,17 @@ namespace SandstormCleanup
         }
         static float Cross(Vector2 a,Vector2 b)=>a.x*b.y-a.y*b.x;
         void SetSample(int i,byte value){amounts[i]=value;if(colors!=null)colors[i]=new Color32(value,value,value,255);}
+        // Bilinear filtering reads one pixel beyond a UV island. Those padding
+        // pixels have no world position or mass, so the brush never hits them.
+        void ClearPadding(int i)
+        {
+            int n=resolution,x=i%n;
+            int left=x==0?0:1,right=x==n-1?0:1;
+            int last=i+n<amounts.Length?i+n:i;
+            for(int row=i>=n?i-n:i;row<=last;row+=n)
+                for(int k=row-left;k<=row+right;k++)
+                    if(weights[k]==0 && amounts[k]!=0)SetSample(k,0);
+        }
         public float Remove(Vector3 worldPoint,float radius,float budget)
         {
             Initialize(); if(!enabled||budget<=0)return 0;
@@ -84,6 +110,7 @@ namespace SandstormCleanup
                 int take=Mathf.Min(amounts[i],Mathf.FloorToInt((budget-removed)/unit),Mathf.Max(1,Mathf.CeilToInt(64*(1-d/r2))));
                 if(take<=0)continue;
                 SetSample(i,(byte)(amounts[i]-take));removed+=take*unit;dirty=true;
+                if(amounts[i]==0)ClearPadding(i);
             }
             if(removed>0)version++;
             RemainingMass=Math.Max(0,RemainingMass-removed);
@@ -109,6 +136,9 @@ namespace SandstormCleanup
             Initialize();var saved=Convert.FromBase64String(data);if(saved.Length!=amounts.Length)return;
             RemainingMass=0;
             for(int i=0;i<saved.Length;i++){SetSample(i,saved[i]);RemainingMass+=weights[i]*saved[i]/255.0;}
+            // Repair the edges of strokes saved before padding was cleared.
+            for(int i=0;i<saved.Length;i++)
+                if(weights[i]>0 && amounts[i]==0)ClearPadding(i);
             version++;dirty=true;Upload();
         }
         void OnDestroy(){if(mask)Destroy(mask);}

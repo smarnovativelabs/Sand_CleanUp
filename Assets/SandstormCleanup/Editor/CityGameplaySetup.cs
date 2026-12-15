@@ -115,7 +115,7 @@ namespace SandstormCleanup.Editor
                 Cube(go.transform,"Right",new Vector3(1.35f,.9f,0),new Vector3(.15f,1.6f,1.8f),teal);
                 bin.outlet=new GameObject("Sand outlet").transform;bin.outlet.SetParent(go.transform,false);bin.outlet.localPosition=Vector3.up*1.1f;
                 var sign=new GameObject("Drop-off marker",typeof(TMPro.TextMeshPro));sign.transform.SetParent(go.transform,false);sign.transform.localPosition=new Vector3(0,2.5f,0);
-                var text=sign.GetComponent<TMPro.TextMeshPro>();text.text="SAND DROP-OFF\nAUTO UNLOAD";text.fontSize=3;text.alignment=TMPro.TextAlignmentOptions.Center;text.color=new Color(.4f,1,.85f);text.rectTransform.sizeDelta=new Vector2(6,2);
+                var text=sign.GetComponent<TMPro.TextMeshPro>();text.text="SAND DROP-OFF\nHOLD DUMP";text.fontSize=3;text.alignment=TMPro.TextAlignmentOptions.Center;text.color=new Color(.4f,1,.85f);text.rectTransform.sizeDelta=new Vector2(6,2);
             }
             vacuum.bins=bins.ToArray();
             var save=systems.AddComponent<SaveSystem>();save.surfaces=surfaces.ToArray();save.upgrades=upgrades;save.vacuum=vacuum;save.player=controller;

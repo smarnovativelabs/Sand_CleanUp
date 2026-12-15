@@ -25,7 +25,7 @@ namespace SandstormCleanup.Editor
             var current=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
             if(current.isDirty && !(fromMenu && current.name=="MainMenu"))return;
             SessionState.SetBool(MenuKey,fromMenu);
-            if(!(fromMenu && current.name=="MainMenu"))UnityEditor.SceneManagement.EditorSceneManager.OpenScene(fromMenu?"Assets/_Can Em All/Scenes/MainMenu.unity":"Assets/SandstormCleanup/Scenes/City Environment.unity");
+            if(!(fromMenu && current.name=="MainMenu"))UnityEditor.SceneManagement.EditorSceneManager.OpenScene(fromMenu?"Assets/_Can Em All/Scenes/MainMenu.unity":"Assets/SandstormCleanup/Scenes/Sand_Miner.unity");
             Directory.CreateDirectory("Documentation");File.WriteAllText(Report,"Rescue ladder Play Mode verification\n");
             SessionState.SetBool(Key,true);EditorApplication.isPlaying=true;
         }
@@ -37,7 +37,7 @@ namespace SandstormCleanup.Editor
         }
         static void Prepare(Scene scene,LoadSceneMode mode)
         {
-            if(scene.name!="City Environment")return;
+            if(scene.name!="Sand_Miner")return;
             var save=FindFirstObjectByType<SaveSystem>();save.persistence=false;
             save.vacuum.autoVacuum=false;save.player.player.input.previewTouchControls=true;
         }
@@ -59,8 +59,8 @@ namespace SandstormCleanup.Editor
             var button=menu.playButton.GetComponent<Button>();if(!button)button=menu.playButton.GetComponentInChildren<Button>();
             Check(button,"Actual main menu Play button exists.");button.onClick.Invoke();
             deadline=Time.realtimeSinceStartup+45;
-            while(SceneManager.GetActiveScene().name!="City Environment"&&Time.realtimeSinceStartup<deadline)yield return null;
-            Check(SceneManager.GetActiveScene().name=="City Environment","Main menu Play loaded city gameplay.");
+            while(SceneManager.GetActiveScene().name!="Sand_Miner"&&Time.realtimeSinceStartup<deadline)yield return null;
+            Check(SceneManager.GetActiveScene().name=="Sand_Miner","Main menu Play loaded city gameplay.");
         }
         void Check(bool pass,string message)
         {

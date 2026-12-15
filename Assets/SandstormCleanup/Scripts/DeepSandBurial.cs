@@ -12,6 +12,16 @@ namespace SandstormCleanup
         [Serializable] public class Snapshot { public int resolution; public int[] indices; public float[] heights; }
         public float kilogramsPerCubicMetre=1;
         public float excavationFloor=-.25f;
+        // Editor-baked support heights in decimetres above excavationFloor.
+        // The final city includes elevated roads and a sloping approach to camp.
+        [HideInInspector] public byte[] groundOffsets;
+        [HideInInspector] public byte[] surveyFeatures;
+        float floorNormalized,decimetre;
+        float FloorAt(int x,int z)
+        {
+            return groundOffsets!=null && groundOffsets.Length==resolution*resolution?
+                floorNormalized+groundOffsets[z*resolution+x]*decimetre:floorNormalized;
+        }
         public float minimumBrushRadius=4;
         Terrain terrain;
         TerrainData source,data;
@@ -29,7 +39,8 @@ namespace SandstormCleanup
         {
             int x=Mathf.Clamp(Mathf.RoundToInt(u*(resolution-1)),0,resolution-1);
             int z=Mathf.Clamp(Mathf.RoundToInt(v*(resolution-1)),0,resolution-1);
-            float floor=Mathf.Clamp01((excavationFloor-transform.position.y)/data.size.y);
+            float floor=FloorAt(x,z);
+            if(initial[z,x]<=floor+.0001f)return new Color32(36,59,64,255);
             float depth=(heights[z,x]-floor)*data.size.y;
             if(depth<=.15f)return new Color32(53,170,151,255);
             float removed=Mathf.Clamp01((initial[z,x]-heights[z,x])/Mathf.Max(.00001f,initial[z,x]-floor));
@@ -37,19 +48,84 @@ namespace SandstormCleanup
             return new Color32(179,120,55,255);
         }
         void Awake()=>Initialize();
+#if UNITY_EDITOR
+        // Unity hot reload keeps TerrainData but drops rectangular arrays and dictionaries.
+        // Keep the sparse edits, including strokes that have not reached Flush yet.
+        Snapshot reloadEdits;
+        void OnDisable()
+        {
+            if(Application.isPlaying && data && heights!=null)reloadEdits=Capture();
+        }
+        void OnEnable()
+        {
+            if(Application.isPlaying && data)Initialize();
+            reloadEdits=null;
+        }
+#endif
         public void Initialize()
         {
-            if(data)return;
+            if(data)
+            {
+                if(heights==null || initial==null)RecoverHeights();
+                return;
+            }
             terrain=GetComponent<Terrain>();source=terrain.terrainData;
+            floorNormalized=Mathf.Clamp01((excavationFloor-transform.position.y)/source.size.y);
+            decimetre=.1f/source.size.y;
             data=Instantiate(source);data.name=source.name+" (runtime excavation)";
             terrain.terrainData=data;GetComponent<TerrainCollider>().terrainData=data;
             resolution=data.heightmapResolution;
+            RemoveRaisedPaintSamples();
             heights=data.GetHeights(0,0,resolution,resolution);initial=(float[,])heights.Clone();
             stepX=data.size.x/(resolution-1);stepZ=data.size.z/(resolution-1);
             double mass=0;
+            float heightScale=data.size.y;
             for(int z=0;z<resolution;z++)for(int x=0;x<resolution;x++)
-                mass+=Math.Max(0,transform.position.y+heights[z,x]*data.size.y-excavationFloor)*SampleArea(x,z)*kilogramsPerCubicMetre;
+                mass+=Math.Max(0,heights[z,x]-FloorAt(x,z))*heightScale*SampleArea(x,z)*kilogramsPerCubicMetre;
             InitialMass=RemainingMass=mass;
+        }
+        // The baked support ray can hit raised road paint instead of asphalt.
+        // Suppress only narrow ridges up to 30 cm above both sides, never ramps
+        // or broad platforms. Do this once, outside the per-stroke brush loop.
+        void RemoveRaisedPaintSamples()
+        {
+            int n=resolution;
+            if(groundOffsets==null || groundOffsets.Length!=n*n)return;
+            for(int z=1;z<n-1;z++)
+            for(int i=z*n+1,end=(z+1)*n-1;i<end;i++)
+            {
+                int h=groundOffsets[i];
+                if(h==0)continue;
+                int across=Math.Max(groundOffsets[i-1],groundOffsets[i+1]);
+                int along=Math.Max(groundOffsets[i-n],groundOffsets[i+n]);
+                int support=Math.Min(across,along);
+                if(h>support && h-support<=3)groundOffsets[i]=(byte)support;
+            }
+        }
+        void RecoverHeights()
+        {
+            initial=source.GetHeights(0,0,resolution,resolution);
+#if UNITY_EDITOR
+            if(reloadEdits!=null && reloadEdits.resolution==resolution)
+            {
+                ApplySnapshot(reloadEdits);
+                reloadEdits=null;
+                return;
+            }
+#endif
+            // A session already running when the fix was imported has no reload snapshot.
+            heights=data.GetHeights(0,0,resolution,resolution);
+            changes.Clear();
+            RemainingMass=InitialMass;
+            float scale=data.size.y*kilogramsPerCubicMetre;
+            for(int z=0;z<resolution;z++)for(int x=0;x<resolution;x++)
+            {
+                float removed=initial[z,x]-heights[z,x];
+                if(removed<=0)continue;
+                changes[z*resolution+x]=heights[z,x];
+                RemainingMass-=removed*scale*SampleArea(x,z);
+            }
+            SurveyRevision++;
         }
         float SampleArea(int x,int z)=>stepX*stepZ*(x==0||x==resolution-1?.5f:1)*(z==0||z==resolution-1?.5f:1);
         public float SurfaceHeight(Vector3 world)
@@ -58,23 +134,24 @@ namespace SandstormCleanup
             return t.transform.position.y+t.SampleHeight(world);
         }
         public int District(Vector3 world)=>(world.x<0?0:2)+(world.z<0?0:1);
+        public float BrushRadius(float radius)=>Mathf.Max(radius,minimumBrushRadius);
         public float Remove(Vector3 world,float radius,float budget)
         {
             Initialize();if(budget<=0||!float.IsFinite(budget))return 0;
-            radius=Mathf.Max(radius,minimumBrushRadius);
+            radius=BrushRadius(radius);
             Vector3 local=world-transform.position;
             int minX=Mathf.Clamp(Mathf.FloorToInt((local.x-radius)/stepX),0,resolution-1);
             int maxX=Mathf.Clamp(Mathf.CeilToInt((local.x+radius)/stepX),0,resolution-1);
             int minZ=Mathf.Clamp(Mathf.FloorToInt((local.z-radius)/stepZ),0,resolution-1);
             int maxZ=Mathf.Clamp(Mathf.CeilToInt((local.z+radius)/stepZ),0,resolution-1);
-            float floor=Mathf.Clamp01((excavationFloor-transform.position.y)/data.size.y);
             float sum=0;
             for(int z=minZ;z<=maxZ;z++)for(int x=minX;x<=maxX;x++)
-                if(heights[z,x]>floor)sum+=Kernel(x,z,local,radius);
+                if(heights[z,x]>FloorAt(x,z))sum+=Kernel(x,z,local,radius);
             if(sum<=0)return 0;
             float removed=0;
             for(int z=minZ;z<=maxZ;z++)for(int x=minX;x<=maxX;x++)
             {
+                float floor=FloorAt(x,z);
                 float k=Kernel(x,z,local,radius);if(k<=0||heights[z,x]<=floor)continue;
                 float massPerNormalizedHeight=SampleArea(x,z)*kilogramsPerCubicMetre*data.size.y;
                 float requested=Mathf.Min(budget*k/sum,Mathf.Max(0,budget-removed));
@@ -123,6 +200,14 @@ namespace SandstormCleanup
         /// <summary>Applied level: 1 Low, 2 Medium, 3 High (0 before the first apply).</summary>
         public int Level{get;private set;}
         TerrainBudget budget=new TerrainBudget(3,250,.1f,.4f,1.5f);
+        float previewDistance;
+        // The distant basemap pass does not include the brush shader.
+        public void SetPreviewDistance(float distance)
+        {
+            if(previewDistance==distance)return;
+            previewDistance=distance;
+            terrain.basemapDistance=Mathf.Max(budget.basemapDistance,previewDistance);
+        }
         /// <summary>Applies the terrain budget of quality level 1 Low, 2 Medium or 3 High.</summary>
         public void ApplyLevel(int level)
         {
@@ -130,7 +215,7 @@ namespace SandstormCleanup
             Level=Mathf.Clamp(level,CityQuality.Low,CityQuality.High);
             budget=CityQuality.Pick(Level,low,medium,high);
             terrain.heightmapPixelError=budget.pixelError;
-            terrain.basemapDistance=budget.basemapDistance;
+            terrain.basemapDistance=Mathf.Max(budget.basemapDistance,previewDistance);
         }
         bool lodDirty;
         float lastHeightEdit,lastLodSync;
@@ -163,12 +248,15 @@ namespace SandstormCleanup
         public void Restore(Snapshot snapshot)
         {
             Initialize();if(snapshot==null||snapshot.resolution!=resolution||snapshot.indices==null||snapshot.heights==null||snapshot.indices.Length!=snapshot.heights.Length)return;
+            ApplySnapshot(snapshot);
+        }
+        void ApplySnapshot(Snapshot snapshot)
+        {
             heights=(float[,])initial.Clone();changes.Clear();RemainingMass=InitialMass;
-            float floor=Mathf.Clamp01((excavationFloor-transform.position.y)/data.size.y);
             for(int i=0;i<snapshot.indices.Length;i++){
                 int index=snapshot.indices[i];if(index<0||index>=resolution*resolution||!float.IsFinite(snapshot.heights[i]))continue;
                 int x=index%resolution,z=index/resolution;
-                float value=Mathf.Clamp(snapshot.heights[i],floor,initial[z,x]);
+                float value=Mathf.Clamp(snapshot.heights[i],Mathf.Min(FloorAt(x,z),initial[z,x]),initial[z,x]);
                 RemainingMass-=(heights[z,x]-value)*data.size.y*SampleArea(x,z)*kilogramsPerCubicMetre;
                 heights[z,x]=value;changes[index]=value;
             }

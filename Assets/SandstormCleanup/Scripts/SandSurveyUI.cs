@@ -22,7 +22,8 @@ namespace SandstormCleanup
         TMP_Text highlightLabel;
         Terrain terrain;
         Material originalTerrain,highlightTerrain;
-        float oldBasemapDistance,highlightUntil,nextMapRefresh;
+        float highlightUntil,nextMapRefresh;
+        int previewLevel=-1,previewTier=-1;
         int row=-1,renderedRevision=-1,buildingRevision;
         bool wasBlocked,highlighting;
 
@@ -34,9 +35,14 @@ namespace SandstormCleanup
                 world=save.burial.SurveyBounds;
                 terrain=save.burial.GetComponent<Terrain>();
                 originalTerrain=terrain.materialTemplate;
-                oldBasemapDistance=terrain.basemapDistance;
                 var shader=Resources.Load<Shader>("SandTerrainHighlight");
-                if(shader&&originalTerrain){highlightTerrain=new Material(originalTerrain);highlightTerrain.shader=shader;}
+                if(shader&&originalTerrain)
+                {
+                    highlightTerrain=new Material(originalTerrain);
+                    highlightTerrain.shader=shader;
+                    terrain.materialTemplate=highlightTerrain;
+                    Shader.SetGlobalFloat(Floor,save.burial.excavationFloor);
+                }
             }
             else world=new Bounds(Vector3.zero,new Vector3(1280,128,1280));
             var bounds=new System.Collections.Generic.List<Bounds>();
@@ -73,11 +79,7 @@ namespace SandstormCleanup
         public void Highlight()
         {
             highlightUntil=Time.unscaledTime+5;
-            if(!highlighting&&terrain&&highlightTerrain)
-            {
-                originalTerrain=terrain.materialTemplate;oldBasemapDistance=terrain.basemapDistance;
-                terrain.materialTemplate=highlightTerrain;terrain.basemapDistance=10000;
-            }
+            if(terrain&&highlightTerrain)save.burial.SetPreviewDistance(10000);
             highlighting=true;
             Shader.SetGlobalFloat(Floor,save.burial?save.burial.excavationFloor:0);
         }
@@ -97,6 +99,13 @@ namespace SandstormCleanup
         void Update()
         {
             if(!save)return;
+            if(!highlighting && terrain && highlightTerrain &&
+               (previewLevel!=vacuum.upgrades.levels[0] || previewTier!=vacuum.upgrades.VacuumTier))
+            {
+                previewLevel=vacuum.upgrades.levels[0];
+                previewTier=vacuum.upgrades.VacuumTier;
+                save.burial.SetPreviewDistance(vacuum.Range+vacuum.Radius+8);
+            }
             if(highlighting)
             {
                 float left=highlightUntil-Time.unscaledTime;
@@ -124,6 +133,17 @@ namespace SandstormCleanup
         void Place(RectTransform marker,Vector3 p){var uv=UV(p);marker.anchorMin=marker.anchorMax=uv;marker.anchoredPosition=Vector2.zero;}
         void DrawStructures()
         {
+            var features=save.burial.surveyFeatures;
+            if(features!=null&&features.Length==pixels.Length)
+            {
+                // Merged FBX groups span whole districts. Draw the actual streets and roofs.
+                for(int i=0;i<features.Length;i++)
+                {
+                    if(features[i]==1)pixels[i]=Color32.Lerp(pixels[i],new Color32(250,228,178,255),.48f);
+                    else if(features[i]==2)pixels[i]=Color32.Lerp(pixels[i],new Color32(30,49,48,255),.43f);
+                }
+                return;
+            }
             foreach(var bounds in structures)
             {
                 var min=UV(bounds.min)*(Resolution-1);var max=UV(bounds.max)*(Resolution-1);
@@ -136,11 +156,17 @@ namespace SandstormCleanup
         void EndHighlight()
         {
             Shader.SetGlobalFloat(Reveal,0);highlighting=false;
-            if(terrain){if(terrain.materialTemplate==highlightTerrain)terrain.materialTemplate=originalTerrain;terrain.basemapDistance=oldBasemapDistance;}
+            previewLevel=-1;
+            if(terrain&&highlightTerrain&&save&&save.burial)save.burial.SetPreviewDistance(0);
             if(highlightLabel)highlightLabel.text="HIGHLIGHT SAND";
         }
         void OnDisable(){CloseMap();if(highlighting)EndHighlight();}
-        void OnDestroy(){if(mapTexture)Destroy(mapTexture);if(highlightTerrain)Destroy(highlightTerrain);}
+        void OnDestroy()
+        {
+            if(terrain&&terrain.materialTemplate==highlightTerrain)terrain.materialTemplate=originalTerrain;
+            if(mapTexture)Destroy(mapTexture);
+            if(highlightTerrain)Destroy(highlightTerrain);
+        }
         static RectTransform Rect(string name,Transform parent,Vector2 min,Vector2 max)
         {var r=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();r.SetParent(parent,false);r.anchorMin=min;r.anchorMax=max;r.offsetMin=r.offsetMax=Vector2.zero;return r;}
         static TMP_Text Label(Transform parent,string text,Vector2 min,Vector2 max,int size)

@@ -1,6 +1,8 @@
 // Adapted from URP 17 TerrainLitPasses; keep in sync when upgrading URP.
 float _SandRevealAmount;
 float _SandRevealFloor;
+#include "SandBrushRing.hlsl"
+float4 _SandDigRing;
 
 #ifndef UNIVERSAL_TERRAIN_LIT_PASSES_INCLUDED
 #define UNIVERSAL_TERRAIN_LIT_PASSES_INCLUDED
@@ -170,6 +172,19 @@ void NormalMapMix(float4 uvSplat01, float4 uvSplat23, inout half4 splatControl, 
 void SplatmapMix(float4 uvMainAndLM, float4 uvSplat01, float4 uvSplat23, inout half4 splatControl, out half weight, out half4 mixedDiffuse, out half4 defaultSmoothness, inout half3 mixedNormal)
 {
     half4 diffAlbedo[4];
+    // The city has one terrain layer. Skip the three unused color and normal pairs.
+    UNITY_BRANCH if (_NumLayersCount == 1.0h)
+    {
+        half4 sand = SAMPLE_TEXTURE2D(_Splat0, sampler_Splat0, uvSplat01.xy);
+        weight = 1.0h;
+        splatControl = half4(1,0,0,0);
+        mixedDiffuse = half4(sand.rgb * _DiffuseRemapScale0.rgb, sand.a);
+        defaultSmoothness = half4(sand.a * _Smoothness0,0,0,0);
+        #if defined(_NORMALMAP)
+            mixedNormal = UnpackNormalScale(SAMPLE_TEXTURE2D(_Normal0, sampler_Normal0, uvSplat01.xy), _NormalScale0);
+        #endif
+        return;
+    }
 
     diffAlbedo[0] = SAMPLE_TEXTURE2D(_Splat0, sampler_Splat0, uvSplat01.xy);
     diffAlbedo[1] = SAMPLE_TEXTURE2D(_Splat1, sampler_Splat0, uvSplat01.zw);
@@ -466,6 +481,15 @@ void SplatmapFragment(
 
     InitializeBakedGIData(IN, inputData);
 
+    // The heightfield brush uses horizontal distance, even on steep pit walls.
+    half ring = 0;
+    if (_SandDigRing.w != 0)
+    {
+        float2 offset = inputData.positionWS.xz - _SandDigRing.xz;
+        ring = SandBrushOpacity(float3(offset,0), _SandDigRing)
+             * saturate((inputData.positionWS.y - _SandRevealFloor) * 20);
+    }
+
 #ifdef TERRAIN_GBUFFER
 
     BRDFData brdfData;
@@ -490,14 +514,16 @@ void SplatmapFragment(
     inputData.normalWS = inputData.normalWS * alpha;
     smoothness *= alpha;
 
-    return PackGBuffersBRDFData(brdfData, inputData, smoothness, color.rgb, occlusion);
+    brdfData.diffuse *= 1.0h - ring * 0.93h;
+    brdfData.specular *= 1.0h - ring * 0.93h;
+    return PackGBuffersBRDFData(brdfData, inputData, smoothness, SandBrushTint(color.rgb,ring,_SandDigRing.w), occlusion);
 #else
 
     half4 color = UniversalFragmentPBR(inputData, albedo, metallic, /* specular */ half3(0.0h, 0.0h, 0.0h), smoothness, occlusion, /* emission */ half3(0, 0, 0), alpha);
 
     SplatmapFinalColor(color, inputData.fogCoord);
 
-    outColor = half4(color.rgb, 1.0h);
+    outColor = half4(SandBrushTint(color.rgb,ring,_SandDigRing.w), 1.0h);
 
 #ifdef _WRITE_RENDERING_LAYERS
     outRenderingLayers = EncodeMeshRenderingLayer();

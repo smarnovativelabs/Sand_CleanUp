@@ -7,10 +7,10 @@ TerrainLayer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Deep Sand
-  m_DiffuseTexture: {fileID: 2800000, guid: d1bf3ac29969c9048aa937b476e487d5, type: 2}
-  m_NormalMapTexture: {fileID: 0}
+  m_DiffuseTexture: {fileID: 2800000, guid: 080f337236150b74fab554e48a711d3a, type: 3}
+  m_NormalMapTexture: {fileID: 2800000, guid: f03943f33b60dd344a73565383610850, type: 3}
   m_MaskMapTexture: {fileID: 0}
-  m_TileSize: {x: 10, y: 10}
+  m_TileSize: {x: 16, y: 16}
   m_TileOffset: {x: 0, y: 0}
   m_Specular: {r: 0, g: 0, b: 0, a: 0}
   m_Metallic: 0

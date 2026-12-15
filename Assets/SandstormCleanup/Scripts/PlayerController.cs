@@ -40,6 +40,8 @@ namespace SandstormCleanup
             var bin=vacuum?vacuum.NearestBin():null;
             var point=bin?bin.transform.position+Vector3.right*3:spawn;
             if(burial)point.y=burial.SurfaceHeight(point)+1.4f;
+            if(bin&&Physics.Raycast(point+Vector3.up*80,Vector3.down,out var support,120,vacuum.QueryMask,QueryTriggerInteraction.Ignore))
+                point.y=Mathf.Max(point.y,support.point.y+1.4f);
             Teleport(point);
         }
     }

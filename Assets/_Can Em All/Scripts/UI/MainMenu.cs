@@ -122,7 +122,7 @@ public class MainMenu : MonoBehaviour
     }
     private bool isStartingGame; // by ss
     [Header("Gameplay Destination")]
-    public string gameplayScene = "City Environment";
+    public string gameplayScene = "Sand_Miner";
     [Header("Level Select")]
     [Tooltip("The level selection panel of this scene, opened by Play. Without it Play loads the current level directly.")]
     public LevelSelectScreen levelScreen;

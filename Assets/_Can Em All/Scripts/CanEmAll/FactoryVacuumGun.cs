@@ -176,6 +176,11 @@ namespace CanEmAll
             item.transform.position=centre-item.transform.TransformVector(cargo.localCentre);
             item.Body.position=item.transform.position;
         }
+        public void SetSandPose(Vector3 position,Quaternion rotation)
+        {
+            restPosition=position;
+            restRotation=rotation;
+        }
         void UpdateGunPose()
         {
             // Apply the kick immediately and hold its peak for a rendered frame, even at 30 FPS.

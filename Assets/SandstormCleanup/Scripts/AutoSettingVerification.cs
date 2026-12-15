@@ -17,10 +17,10 @@ namespace SandstormCleanup.Editor
         {
             if(EditorApplication.isPlaying)return;
             var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
-            if(scene.name!="City Environment")
+            if(scene.name!="Sand_Miner")
             {
                 if(scene.isDirty){Debug.LogWarning("Save your open scene before running the Auto setting test.");return;}
-                UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/SandstormCleanup/Scenes/City Environment.unity");
+                UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/SandstormCleanup/Scenes/Sand_Miner.unity");
             }
             Directory.CreateDirectory("Documentation");
             File.WriteAllText(Report,"Auto setting three-session Play Mode verification\n");

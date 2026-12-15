@@ -44,7 +44,7 @@ namespace SandstormCleanup.Editor
         }
         static void Prepare(Scene scene,LoadSceneMode mode)
         {
-            if(scene.name!="City Environment")return;
+            if(scene.name!="Sand_Miner")return;
             var save=FindFirstObjectByType<SaveSystem>();
             save.saveSlot=SessionState.GetString(Slot,"");save.persistence=true;
             save.vacuum.original.player.input.previewTouchControls=true;
@@ -74,8 +74,8 @@ namespace SandstormCleanup.Editor
             Check(button,"Main menu Play button exists.");
             button.onClick.Invoke();
             deadline=Time.realtimeSinceStartup+45;
-            while(SceneManager.GetActiveScene().name!="City Environment" && Time.realtimeSinceStartup<deadline)yield return null;
-            Check(SceneManager.GetActiveScene().name=="City Environment","Actual main menu Play button loads City Environment.");
+            while(SceneManager.GetActiveScene().name!="Sand_Miner" && Time.realtimeSinceStartup<deadline)yield return null;
+            Check(SceneManager.GetActiveScene().name=="Sand_Miner","Actual main menu Play button loads Sand_Miner.");
             yield return new WaitForSeconds(1);
         }
         static Button AutoButton()

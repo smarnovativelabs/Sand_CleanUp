@@ -12,6 +12,9 @@ namespace SandstormCleanup
         static Material sharedMaterial;
         static int users;
         Transform mound;
+        MeshRenderer pileRenderer;
+        public bool BlocksAim(Ray aim,float distance)=>
+            pileRenderer && pileRenderer.bounds.IntersectRay(aim,out float entry) && entry<distance;
         bool ownsResources;
         const float FloorHeight=.355f;
         public Vector3 LandingPoint=>mound?mound.TransformPoint(new Vector3(-.5f,Height(-.5f,-.25f,shapeFill),-.25f)):transform.position+Vector3.up*FloorHeight;
@@ -93,7 +96,7 @@ namespace SandstormCleanup
             var go=new GameObject("Deposited sand pile",typeof(MeshFilter),typeof(MeshRenderer));
             mound=go.transform;mound.SetParent(transform,false);mound.localPosition=Vector3.up*FloorHeight;
             go.GetComponent<MeshFilter>().sharedMesh=pileMesh;
-            var renderer=go.GetComponent<MeshRenderer>();renderer.sharedMaterial=sharedMaterial;
+            var renderer=go.GetComponent<MeshRenderer>();pileRenderer=renderer;renderer.sharedMaterial=sharedMaterial;
             renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=true;
         }
         void OnDestroy()
