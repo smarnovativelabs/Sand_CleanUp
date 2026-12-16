@@ -6,6 +6,7 @@ using static SandstormCleanup.SandHudArt;
 namespace SandstormCleanup
 {
     // One small CPU texture; no extra camera, render texture or per-frame scene scans.
+    [DefaultExecutionOrder(100)] // Sample after OutpostTruck.LateUpdate moves the truck.
     public sealed class SandSurveyUI : MonoBehaviour
     {
         const int Resolution=256, CampRows=16;
@@ -130,7 +131,6 @@ namespace SandstormCleanup
             if(station.gameObject.activeSelf!=near)station.gameObject.SetActive(near);
             if(!near)return;
             Place(stationPlayer,player);
-            if(vacuum.truck)Place(stationTruck,vacuum.truck.transform.position);
             if(stationRevision==save.burial.SurveyRevision)return;
             stationRevision=save.burial.SurveyRevision;
             double total=save.burial.InitialMass;
@@ -196,6 +196,17 @@ namespace SandstormCleanup
             if(controls)controls.SetActive(true);
             if(vacuum&&vacuum.original&&vacuum.original.player)vacuum.original.player.input.Blocked=wasBlocked;
         }
+        void LateUpdate()
+        {
+            if(!save || !vacuum || !vacuum.truck)return;
+            bool wall=station && station.gameObject.activeInHierarchy;
+            bool hud=truckMarker && mapPanel && mapPanel.activeInHierarchy;
+            if(!wall && !hud)return;
+            var uv=UV(vacuum.truck.transform.position);
+            if(wall && stationTruck.anchorMin!=uv)stationTruck.anchorMin=stationTruck.anchorMax=uv;
+            if(hud && truckMarker.anchorMin!=uv)truckMarker.anchorMin=truckMarker.anchorMax=uv;
+        }
+
         void Update()
         {
             if(!save)return;
@@ -218,7 +229,6 @@ namespace SandstormCleanup
             if(mapPanel.activeSelf)
             {
                 Place(playerMarker,vacuum.original.player.transform.position);
-                if(truckMarker)Place(truckMarker,vacuum.truck.transform.position);
                 if(machineMarker)Place(machineMarker,vacuum.truck.machine.transform.position);
                 for(int i=0;i<binMarkers.Length;i++)if(vacuum.bins[i])Place(binMarkers[i],vacuum.bins[i].transform.position);
             }

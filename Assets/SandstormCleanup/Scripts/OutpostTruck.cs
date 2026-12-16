@@ -25,6 +25,11 @@ namespace SandstormCleanup
         Vector3 lastPlayerPosition;
         float stationarySince;
         bool approaching, trackingPlayer;
+        bool inDockLane;
+        // Turn clear of the flag, then reverse on the intake centreline.
+        Vector3 ApproachPoint => dock.position + dock.forward * 10.7f;
+        Vector3 UnloadPoint => dock.position - dock.rotation * transform.InverseTransformVector(
+            tipper.TransformPoint(0,.64f,-.97f) - transform.position);
         static readonly int[] Prices = { 40000, 100000, 220000 };
         public int Level { get; private set; }
         public float Capacity => baseCapacity * (Level + 1);
@@ -73,6 +78,7 @@ namespace SandstormCleanup
         void Change(Trip state)
         {
             State = state;
+            inDockLane = false;
             trackingPlayer = approaching = false;
             timer = nextRoute = 0;
             Waiting = false;
@@ -92,6 +98,12 @@ namespace SandstormCleanup
             bed.RestoreDeposit(float.IsFinite(cargo) ? Mathf.Clamp(cargo, 0, Capacity) : 0);
             if (position.sqrMagnitude > 1 && position.sqrMagnitude < 500*500)
             {
+                // A saved dock pose has no room to turn. Resume from the clear end of the lane.
+                if (dock && state != (int)Trip.Following)
+                {
+                    var local = Quaternion.Inverse(dock.rotation)*(position-dock.position);
+                    if (Mathf.Abs(local.x)<.6f && local.z>=3f && local.z<10.7f) position=ApproachPoint;
+                }
                 if (route.Ground(position, this, out var point)) transform.position = point;
                 else if (FindSupport(position, 0, 16, out point)) transform.position = point;
             }
@@ -225,6 +237,26 @@ namespace SandstormCleanup
             return false;
         }
 
+        void DriveDockLane()
+        {
+            transform.rotation=Quaternion.RotateTowards(transform.rotation,dock.rotation,240f*Time.deltaTime);
+            if(Quaternion.Angle(transform.rotation,dock.rotation)>.01f)return;
+            var pos=transform.position;
+            var target=State==Trip.ToCamp ? UnloadPoint : ApproachPoint;
+            target.y=pos.y;
+            var next=Vector3.MoveTowards(pos,target,5f*Time.deltaTime);
+            if(!route.Ground(next,this,out var ground,true) || Mathf.Abs(ground.y-pos.y)>.45f)
+            {
+                Waiting=true;
+                return;
+            }
+            Waiting=false;
+            transform.position=ground;
+            if(next!=target)return;
+            if(State==Trip.ToCamp)Change(Trip.Unloading);
+            else inDockLane=false;
+        }
+
         void UpdateTrip()
         {
             if (Keyboard.current != null && Keyboard.current.tKey.wasPressedThisFrame) Send();
@@ -247,18 +279,19 @@ namespace SandstormCleanup
                 bed.RestoreDeposit(0);
                 save.upgrades.ChangeCoins(amount * save.upgrades.tool.coinsPerKg);
                 Change(Trip.Returning);
+                inDockLane=true;
                 save.SaveInBackground();
                 return;
             }
 
+            if(inDockLane){DriveDockLane();return;}
             if (!Supported(transform.position)) return;
             if (save.vacuum.State == VacuumGun.Mode.Dumping && save.vacuum.DumpTarget == bed) return;
             bool hauling = State == Trip.ToCamp;
-            // Keep the full-size truck's turning envelope clear of the intake tray and flag base.
-            Vector3 goal = hauling ? dock.position + dock.forward * 3.9f + dock.right * .85f : save.player.player.transform.position;
+            Vector3 goal = hauling ? ApproachPoint : save.player.player.transform.position;
             Vector3 pos = transform.position;
             float distance = Vector2.Distance(new Vector2(pos.x,pos.z),new Vector2(goal.x,goal.z));
-            float stop = hauling ? .35f : stopDistance;
+            float stop = hauling ? .6f : stopDistance;
             if (!hauling)
             {
                 // Small controller settling movements shouldn't keep restarting the wait.
@@ -286,8 +319,12 @@ namespace SandstormCleanup
             }
             else if (distance <= stop && Mathf.Abs(goal.y-pos.y) < 4)
             {
-                Change(Trip.Unloading);
-                if (route.Ground(pos,this,out var ground)) transform.position = ground;
+                if(route.Ground(goal,this,out var ground))
+                {
+                    transform.position=Vector3.MoveTowards(pos,ground,5f*Time.deltaTime);
+                    if(transform.position==ground){inDockLane=true;route.Clear();}
+                }
+                else Waiting=true;
                 return;
             }
 

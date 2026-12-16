@@ -92,7 +92,7 @@ namespace SandstormCleanup
             }
             return supported && top > -10;
         }
-        public bool Ground(Vector3 p, OutpostTruck truck, out Vector3 point)
+        public bool Ground(Vector3 p, OutpostTruck truck, out Vector3 point, bool straightDock = false)
         {
             point=p;
             if(truck.save.burial && truck.save.burial.PitNear(p))return false;
@@ -101,11 +101,15 @@ namespace SandstormCleanup
             // Sample the full-size chassis and leave room for the rear corners to swing.
             for(int axis=0;axis<4;axis++)
             {
-                Vector3 offset=(axis<2 ? Vector3.right : Vector3.forward)*(axis%2==0 ? 3.7f : -3.7f);
+                Vector3 offset=straightDock
+                    ? truck.dock.right*(axis<2 ? 1.4f : -1.4f) + truck.dock.forward*(axis%2==0 ? 3.7f : -3.7f)
+                    : (axis<2 ? Vector3.right : Vector3.forward)*(axis%2==0 ? 3.7f : -3.7f);
                 if(!Support(p+offset,truck,out float edge) || Mathf.Abs(edge-y)>1.45f)return false;
             }
-            int n=Physics.OverlapBoxNonAlloc(point+Vector3.up*2.15f,new Vector3(4.4f,1.75f,4.4f),
-                overlaps,Quaternion.identity,truck.save.vacuum.QueryMask,QueryTriggerInteraction.Ignore);
+            // Only the straight final approach has a fixed heading and no corner swing.
+            var halfSize=straightDock ? new Vector3(1.85f,1.75f,4.4f) : new Vector3(4.4f,1.75f,4.4f);
+            int n=Physics.OverlapBoxNonAlloc(point+Vector3.up*2.15f,halfSize,
+                overlaps,straightDock ? truck.dock.rotation : Quaternion.identity,truck.save.vacuum.QueryMask,QueryTriggerInteraction.Ignore);
             if(n==overlaps.Length)return false;
             for(int i=0;i<n;i++)
             {
