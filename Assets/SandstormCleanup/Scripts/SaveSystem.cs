@@ -8,6 +8,7 @@ namespace SandstormCleanup
         [Serializable] public class SurfaceRecord {public string id,mask;}
         [Serializable] public class BinRecord {public string id;public float kilograms;}
         [Serializable] public class Data {public int version=1;public float coins,tank;public int[] levels;public Vector3 position;public SurfaceRecord[] surfaces;public DeepSandBurial.Snapshot burial;public BinRecord[] bins;public float truckCargo;public int truckState,truckLevel;public Vector3 truckPosition;}
+        public UnityEngine.Playables.PlayableDirector openingDirector;
         public SandSurface[] surfaces;
         public DeepSandBurial burial;
         public UpgradeManager upgrades;
@@ -17,12 +18,44 @@ namespace SandstormCleanup
         public string saveSlot="SandstormCity-v1";
         public string FilePath=>Path.Combine(Application.persistentDataPath,saveSlot+".json");
         bool loaded;
+        public RidgeOpening Opening { get; private set; }
+        public void PlayOpening()
+        {
+            if(!Opening && MinerCamp.Active(this)) Opening=RidgeOpening.Begin(this);
+        }
         string AutoVacuumKey=>saveSlot+".AutoVacuum";
         System.Collections.IEnumerator Start()
         {
+#if UNITY_EDITOR
+            if(MinerCamp.Active(this) && UnityEditor.SessionState.GetBool("RidgeOpening.Preview",false))
+            {
+                UnityEditor.SessionState.EraseBool("RidgeOpening.Preview");
+                persistence=false;
+                PlayOpening();
+            }
+#endif
+            if(persistence && saveSlot=="SandMiner-v1" && !File.Exists(FilePath)) PlayOpening();
             if(persistence && saveSlot=="SandMiner-v1")upgrades.wallet=PlayerDataManager.EnsureLoaded();
             if(persistence)vacuum.autoVacuum=PlayerPrefs.GetInt(AutoVacuumKey,0)==1;
-            yield return null;if(persistence)Load();loaded=true;InvokeRepeating(nameof(SaveInBackground),30,30);
+            bool arrival=Opening;
+            yield return null;
+            if(arrival)
+            {
+                player.Teleport(player.spawn);
+                // Match the parked shot only for a new arrival. Replays keep the player's view.
+                var look=player.player.view.transform.parent.GetComponent<RFPSFull.SmoothMouseLook>();
+                if(look)
+                {
+                    look.originalRotation=Quaternion.identity;
+                    look.rotationX=71.21f;
+                    look.rotationY=7.1f;
+                    look.transform.rotation=Quaternion.Euler(-look.rotationY,look.rotationX,0);
+                }
+            }
+            while(Opening)yield return null;
+            if(persistence)Load();
+            loaded=true;
+            InvokeRepeating(nameof(SaveInBackground),30,30);
         }
         // A save is captured on the main thread (cheap copies), then Base64/JSON encoding and the
         // file write run on a worker thread. The full main-thread save cost ~545 ms on a Helio P35.

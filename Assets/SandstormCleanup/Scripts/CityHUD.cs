@@ -137,6 +137,16 @@ namespace SandstormCleanup
             if(!FindFirstObjectByType<EventSystem>())new GameObject("City Event System",typeof(EventSystem),typeof(InputSystemUIInputModule));
             // Older sample scenes have no authored canvas.
             if(!safe)BuildLayout();
+            if(save && MinerCamp.Active(save))
+            {
+                var replay=Plate(pausePanel.transform,"Replay opening",Center,0,-168,264,48);
+                var button=replay.gameObject.AddComponent<Button>();
+                button.targetGraphic=replay.GetComponent<Image>();
+                button.targetGraphic.raycastTarget=true;
+                button.navigation=new Navigation{mode=Navigation.Mode.None};
+                Caption(replay,"Replay opening",Center,0,0,248,42,22,Cream);
+                button.onClick.AddListener(()=>{Resume();save.PlayOpening();});
+            }
             hud.gameObject.SetActive(true);
             panel.SetActive(false);
             pausePanel.SetActive(false);
@@ -380,7 +390,7 @@ namespace SandstormCleanup
         void OnDisable(){if(paused)Resume();}
         void Update()
         {
-            if(!status)return;
+            if(!status || (save && save.Opening))return;
             UpdateSafeArea();
             var kb=Keyboard.current;
             if(kb!=null && (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame))

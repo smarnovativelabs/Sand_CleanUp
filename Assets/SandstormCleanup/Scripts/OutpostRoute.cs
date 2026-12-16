@@ -87,6 +87,8 @@ namespace SandstormCleanup
             {
                 var hit = hits[i];
                 if (hit.point.y <= top || hit.transform.IsChildOf(truck.transform)) continue;
+                // RFPS LeanCollider uses a different layer from the player root.
+                if (hit.transform.IsChildOf(truck.save.player.player.transform.root)) continue;
                 top = hit.point.y;
                 supported = hit.normal.y>=.84f && RoadOrGround(hit.collider);
             }
@@ -114,6 +116,9 @@ namespace SandstormCleanup
             for(int i=0;i<n;i++)
             {
                 var c=overlaps[i];
+                // A player standing beside the parked cab must not trigger terrain recovery.
+                // Keep the normal obstacle check for proposed driving positions.
+                if (p == truck.transform.position && c.transform.IsChildOf(truck.save.player.player.transform.root)) continue;
                 if(!RoadOrGround(c) && !c.transform.IsChildOf(truck.transform))return false;
             }
             return true;
