@@ -46,7 +46,7 @@ namespace SandstormCleanup.Editor
         static Button AutoButton()
         {
             foreach(var b in FindObjectsByType<Button>(FindObjectsSortMode.None))
-            {var label=b.GetComponentInChildren<TMP_Text>();if(label && label.text.StartsWith("AUTO:"))return b;}
+            {if(b.name=="Auto")return b;}
             return null;
         }
         void Check(bool pass,string message)
@@ -94,7 +94,7 @@ namespace SandstormCleanup.Editor
                 bool same=masks.Count==save.surfaces.Length;foreach(var s in save.surfaces)same &= masks.TryGetValue(s.id,out var mask)&&mask==s.Capture();
                 Check(same,$"Session {phase}: all {masks.Count} surface masks restored exactly.");
                 bool on=phase==2;
-                Check(gun.autoVacuum==on && AutoButton().GetComponentInChildren<TMP_Text>().text==(on?"AUTO: ON":"AUTO: OFF"),$"Session {phase}: Auto {(on?"ON":"OFF")} restored in gameplay and HUD.");
+                Check(gun.autoVacuum==on && AutoButton().image.sprite==SandHudArt.Art(on?Glyph.Active:Glyph.Teal),$"Session {phase}: Auto {(on?"ON":"OFF")} restored in gameplay and HUD.");
                 if(phase==2){AutoButton().onClick.Invoke();Check(!gun.autoVacuum,"Switched OFF through HUD before second stop.");SessionState.SetInt(Phase,3);}
                 else
                 {

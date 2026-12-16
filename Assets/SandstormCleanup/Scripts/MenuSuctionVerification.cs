@@ -81,7 +81,7 @@ namespace SandstormCleanup.Editor
         static Button AutoButton()
         {
             foreach(var b in FindObjectsByType<Button>(FindObjectsSortMode.None))
-            {var t=b.GetComponentInChildren<TMP_Text>();if(t && t.text.StartsWith("AUTO:"))return b;}
+            {if(b.name=="Auto")return b;}
             return null;
         }
         IEnumerator Start()
@@ -126,12 +126,12 @@ namespace SandstormCleanup.Editor
             FindFirstObjectByType<CityHUD>().ReturnToMainMenu();
             yield return EnterFromMenu();
             gun=FindFirstObjectByType<VacuumGun>();
-            Check(gun.autoVacuum && AutoButton().GetComponentInChildren<TMP_Text>().text=="AUTO: ON","Main menu -> Play restores saved ON.");
+            Check(gun.autoVacuum && AutoButton().image.sprite==SandHudArt.Art(Glyph.Active),"Main menu -> Play restores saved ON.");
             AutoButton().onClick.Invoke();Check(!gun.autoVacuum,"Auto button turns OFF before returning to menu.");
             FindFirstObjectByType<CityHUD>().ReturnToMainMenu();
             yield return EnterFromMenu();
             gun=FindFirstObjectByType<VacuumGun>();
-            Check(!gun.autoVacuum && AutoButton().GetComponentInChildren<TMP_Text>().text=="AUTO: OFF","Main menu -> Play restores saved OFF.");
+            Check(!gun.autoVacuum && AutoButton().image.sprite==SandHudArt.Art(Glyph.Teal),"Main menu -> Play restores saved OFF.");
             File.AppendAllText(Report,"COMPLETE: actual menu Play callbacks, hold/release/exit events, ON and OFF scene round-trips passed. Isolated save slot used.\n");
             Finish();
         }

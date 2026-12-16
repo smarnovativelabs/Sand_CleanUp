@@ -20,6 +20,7 @@ namespace SandstormCleanup
         string AutoVacuumKey=>saveSlot+".AutoVacuum";
         System.Collections.IEnumerator Start()
         {
+            if(persistence && saveSlot=="SandMiner-v1")upgrades.wallet=PlayerDataManager.EnsureLoaded();
             if(persistence)vacuum.autoVacuum=PlayerPrefs.GetInt(AutoVacuumKey,0)==1;
             yield return null;if(persistence)Load();loaded=true;InvokeRepeating(nameof(SaveInBackground),30,30);
         }
@@ -43,7 +44,8 @@ namespace SandstormCleanup
         {
             if(!persistence||!loaded)return null;
             try{
-                var data=new Data{coins=upgrades.Coins,tank=vacuum.Stored,levels=(int[])upgrades.levels.Clone(),position=player.player.transform.position,surfaces=new SurfaceRecord[surfaces.Length]};
+                if(upgrades.wallet)upgrades.wallet.SavePlayerData();
+                var data=new Data{coins=upgrades.wallet?0:upgrades.Coins,tank=vacuum.Stored,levels=(int[])upgrades.levels.Clone(),position=player.player.transform.position,surfaces=new SurfaceRecord[surfaces.Length]};
                 var job=new Job{data=data,ids=new string[surfaces.Length],masks=new byte[surfaces.Length][],path=FilePath,sequence=++nextSequence};
                 for(int i=0;i<surfaces.Length;i++){job.ids[i]=surfaces[i].id;job.masks[i]=surfaces[i].CaptureBytes();}
                 if(burial)data.burial=burial.Capture();
@@ -100,9 +102,12 @@ namespace SandstormCleanup
                 if(data==null||data.version!=1||data.levels==null||data.levels.Length!=4)return;
                 if(burial&&data.burial!=null)burial.Restore(data.burial);
                 if(data.surfaces!=null)foreach(var record in data.surfaces)foreach(var surface in surfaces)if(surface.id==record.id){surface.Restore(record.mask);break;}
-                upgrades.Coins=Mathf.Max(0,data.coins);
+                if(upgrades.wallet)upgrades.wallet.ImportSandCash(data.coins);
+                else upgrades.Coins=Mathf.Max(0,data.coins);
                 for(int i=0;i<4;i++)upgrades.levels[i]=Mathf.Clamp(data.levels[i],0,upgrades.tool.maximumLevel);
-                vacuum.Stored=Mathf.Clamp(data.tank,0,vacuum.Capacity);
+                // An existing Gun 1 tank can exceed the reduced capacity until unloaded.
+                float loadLimit=upgrades.VacuumTier==1?Mathf.Max(vacuum.Capacity,9000f*upgrades.Stat(2)):vacuum.Capacity;
+                vacuum.Stored=float.IsFinite(data.tank)?Mathf.Clamp(data.tank,0,loadLimit):0;
                 // Do not restore legacy pile records. New scene instances always start empty;
                 // loading other progress mid-session must not erase this session's deposits.
                 // Start at the outpost, but let deliveries already in transit resume their route.

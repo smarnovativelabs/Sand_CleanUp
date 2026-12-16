@@ -1,165 +1,489 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using TMPro;
 using CanEmAll;
+using static SandstormCleanup.SandHudArt;
+
 namespace SandstormCleanup
 {
+    // Cell order in the shared SandHud texture. Keep frame and icon art in one batch.
+    internal enum Glyph
+    {
+        Teal, Gold, Active, Panel, Stick, Pause, Play, Close,
+        Camp, Map, Upgrade, Scan, Manual, Auto, Truck, Jump,
+        Ladder, Mount, Dismount, Dig, Dump, Suck, Sound, Muted,
+        Music, Silent, Plus, Sand, Range, Power, Tank, Speed,
+        Tent, City, Menu, Check, Round, Coin, Aim, Timer
+    }
+
+    internal static class SandHudArt
+    {
+        internal static readonly Color Cream=new Color32(255,241,202,255), Amber=new Color32(255,203,99,255),
+            Mint=new Color32(96,226,192,255), Ink=new Color32(10,48,49,255);
+        internal static readonly Vector2 TL=new(0,1), TR=Vector2.one, BR=new(1,0), BL=Vector2.zero,
+            Bottom=new(.5f,0), Top=new(.5f,1), Center=new(.5f,.5f);
+        static readonly Sprite[] cells=new Sprite[40];
+        internal static Sprite Art(Glyph id)
+        {
+            if(!cells[(int)id])
+                foreach(var sprite in Resources.LoadAll<Sprite>("SandHud"))
+                    if(System.Enum.TryParse(sprite.name,out Glyph glyph))cells[(int)glyph]=sprite;
+            return cells[(int)id];
+        }
+        internal static RectTransform Box(Transform parent,string name,Vector2 anchor,float x,float y,float w,float h)
+        {
+            var rect=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.SetParent(parent,false);
+            rect.anchorMin=rect.anchorMax=anchor;
+            rect.anchoredPosition=new Vector2(x,y);
+            rect.sizeDelta=new Vector2(w,h);
+            return rect;
+        }
+        internal static RectTransform Stretch(Transform parent,string name)
+        {
+            var rect=Box(parent,name,Center,0,0,0,0);
+            rect.anchorMin=BL;rect.anchorMax=TR;
+            return rect;
+        }
+        internal static Image Paint(RectTransform rect,Glyph id,Color color,bool touch=false)
+        {
+            var image=rect.gameObject.AddComponent<Image>();
+            image.sprite=Art(id);image.color=color;image.raycastTarget=touch;
+            if(id==Glyph.Panel || id==Glyph.Round)
+            {
+                image.type=Image.Type.Sliced;
+                image.pixelsPerUnitMultiplier=id==Glyph.Panel?1.45f:12f;
+            }
+            else image.preserveAspect=true;
+            return image;
+        }
+        internal static Image Icon(Transform parent,Glyph id,Vector2 anchor,float x,float y,float size,Color color)
+            =>Paint(Box(parent,id.ToString(),anchor,x,y,size,size),id,color);
+        internal static RectTransform Plate(Transform parent,string name,Vector2 anchor,float x,float y,float w,float h)
+        {
+            var r=Box(parent,name,anchor,x,y,w,h);
+            Paint(r,Glyph.Panel,new Color(1,1,1,.95f));return r;
+        }
+        internal static TMP_Text Caption(Transform parent,string value,Vector2 anchor,float x,float y,float w,float h,int size,Color color,TextAlignmentOptions alignment=TextAlignmentOptions.Center)
+        {
+            var t=Box(parent,"Info",anchor,x,y,w,h).gameObject.AddComponent<TextMeshProUGUI>();
+            t.raycastTarget=false;t.alignment=alignment;t.fontSize=size;t.color=color;
+            t.fontStyle=FontStyles.Bold;t.textWrappingMode=TextWrappingModes.NoWrap;
+            t.enableAutoSizing=true;t.fontSizeMax=size;t.fontSizeMin=11;t.text=value;
+            return t;
+        }
+        internal static Button Key(Transform parent,string name,Glyph icon,Vector2 anchor,float x,float y,float size,UnityEngine.Events.UnityAction action,bool primary=false)
+        {
+            var r=Box(parent,name,anchor,x,y,size,size);
+            var face=Paint(r,primary?Glyph.Gold:Glyph.Teal,Color.white,true);
+            var glyph=Icon(r,icon,Center,0,2,size*.59f,primary?Ink:Cream);
+            glyph.name="Icon";
+            var button=r.gameObject.AddComponent<Button>();button.targetGraphic=face;
+            var colors=button.colors;colors.pressedColor=new Color(.68f,.8f,.77f);
+            colors.disabledColor=new Color(.66f,.69f,.67f,.86f);colors.fadeDuration=.07f;button.colors=colors;
+            button.navigation=new Navigation{mode=Navigation.Mode.None};
+            if(action!=null)
+            {
+#if UNITY_EDITOR
+                if(!Application.isPlaying)UnityEditor.Events.UnityEventTools.AddPersistentListener(button.onClick,action);
+                else
+#endif
+                    button.onClick.AddListener(action);
+            }
+            return button;
+        }
+        internal static void SetKey(Button b,Glyph icon,bool active=false)
+        {
+            b.image.sprite=Art(active?Glyph.Active:Glyph.Teal);
+            b.transform.GetChild(0).GetComponent<Image>().sprite=Art(icon);
+        }
+        internal static Image Gauge(Transform parent,float y,float width,Color color)
+        {
+            var track=Box(parent,"Track",Center,0,y,width,10);
+            Paint(track,Glyph.Round,new Color32(4,22,25,255));
+            return Paint(Stretch(track,"Fill"),Glyph.Round,color);
+        }
+    }
+
     public sealed class CityHUD : MonoBehaviour
     {
         public VacuumGun vacuum;
         public SaveSystem save;
-        TMP_Text status,details,prompt,autoLabel,ladderLabel,ladderHint;
-        Image tank,progress;
-        Button sendTruck;
-        TMP_Text truckLabel,capacityLabel;
-        GameObject panel;
-        readonly TMP_Text[] upgradeLabels=new TMP_Text[4];
-        readonly string[] names={"RANGE + WIDTH","SUCTION POWER","TANK CAPACITY","MOVE SPEED"};
+        [SerializeField] TMP_Text status,details,coins,prompt,ladderHint,truckLabel,workshopCoins,pauseInfo;
+        [SerializeField] Image tank,progress;
+        [SerializeField] Button sendTruck,autoKey,ladderKey,soundKey,musicKey;
+        [SerializeField] GameObject panel,pausePanel;
+        [SerializeField] SandSurveyUI survey;
+        [SerializeField] TMP_Text[] upgradeLabels=new TMP_Text[5];
+        [SerializeField] Button[] purchase=new Button[5];
+        readonly string[] names={"Range & width","Suction power","Tank capacity","Move speed","Truck capacity"};
         readonly string[] districts={"Residential West","City Park","Downtown","Grand Plaza"};
-        RectTransform safe;
+        [SerializeField] RectTransform safe,hud;
         Rect lastSafe;
-        float nextRefresh;
-        bool raisedPrompt;
+        RectTransform truckGuide,truckArrow;
+        TMP_Text guideDistance;
+        int lastMetres=-1;
+        Camera guideCamera;
+        float nextRefresh,oldScale;
+        bool paused,oldAudio,oldBlock,oldMounted;
+        FactoryInput InputState=>vacuum.original.player.input;
+
         void Start()
         {
             gameObject.AddComponent<CityMusic>();
             if(!FindFirstObjectByType<EventSystem>())new GameObject("City Event System",typeof(EventSystem),typeof(InputSystemUIInputModule));
-            var canvas=new GameObject("Sandstorm HUD",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
-            canvas.transform.SetParent(transform,false);canvas.GetComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;
-            var scaler=canvas.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1280,720);scaler.matchWidthOrHeight=.5f;
-            safe=Rect("Safe area",canvas.transform,Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
-            status=Label(safe,"CITY RESTORATION",new Vector2(.03f,.86f),new Vector2(.7f,.98f),24);
-            details=Label(safe,"",new Vector2(.03f,.77f),new Vector2(.7f,.86f),18);
-            progress=Bar(safe,new Vector2(.03f,.85f),new Vector2(.46f,.86f),new Color(.26f,.81f,.66f));
-            tank=Bar(safe,new Vector2(.53f,.05f),new Vector2(.94f,.075f),new Color(.95f,.68f,.3f));
-            prompt=Label(safe,"",new Vector2(.36f,.08f),new Vector2(.98f,.2f),20);
-            var reticle=Label(safe,"+",new Vector2(.48f,.47f),new Vector2(.52f,.53f),28);reticle.alignment=TextAlignmentOptions.Center;
-            Button(safe,"UPGRADES",new Vector2(.77f,.88f),new Vector2(.97f,.97f),()=>TogglePanel());
-            autoLabel=Button(safe,"AUTO: OFF",new Vector2(.77f,.76f),new Vector2(.97f,.85f),()=>{save.SetAutoVacuum(!vacuum.autoVacuum);Refresh();}).GetComponentInChildren<TMP_Text>();
-            var look=Rect("Drag to look",safe,new Vector2(.38f,.23f),new Vector2(.98f,.74f),Vector2.zero,Vector2.zero);
-            var lookImage=look.gameObject.AddComponent<Image>();lookImage.color=Color.clear;lookImage.raycastTarget=vacuum.original.player.input.UseTouchControls;
-            var area=look.gameObject.AddComponent<FactoryTouchArea>();area.input=vacuum.original.player.input;
-            var joystick=Rect("Move joystick",safe,new Vector2(.04f,.07f),new Vector2(.23f,.33f),Vector2.zero,Vector2.zero);
-            joystick.gameObject.AddComponent<Image>().color=new Color(.04f,.12f,.16f,.5f);
-            var joy=joystick.gameObject.AddComponent<FactoryTouchArea>();joy.input=vacuum.original.player.input;joy.isJoystick=true;joy.radius=70;
-            joy.knob=Rect("Knob",joystick,new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(-18,-18),new Vector2(18,18));joy.knob.gameObject.AddComponent<Image>().color=new Color(.8f,.9f,.9f,.8f);
-            Label(joystick,"MOVE",Vector2.zero,Vector2.one,16).alignment=TextAlignmentOptions.Bottom;
-            Button(safe,"JUMP",new Vector2(.8f,.24f),new Vector2(.96f,.34f),()=>vacuum.original.player.input.Jump());
-            ladderLabel=Button(safe,"PLACE LADDER",new Vector2(.04f,.38f),new Vector2(.24f,.48f),()=>save.player.Ladder.Use()).GetComponentInChildren<TMP_Text>();
-            ladderHint=Label(safe,"",new Vector2(.03f,.49f),new Vector2(.3f,.61f),16);
-            if(save.burial)Button(safe,"RETURN TO CAMP",new Vector2(.54f,.88f),new Vector2(.75f,.97f),()=>save.player.ReturnToCamp());
-            Button(safe,"SUCK",new Vector2(.8f,.38f),new Vector2(.96f,.49f),()=>{}).gameObject.AddComponent<CitySuctionButton>().gun=vacuum;
+            // Older sample scenes have no authored canvas.
+            if(!safe)BuildLayout();
+            hud.gameObject.SetActive(true);
+            panel.SetActive(false);
+            pausePanel.SetActive(false);
+            lookImage.raycastTarget=InputState.UseTouchControls;
+            survey.Initialize(save,vacuum);
             if(vacuum.truck)
             {
-                sendTruck=Button(safe,"SEND TRUCK",new Vector2(.54f,.76f),new Vector2(.75f,.85f),()=>vacuum.truck.Send()).GetComponent<Button>();
-                truckLabel=sendTruck.GetComponentInChildren<TMP_Text>();
-                truckLabel.enableAutoSizing=true;
-                truckLabel.fontSizeMin=12;
-                truckLabel.fontSizeMax=18;
+                guideCamera=vacuum.original.player.view.GetComponent<Camera>();
+                if(!guideCamera)guideCamera=Camera.main;
+                truckGuide=Box(hud,"Full tank - dumper",Center,0,0,56,56);
+                truckGuide.gameObject.SetActive(false);
+                Paint(truckGuide,Glyph.Teal,Color.white);
+                Icon(truckGuide,Glyph.Truck,Center,0,0,36,Cream);
+                truckArrow=Box(truckGuide,"Direction",Center,0,0,110,110);
+                truckArrow.gameObject.AddComponent<DumperArrow>().raycastTarget=false;
+                var distancePlate=Box(truckGuide,"Dumper distance",Center,-70,0,78,33);
+                Paint(distancePlate,Glyph.Round,Ink);
+                guideDistance=Caption(distancePlate,"",Center,0,0,70,30,21,Cream);
             }
-            var survey=gameObject.AddComponent<SandSurveyUI>();
-            var scan=Button(safe,"HIGHLIGHT SAND",new Vector2(.77f,.64f),new Vector2(.97f,.73f),()=>survey.Highlight());
-            Button(safe,"SAND MAP",new Vector2(.77f,.53f),new Vector2(.97f,.62f),()=>survey.ToggleMap());
-            if(!Application.isMobilePlatform)Label(safe,"WASD move   Right-click dump   Space jump   L ladder   R camp   Esc cursor",new Vector2(.25f,.01f),new Vector2(.98f,.045f),14);
-            panel=Rect("Upgrade panel",safe,new Vector2(.17f,.2f),new Vector2(.83f,.78f),Vector2.zero,Vector2.zero).gameObject;
-            panel.AddComponent<Image>().color=new Color(.025f,.07f,.1f,.98f);
-            Label(panel.transform,"EQUIPMENT WORKSHOP",new Vector2(.06f,.84f),new Vector2(.9f,.97f),25);
-            for(int i=0;i<4;i++){int index=i;var button=Button(panel.transform,"",new Vector2(.06f,.695f-i*.135f),new Vector2(.94f,.81f-i*.135f),()=>{if(vacuum.upgrades.Purchase(index))save.SaveInBackground();Refresh();});upgradeLabels[i]=button.GetComponentInChildren<TMP_Text>();}
-            if(vacuum.truck)
-            {
-                capacityLabel=Button(panel.transform,"TRUCK CAPACITY",new Vector2(.06f,.155f),new Vector2(.94f,.27f),
-                    ()=>{vacuum.truck.Upgrade();Refresh();}).GetComponentInChildren<TMP_Text>();
-                capacityLabel.enableAutoSizing=true;
-                capacityLabel.fontSizeMin=12;
-                capacityLabel.fontSizeMax=18;
-            }
-            Button(panel.transform,"CLOSE",new Vector2(.7f,.02f),new Vector2(.95f,.12f),()=>TogglePanel());panel.SetActive(false);
-            Button(panel.transform,"MAIN MENU",new Vector2(.06f,.02f),new Vector2(.4f,.12f),ReturnToMainMenu);
-            survey.Initialize(safe,save,vacuum,scan.GetComponentInChildren<TMP_Text>());
             Refresh();UpdateSafeArea();
             if(GameManager.instance)GameManager.instance.EnableLoadingScreen(false);
         }
+
+        [SerializeField] Image lookImage;
+
+        [ContextMenu("Create missing HUD layout")]
+        public void BuildLayout()
+        {
+            if(safe)return;
+            var canvas=new GameObject("Sandstorm HUD",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(canvas,gameObject.scene);
+            canvas.GetComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;
+            var scaler=canvas.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution=new Vector2(1280,720);scaler.matchWidthOrHeight=1;
+            safe=Stretch(canvas.transform,"Safe area");
+            hud=Stretch(safe,"Controls");
+            var look=Stretch(hud,"Drag to look");look.anchorMin=new Vector2(.32f,0);
+            lookImage=look.gameObject.AddComponent<Image>();lookImage.color=Color.clear;
+            look.gameObject.AddComponent<FactoryTouchArea>().input=InputState;
+            var city=Plate(hud,"District",TL,180,-65,326,98);
+            Icon(city,Glyph.City,TL,37,-32,39,Amber);
+            status=Caption(city,"",TL,182,-31,239,29,21,Cream,TextAlignmentOptions.Left);
+            details=Caption(city,"",TL,163,-59,282,22,15,Mint,TextAlignmentOptions.Left);
+            progress=Gauge(city,-29,282,Mint);
+            var money=Plate(hud,"Balance",TL,96,-137,152,46);
+            Icon(money,Glyph.Coin,TL,27,-22,32,Color.white);
+            coins=Caption(money,"",Center,17,1,95,28,20,Amber);
+            Icon(hud,Glyph.Aim,Center,0,0,34,new Color(0,0,0,.64f));
+            Icon(hud,Glyph.Aim,Center,0,0,29,Cream);
+            Key(hud,"Pause",Glyph.Pause,TR,-56,-55,76,Pause);
+            Key(hud,"Workshop",Glyph.Upgrade,TR,-137,-55,76,TogglePanel);
+            survey=gameObject.AddComponent<SandSurveyUI>();
+            Key(hud,"Map",Glyph.Map,TR,-218,-55,76,survey.ToggleMap);
+            if(save.burial)Key(hud,"Camp",Glyph.Tent,TR,-299,-55,76,save.player.ReturnToCamp);
+            var scan=Key(hud,"Scan",Glyph.Scan,TR,-56,-141,74,survey.Highlight);
+            autoKey=Key(hud,"Auto",Glyph.Manual,TR,-56,-225,74,ToggleAuto);
+            var stick=Box(hud,"Move joystick",BL,137,130,188,188);
+            Paint(stick,Glyph.Stick,Color.white,true);
+            var joy=stick.gameObject.AddComponent<FactoryTouchArea>();joy.input=InputState;joy.isJoystick=true;joy.radius=63;
+            joy.knob=Icon(stick,Glyph.Teal,Center,0,0,73,Color.white).rectTransform;
+            Icon(joy.knob,Glyph.Gold,Center,0,1,43,Color.white);
+            Key(hud,"Jump",Glyph.Jump,BR,-231,91,90,InputState.Jump);
+            ladderKey=Key(hud,"Ladder",Glyph.Ladder,BL,93,294,89,UseLadder);
+            ladderHint=Caption(hud,"",BL,185,366,334,40,16,Cream);
+            var action=Key(hud,"Tool",Glyph.Dig,BR,-104,139,143,null,true);
+            action.gameObject.AddComponent<CitySuctionButton>().gun=vacuum;
+            var load=Plate(hud,"Tank",Bottom,0,60,352,94);
+            Icon(load,Glyph.Tank,TL,33,-30,33,Amber);
+            prompt=Caption(load,"",TL,193,-29,273,26,19,Cream,TextAlignmentOptions.Left);
+            tank=Gauge(load,-1,309,Amber);
+            truckLabel=Caption(load,"",TL,176,-67,317,24,15,Mint);
+            if(vacuum.truck)
+            {
+                var cargo=Plate(hud,"Truck load",TL,139,-208,228,62);
+                sendTruck=Key(hud,"Send truck",Glyph.Truck,TL,58,-208,80,vacuum.truck.Send);
+                cargoText=Caption(cargo,"",Center,31,1,143,32,16,Cream);
+            }
+            BuildWorkshop();
+            BuildPause();
+            survey.BuildLayout(safe,vacuum,scan,hud.gameObject);
+            status.name="District name";details.name="Cleaning progress";coins.name="Coins";
+            prompt.name="Tank reading";truckLabel.name="Destination";ladderHint.name="Ladder hint";
+            status.text=districts[0];details.text="Area 0.0%    •    City 0.00%";coins.text="0";
+            tank.rectTransform.anchorMax=progress.rectTransform.anchorMax=Vector2.up;
+            prompt.text="0.0 / 3,000 kg    •    Ready";truckLabel.text="Truck ahead";
+            if(cargoText){cargoText.name="Cargo";cargoText.text="0 / 30,000 kg";}
+            pauseInfo.text="0 / 3,000 kg    •    0 coins";
+            RefreshWorkshop();
+        }
+        [SerializeField] TMP_Text cargoText;
+
+        GameObject Modal(string name)
+        {
+            var r=Stretch(safe,name);
+            r.gameObject.AddComponent<Image>().color=new Color(.015f,.055f,.07f,.72f);
+            return r.gameObject;
+        }
+        void BuildWorkshop()
+        {
+            panel=Modal("Workshop panel");
+            var card=Plate(panel.transform,"Equipment",Center,0,0,756,584);
+            Icon(card,Glyph.Upgrade,TL,55,-51,42,Amber);
+            Caption(card,"WORKSHOP",TL,201,-52,235,46,32,Cream,TextAlignmentOptions.Left);
+            Icon(card,Glyph.Coin,TR,-261,-51,39,Color.white);
+            workshopCoins=Caption(card,"",TR,-169,-51,146,34,23,Amber);
+            Key(card,"Close",Glyph.Close,TR,-52,-52,65,TogglePanel);
+            var icons=new[]{Glyph.Range,Glyph.Power,Glyph.Tank,Glyph.Speed,Glyph.Truck};
+            for(int i=0;i<(vacuum.truck?5:4);i++)
+            {
+                int index=i;
+                float y=-141-i*93;
+                var row=Box(card,names[i],TL,378,y,696,84);
+                row.gameObject.AddComponent<Image>().color=new Color(.02f,.10f,.11f,.55f);
+                Icon(row,icons[i],Center,-302,0,52,Amber);
+                Caption(row,names[i],Center,-104,15,295,30,22,Cream,TextAlignmentOptions.Left);
+                upgradeLabels[i]=Caption(row,"",Center,-60,-15,385,27,16,Mint,TextAlignmentOptions.Left);
+                Icon(row,Glyph.Coin,Center,153,0,32,Color.white);
+                costs[i]=Caption(row,"",Center,219,0,95,32,19,Amber);
+                purchase[i]=Key(row,"Purchase",Glyph.Plus,Center,303,0,68,null,true);
+#if UNITY_EDITOR
+                if(!Application.isPlaying)
+                    UnityEditor.Events.UnityEventTools.AddIntPersistentListener(purchase[i].onClick,Purchase,index);
+                else
+#endif
+                    purchase[i].onClick.AddListener(()=>Purchase(index));
+            }
+            panel.SetActive(false);
+        }
+        [SerializeField] TMP_Text[] costs=new TMP_Text[5];
+        void BuildPause()
+        {
+            pausePanel=Modal("Pause panel");
+            var card=Plate(pausePanel.transform,"Break",Center,0,-12,552,369);
+            Icon(card,Glyph.Teal,Top,0,-3,111,Color.white);
+            Icon(card,Glyph.Pause,Top,0,0,58,Amber);
+            Caption(card,"PAUSED",Top,0,-91,430,60,44,Cream);
+            pauseInfo=Caption(card,"",Top,0,-141,487,33,19,Mint);
+            Key(card,"Main menu",Glyph.Camp,Center,-182,-64,90,ReturnToMainMenu);
+            soundKey=Key(card,"Effects",Glyph.Sound,Center,-73,-64,90,ToggleEffects);
+            musicKey=Key(card,"Music",Glyph.Music,Center,36,-64,90,ToggleMusic);
+            Key(card,"Resume",Glyph.Play,Center,167,-64,132,Resume,true);
+            pausePanel.SetActive(false);
+        }
+        public void ToggleAuto(){save.SetAutoVacuum(!vacuum.autoVacuum);Refresh();}
+        public void UseLadder()=>save.player.Ladder.Use();
+        public void ToggleEffects()=>ToggleAudio(false);
+        public void ToggleMusic()=>ToggleAudio(true);
+        public void Purchase(int index)
+        {
+            if(index==4)vacuum.truck.Upgrade();
+            else if(vacuum.upgrades.Purchase(index))save.SaveInBackground();
+            Refresh();
+        }
+        bool AudioOn(bool music)
+        {
+            var sound=SoundController.instance;
+            return sound ? (music?sound.isMusicOn:sound.isSoundOn) : PlayerPrefs.GetInt(music?"Music":"Sound",1)!=0;
+        }
+        void ToggleAudio(bool music)
+        {
+            int value=AudioOn(music)?0:1;
+            var sound=SoundController.instance;
+            if(sound){if(music)sound.OnMusicChanged(value);else sound.OnSoundChanged(value);}
+            else PlayerPrefs.SetInt(music?"Music":"Sound",value);
+            if(music)GetComponent<CityMusic>().SetMusicPreference(value!=0);
+            PlayerPrefs.Save();
+            AudioIcons();
+        }
+        void AudioIcons()
+        {
+            SetKey(soundKey,AudioOn(false)?Glyph.Sound:Glyph.Muted);
+            SetKey(musicKey,AudioOn(true)?Glyph.Music:Glyph.Silent);
+        }
+        public void Pause()
+        {
+            if(paused || Time.timeScale<=0)return;
+            paused=true;
+            oldScale=Time.timeScale;oldAudio=AudioListener.pause;
+            oldBlock=InputState.Blocked;oldMounted=InputState.LadderMounted;
+            InputState.Blocked=true;InputState.LadderMounted=false;InputState.ResetTouch();
+            Time.timeScale=0;AudioListener.pause=true;
+            Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
+            hud.gameObject.SetActive(false);
+            pauseInfo.text=$"{vacuum.Stored:N0} / {vacuum.Capacity:N0} kg     •     {vacuum.upgrades.Coins:N0} coins";
+            AudioIcons();pausePanel.SetActive(true);
+        }
+        public void Resume()
+        {
+            if(!paused)return;
+            paused=false;Time.timeScale=oldScale;AudioListener.pause=oldAudio;
+            if(vacuum && vacuum.original && vacuum.original.player && InputState)
+            {
+                InputState.ResetTouch();InputState.Blocked=oldBlock;InputState.LadderMounted=oldMounted;
+            }
+            if(pausePanel)pausePanel.SetActive(false);
+            if(hud)hud.gameObject.SetActive(true);
+        }
+        void LateUpdate()
+        {
+            if(!truckGuide)return;
+            var truck=vacuum.truck;
+            bool show=truck && truck.bed && guideCamera && !paused && !panel.activeSelf &&
+                !survey.MapOpen && vacuum.Stored>=vacuum.Capacity-.001f;
+            if(truckGuide.gameObject.activeSelf!=show)truckGuide.gameObject.SetActive(show);
+            if(!show)return;
+
+            var target=truck.bed.outlet ? truck.bed.outlet : truck.bed.transform;
+            var screen=guideCamera.WorldToScreenPoint(target.position);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(hud,screen,null,out var p);
+            var half=hud.rect.size*.5f;
+            // Stay clear of the top controls, thumb areas and bottom tank panel.
+            float x=Mathf.Max(80,half.x-195), y=Mathf.Max(60,half.y-166);
+            Vector2 dir;
+            if(screen.z>0 && Mathf.Abs(p.x)<=x && Mathf.Abs(p.y)<=y)
+            {
+                // Offset the badge so the intake and crosshair stay unobstructed.
+                dir=p.y+82<=y ? Vector2.down : Vector2.up;
+                truckGuide.anchoredPosition=p-dir*82;
+            }
+            else
+            {
+                // Behind-camera projection mirrors left and right. Use the camera bearing instead.
+                if(screen.z<=0)
+                {
+                    var delta=target.position-guideCamera.transform.position;
+                    p=Vector3.Dot(delta,guideCamera.transform.right)<0 ? Vector2.left : Vector2.right;
+                }
+                dir=p.normalized;
+                truckGuide.anchoredPosition=dir/Mathf.Max(Mathf.Max(Mathf.Abs(dir.x)/x,Mathf.Abs(dir.y)/y),.0001f);
+            }
+            truckArrow.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg);
+            // Keep the text upright on the side away from the pointer.
+            guideDistance.transform.parent.localPosition=new Vector3(dir.x<-.2f?70:-70,0,0);
+            int metres=Mathf.RoundToInt(Vector3.Distance(vacuum.original.player.view.transform.position,target.position));
+            if(metres!=lastMetres)
+            {
+                guideDistance.SetText("{0} m",metres);
+                lastMetres=metres;
+            }
+        }
+        void OnDisable(){if(paused)Resume();}
         void Update()
         {
-            if(!status)return;UpdateSafeArea();
-            if(Time.unscaledTime>=nextRefresh){nextRefresh=Time.unscaledTime+.2f;Refresh();}
+            if(!status)return;
+            UpdateSafeArea();
+            var kb=Keyboard.current;
+            if(kb!=null && (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame))
+            {
+                if(paused)Resume();
+                else if(panel.activeSelf)TogglePanel();
+                else if(survey.MapOpen)survey.CloseMap();
+                else if(Application.isMobilePlatform || kb.pKey.wasPressedThisFrame)Pause();
+            }
+            if(!paused && Time.unscaledTime>=nextRefresh){nextRefresh=Time.unscaledTime+.2f;Refresh();}
         }
         void UpdateSafeArea()
         {
-            if(lastSafe==Screen.safeArea)return;lastSafe=Screen.safeArea;safe.anchorMin=lastSafe.position/new Vector2(Screen.width,Screen.height);safe.anchorMax=(lastSafe.position+lastSafe.size)/new Vector2(Screen.width,Screen.height);
+            if(lastSafe==Screen.safeArea)return;
+            lastSafe=Screen.safeArea;
+            var resolution=new Vector2(Screen.width,Screen.height);
+            safe.anchorMin=lastSafe.position/resolution;safe.anchorMax=(lastSafe.position+lastSafe.size)/resolution;
         }
         void Refresh()
         {
             double initial=0,remaining=0,zoneInitial=0,zoneRemaining=0;
             int district=vacuum.Target?vacuum.Target.district:0;
-            foreach(var s in save.surfaces){initial+=s.InitialMass;remaining+=s.RemainingMass;if(s.district==district){zoneInitial+=s.InitialMass;zoneRemaining+=s.RemainingMass;}}
+            foreach(var s in save.surfaces)
+            {
+                initial+=s.InitialMass;remaining+=s.RemainingMass;
+                if(s.district==district){zoneInitial+=s.InitialMass;zoneRemaining+=s.RemainingMass;}
+            }
             if(save.burial){initial+=save.burial.InitialMass;remaining+=save.burial.RemainingMass;}
             float total=initial>0?(float)(1-remaining/initial):0,zone=zoneInitial>0?(float)(1-zoneRemaining/zoneInitial):0;
-            status.text= districts[district].ToUpper()+"  "+(zone*100).ToString("F1")+"% CLEARED";
-            if(vacuum.BurialTarget){
-                var p=vacuum.original.player.transform.position;
-                status.text="BURIED CITY  |  EXCAVATING";
-            }
-            details.text="CITY "+(total*100).ToString("F2")+"%   |   COINS "+vacuum.upgrades.Coins.ToString("F0")+"   |   AUTO "+(vacuum.autoVacuum?"ON":"OFF");
-            if(vacuum.BurialTarget)details.text="DEPTH "+(save.burial.SurfaceHeight(vacuum.original.player.transform.position)-save.burial.excavationFloor).ToString("F1")+" m   |   COINS "+vacuum.upgrades.Coins.ToString("F0")+"   |   AUTO "+(vacuum.autoVacuum?"ON":"OFF");
-            progress.rectTransform.anchorMax=new Vector2(Mathf.Clamp01(zone),1);
+            var player=vacuum.original.player;
+            bool digging=vacuum.BurialTarget && save.burial;
+            status.text=digging?"Buried City":districts[district];
+            details.text=digging?$"City {total:P2}    •    Depth {save.burial.SurfaceHeight(player.transform.position)-save.burial.excavationFloor:F1} m"
+                :$"Area {zone:P1}    •    City {total:P2}";
+            progress.rectTransform.anchorMax=new Vector2(Mathf.Clamp01(digging?total:zone),1);
+            coins.text=vacuum.upgrades.Coins.ToString("N0");
             tank.rectTransform.anchorMax=new Vector2(Mathf.Clamp01(vacuum.Stored/vacuum.Capacity),1);
-            autoLabel.text="AUTO: "+(vacuum.autoVacuum?"ON":"OFF");
-            if(save.player.Ladder){ladderLabel.text=save.player.Ladder.ButtonText;ladderLabel.GetComponentInParent<UnityEngine.UI.Button>(true).gameObject.SetActive(save.player.Ladder.CanUse);ladderHint.text=save.player.Ladder.Message;}
-            var bin=vacuum.NearestBin();float distance=bin?Vector3.Distance(bin.transform.position,vacuum.original.player.transform.position):0;
-            string direction="";if(bin){var local=vacuum.original.player.view.transform.InverseTransformDirection(bin.transform.position-vacuum.original.player.transform.position);direction=local.z<0?"BEHIND":local.x>2?"RIGHT":local.x<-2?"LEFT":"AHEAD";}
-            if(raisedPrompt!=(vacuum.upgrades.VacuumTier!=1))
+            prompt.text=$"{vacuum.Stored:N1} / {vacuum.Capacity:N0} kg    •    {vacuum.State}";
+            SetKey(autoKey,vacuum.autoVacuum?Glyph.Auto:Glyph.Manual,vacuum.autoVacuum);
+            var ladder=save.player.Ladder;
+            bool show=ladder && ladder.CanUse;
+            ladderKey.gameObject.SetActive(show);
+            ladderHint.text=show && ladder.IsPlaced?ladder.Message:"";
+            if(show)SetKey(ladderKey,ladder.IsClimbing?Glyph.Dismount:ladder.IsPlaced?Glyph.Mount:Glyph.Ladder,ladder.IsClimbing);
+            var target=vacuum.NearestBin();
+            if(target)
             {
-                raisedPrompt=!raisedPrompt;
-                prompt.rectTransform.anchorMin=raisedPrompt?new Vector2(.03f,.63f):new Vector2(.36f,.08f);
-                prompt.rectTransform.anchorMax=raisedPrompt?new Vector2(.49f,.75f):new Vector2(.98f,.2f);
-            }
-            prompt.text=vacuum.Stored.ToString("F1")+" / "+vacuum.Capacity.ToString("F0")+" kg  |  "+vacuum.State.ToString().ToUpper()+"\nDROP-OFF "+direction+"  "+distance.ToString("F0")+" m";
-            if(vacuum.truck)
-            {
+                var delta=target.outlet ? target.outlet.position-player.view.transform.position
+                                        : target.transform.position-player.transform.position;
+                var local=player.view.transform.InverseTransformDirection(delta);
+                string dir=local.z<0?"behind":local.x>2?"right":local.x<-2?"left":"ahead";
                 var truck=vacuum.truck;
-                sendTruck.interactable=truck.CanSend;
-                string action=truck.CanSend ? (Application.isMobilePlatform?"SEND TRUCK":"SEND TRUCK [T]") : truck.Status;
-                truckLabel.text=$"{action}\n{truck.Cargo:0} / {truck.Capacity:0} kg";
-                string hint=truck.Waiting ? "WAITING FOR ROUTE" : truck.Status;
-                string target=bin==truck.machine ? "MACHINE" : "TRUCK";
-                if(bin==truck.machine)hint="DIRECT DROP-OFF";
-                prompt.text=$"{vacuum.Stored:0} / {vacuum.Capacity:0} kg  |  {vacuum.State.ToString().ToUpper()}\n{target} {direction} {distance:0} m  |  {hint}";
-            }
-            if(panel.activeSelf)
-            {
-                if(capacityLabel)
+                string destination=truck?(target==truck.machine?"Machine":"Truck"):"Drop-off";
+                string state=truck && target==truck.bed ? (truck.Waiting?"Waiting for route":truck.Status):"";
+                truckLabel.text=$"{destination} {dir}   {Mathf.RoundToInt(delta.magnitude)} m    {state}";
+                if(truck)
                 {
-                    var t=vacuum.truck;
-                    capacityLabel.text=$"TRUCK CAPACITY   {t.Capacity:0} kg" + (t.NextCost==0 ? "   MAX" :
-                        $"  >  {t.Capacity+t.baseCapacity:0} kg   |   {t.NextCost} COINS");
+                    sendTruck.interactable=truck.CanSend;
+                    SetKey(sendTruck,Glyph.Truck,truck.CanSend);
+                    cargoText.text=$"{truck.Cargo:N0} / {truck.Capacity:N0} kg";
                 }
-                var u=vacuum.upgrades;
-                for(int i=0;i<4;i++)upgradeLabels[i].text=names[i]+"  Lv "+u.levels[i]+"   "+(u.levels[i]>=u.tool.maximumLevel?"MAX":u.Cost(i)+" COINS");
-                int tier=u.VacuumTier;
-                int unlock=tier==0?UpgradeManager.FirstVacuumLevel:tier==1?UpgradeManager.WideLevel:UpgradeManager.DiscLevel;
-                upgradeLabels[1].text+=tier<3?$"   |   LV {unlock}  GUN {tier+1}  ({u.TankCapacity(tier+1):F0} KG)":"   |   GUN 3 EQUIPPED";
-                upgradeLabels[2].text+=$"   |   {vacuum.Capacity:F0} KG";
+            }
+            if(panel.activeSelf)RefreshWorkshop();
+        }
+        void RefreshWorkshop()
+        {
+            var u=vacuum.upgrades;
+            workshopCoins.text=coins.text;
+            for(int i=0;i<purchase.Length;i++)
+            {
+                if(!purchase[i])continue;
+                var truck=vacuum.truck;
+                int price=i==4?truck.NextCost:u.levels[i]>=u.tool.maximumLevel?0:u.Cost(i);
+                costs[i].text=price==0?"MAX":price.ToString("N0");
+                purchase[i].interactable=price>0 && u.Coins>=price;
+                string info=i==4?$"{truck.Capacity:N0} kg":"Level "+u.levels[i];
+                if(i==4 && price>0)info+=$"   →   {truck.Capacity+truck.baseCapacity:N0} kg";
+                if(i==2)info+=$"   •   {vacuum.Capacity:N0} kg";
+                if(i==1)
+                {
+                    int tier=u.VacuumTier;
+                    int unlock=tier==0?UpgradeManager.FirstVacuumLevel:tier==1?UpgradeManager.WideLevel:UpgradeManager.DiscLevel;
+                    info+=tier<3?$"   •   Gun {tier+1} at level {unlock}  ({u.TankCapacity(tier+1):N0} kg)":"   •   Gun 3 equipped";
+                }
+                upgradeLabels[i].text=info;
             }
         }
-        void TogglePanel(){if(save.player.Ladder && save.player.Ladder.IsClimbing)return;panel.SetActive(!panel.activeSelf);vacuum.original.player.input.Blocked=panel.activeSelf;if(panel.activeSelf)Refresh();}
+        public void TogglePanel()
+        {
+            if(save.player.Ladder && save.player.Ladder.IsClimbing)return;
+            bool open=!panel.activeSelf;
+            panel.SetActive(open);hud.gameObject.SetActive(!open);
+            InputState.Blocked=open;InputState.ResetTouch();
+            if(open)Refresh();
+        }
         public void ReturnToMainMenu()
         {
             save.Save();
-            vacuum.original.player.input.Blocked=true;
+            Resume();
+            InputState.Blocked=true;
             Time.timeScale=1;AudioListener.pause=false;
             Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
             UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
         }
-        static RectTransform Rect(string name,Transform parent,Vector2 min,Vector2 max,Vector2 offsetMin,Vector2 offsetMax)
-        {var r=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();r.SetParent(parent,false);r.anchorMin=min;r.anchorMax=max;r.offsetMin=offsetMin;r.offsetMax=offsetMax;return r;}
-        static TMP_Text Label(Transform parent,string text,Vector2 min,Vector2 max,int size)
-        {var r=Rect(text,parent,min,max,Vector2.zero,Vector2.zero);var t=r.gameObject.AddComponent<TextMeshProUGUI>();t.text=text;t.fontSize=size;t.color=Color.white;t.raycastTarget=false;t.alignment=TextAlignmentOptions.MidlineLeft;return t;}
-        static Button Button(Transform parent,string text,Vector2 min,Vector2 max,UnityEngine.Events.UnityAction action)
-        {var r=Rect(text,parent,min,max,Vector2.zero,Vector2.zero);r.gameObject.AddComponent<Image>().color=new Color(.08f,.24f,.29f,.95f);var b=r.gameObject.AddComponent<Button>();b.onClick.AddListener(action);Label(r,text,Vector2.zero,Vector2.one,18).alignment=TextAlignmentOptions.Center;return b;}
-        static Image Bar(Transform parent,Vector2 min,Vector2 max,Color color)
-        {var r=Rect("Gauge",parent,min,max,Vector2.zero,Vector2.zero);r.gameObject.AddComponent<Image>().color=new Color(.03f,.08f,.1f,.9f);var f=Rect("Fill",r,Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero).gameObject.AddComponent<Image>();f.color=color;f.type=Image.Type.Filled;f.fillMethod=Image.FillMethod.Horizontal;return f;}
     }
 }

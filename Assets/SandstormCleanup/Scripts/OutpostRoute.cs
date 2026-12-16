@@ -56,6 +56,14 @@ namespace SandstormCleanup
         public Vector3 Next => path.Peek();
         public void Advance() => path.Pop();
         public void Clear() { open.Clear(); path.Clear(); }
+        // A grid endpoint can be safe even when the short segment to it crosses a lip.
+        readonly HashSet<int> blocked = new HashSet<int>();
+        public void RejectSegment()
+        {
+            if (HasPath) blocked.Add(Key(Next));
+            Clear();
+        }
+        public void ResetObstacles() => blocked.Clear();
         static int Key(Vector3 v) => (Mathf.RoundToInt(v.z/2)+256)*512 + Mathf.RoundToInt(v.x/2)+256;
         static Vector3 Point(int key) => new Vector3((key%512-256)*2,0,(key/512-256)*2);
 
@@ -115,6 +123,7 @@ namespace SandstormCleanup
         {
             Clear(); points.Clear(); closed.Clear(); parent.Clear(); cost.Clear();
             start = closest = Key(from); end = Key(to); goal = to;
+            foreach (int key in blocked) if (key != start) closed.Add(key);
             points[start] = from;
             cost[start] = 0;
             best = Distance(from,to);

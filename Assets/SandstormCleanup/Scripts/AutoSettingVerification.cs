@@ -57,27 +57,27 @@ namespace SandstormCleanup.Editor
             save.CancelInvoke("Save"); // This test needs only the preference, not terrain snapshots.
             Button auto=null;
             foreach(var button in FindObjectsByType<Button>(FindObjectsSortMode.None))
-            {var label=button.GetComponentInChildren<TMP_Text>();if(label && label.text.StartsWith("AUTO:")){auto=button;break;}}
+            {if(button.name=="Auto"){auto=button;break;}}
             Check(auto,"Auto HUD button exists.");
-            var text=auto.GetComponentInChildren<TMP_Text>();
+            bool EnabledIcon()=>auto.image.sprite==SandHudArt.Art(Glyph.Active);
             int phase=SessionState.GetInt(Phase,0);
             if(phase==1)
             {
-                Check(!PlayerPrefs.HasKey(save.saveSlot+".AutoVacuum") && !gun.autoVacuum && text.text=="AUTO: OFF","Fresh setting defaults OFF in gameplay and HUD.");
+                Check(!PlayerPrefs.HasKey(save.saveSlot+".AutoVacuum") && !gun.autoVacuum && !EnabledIcon(),"Fresh setting defaults OFF in gameplay and HUD.");
                 auto.onClick.Invoke();
-                Check(gun.autoVacuum && text.text=="AUTO: ON" && PlayerPrefs.GetInt(save.saveSlot+".AutoVacuum",-1)==1,"HUD button switches ON and immediately saves ON.");
+                Check(gun.autoVacuum && EnabledIcon() && PlayerPrefs.GetInt(save.saveSlot+".AutoVacuum",-1)==1,"HUD button switches ON and immediately saves ON.");
                 SessionState.SetInt(Phase,2);
             }
             else if(phase==2)
             {
-                Check(gun.autoVacuum && text.text=="AUTO: ON","Second Play session restores ON in gameplay and HUD.");
+                Check(gun.autoVacuum && EnabledIcon(),"Second Play session restores ON in gameplay and HUD.");
                 auto.onClick.Invoke();
-                Check(!gun.autoVacuum && text.text=="AUTO: OFF" && PlayerPrefs.GetInt(save.saveSlot+".AutoVacuum",-1)==0,"HUD button switches OFF and immediately saves OFF.");
+                Check(!gun.autoVacuum && !EnabledIcon() && PlayerPrefs.GetInt(save.saveSlot+".AutoVacuum",-1)==0,"HUD button switches OFF and immediately saves OFF.");
                 SessionState.SetInt(Phase,3);
             }
             else
             {
-                Check(!gun.autoVacuum && text.text=="AUTO: OFF","Third Play session restores OFF in gameplay and HUD.");
+                Check(!gun.autoVacuum && !EnabledIcon(),"Third Play session restores OFF in gameplay and HUD.");
                 PlayerPrefs.DeleteKey(save.saveSlot+".AutoVacuum");PlayerPrefs.Save();
                 File.AppendAllText(Report,"COMPLETE: three Play sessions passed; isolated test preference removed. User save/settings untouched.\n");
                 SessionState.SetInt(Phase,0);

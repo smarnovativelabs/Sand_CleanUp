@@ -8,6 +8,13 @@ namespace SandstormCleanup
         public enum Trip { Following, ToCamp, Unloading, Returning }
         public SaveSystem save;
         public DumpsterZone bed, machine;
+        public Transform intakeSpiral;
+        [Tooltip("Sand processed per second after the intake stops receiving sand.")]
+        [Min(1)] public float processingKgPerSecond = 1000f;
+        float spiralSpeed, lastIntakeKg, pendingKg;
+        Transform vibratingBody;
+        Vector3 restPosition;
+        float vibrationPhase;
         public Transform dock, tipper;
         public Transform rearLid;
         public Transform[] wheels;
@@ -26,7 +33,7 @@ namespace SandstormCleanup
         {
             int price = NextCost;
             if (price == 0 || save.upgrades.Coins < price) return false;
-            save.upgrades.Coins -= price;
+            save.upgrades.ChangeCoins(-price);
             Level++;
             bed.pileFullAtKg = Capacity;
             bed.RestoreDeposit(Cargo);
@@ -35,7 +42,7 @@ namespace SandstormCleanup
         }
         public Trip State { get; private set; }
         public float Cargo => bed.DepositedKg;
-        public bool CanLoad => State == Trip.Following && Cargo < Capacity;
+        public bool CanLoad => (State == Trip.Following || Waiting) && Cargo < Capacity;
         public bool CanSend => State == Trip.Following && Cargo > 0;
         public bool Waiting { get; private set; }
         readonly OutpostRoute route = new OutpostRoute();
@@ -70,6 +77,9 @@ namespace SandstormCleanup
             timer = nextRoute = 0;
             Waiting = false;
             route.Clear();
+            route.ResetObstacles();
+            recoveryProbe = 0;
+            nextParkCheck = 0;
             tipper.localRotation = Quaternion.identity;
             if (rearLid) rearLid.localRotation = Quaternion.identity;
             bed.SetTipProgress(0);
@@ -80,8 +90,11 @@ namespace SandstormCleanup
             Level = Mathf.Clamp(level, 0, Prices.Length);
             bed.pileFullAtKg = Capacity;
             bed.RestoreDeposit(float.IsFinite(cargo) ? Mathf.Clamp(cargo, 0, Capacity) : 0);
-            if (position.sqrMagnitude > 1 && position.sqrMagnitude < 500*500 &&
-                route.Ground(position, this, out var point)) transform.position = point;
+            if (position.sqrMagnitude > 1 && position.sqrMagnitude < 500*500)
+            {
+                if (route.Ground(position, this, out var point)) transform.position = point;
+                else if (FindSupport(position, 0, 16, out point)) transform.position = point;
+            }
             // Unfinished tips must dock again. The payout and empty bed share one save snapshot.
             Change(Cargo > 0 && (Cargo >= Capacity || state == (int)Trip.ToCamp || state == (int)Trip.Unloading)
                 ? Trip.ToCamp : state == (int)Trip.Returning ? Trip.Returning : Trip.Following);
@@ -90,6 +103,130 @@ namespace SandstormCleanup
         void LateUpdate()
         {
             if (Time.timeScale <= 0) return;
+            transform.GetPositionAndRotation(out var previousPosition, out var previousRotation);
+            UpdateTrip();
+            RollWheels(previousPosition, previousRotation);
+            if (intakeSpiral && machine)
+                UpdateIntake(machine.DepositedKg, State == Trip.Unloading && timer >= .5f, Time.deltaTime);
+        }
+
+        void UpdateIntake(float totalKg, bool tipping, float dt)
+        {
+            // Player pours arrive in small increments. The truck credits its load once at the end.
+            float received = totalKg - lastIntakeKg;
+            lastIntakeKg = totalKg;
+            if (received > 0f) pendingKg += received;
+            if (!tipping && pendingKg <= 0f && spiralSpeed <= 0f) return;
+
+            bool working = tipping || pendingKg > 0f;
+            if (!tipping && received <= 0f)
+                pendingKg = Mathf.Max(0f, pendingKg - Mathf.Max(1f, processingKgPerSecond) * dt);
+            spiralSpeed = Mathf.MoveTowards(spiralSpeed, working ? 180f : 0f, 540f * dt);
+            if (spiralSpeed <= 0f) { StopVibration(); return; }
+            intakeSpiral.Rotate(Vector3.up, spiralSpeed * dt, Space.Self);
+
+            // Only the machine mesh and its spiral move. The dock and collision boxes stay fixed.
+            if (!vibratingBody)
+            {
+                vibratingBody = intakeSpiral.parent;
+                restPosition = vibratingBody.localPosition;
+            }
+            vibrationPhase = Mathf.Repeat(vibrationPhase + dt * 5.5f, 1f);
+            float phase = vibrationPhase * 2f * Mathf.PI;
+            vibratingBody.localPosition = restPosition + new Vector3(
+                .012f * Mathf.Sin(phase), .005f * Mathf.Cos(phase * 2f), 0f) * (spiralSpeed / 180f);
+        }
+
+        void StopVibration()
+        {
+            if (vibratingBody) vibratingBody.localPosition = restPosition;
+            vibratingBody = null;
+            vibrationPhase = 0f;
+        }
+
+        void OnDisable() => StopVibration();
+
+        void RollWheels(Vector3 previousPosition, Quaternion previousRotation)
+        {
+            transform.GetPositionAndRotation(out var currentPosition, out var currentRotation);
+            var delta = currentPosition - previousPosition;
+            delta.y = 0; // Ignore suspension height corrections while parked.
+            if (delta == Vector3.zero && previousRotation.Equals(currentRotation)) return;
+
+            const float tyreRadius = .565f;
+            var forward = currentRotation * Vector3.forward;
+            var previousForward = previousRotation * Vector3.forward;
+            float yaw = Mathf.Atan2(previousForward.z * forward.x - previousForward.x * forward.z,
+                Vector3.Dot(previousForward, forward));
+            float distance = Vector3.Dot(delta, forward);
+            // Each side travels a different arc, including when turning in place at the dock.
+            foreach (var wheel in wheels)
+            {
+                float roll = (distance - wheel.localPosition.x * yaw) / tyreRadius;
+                wheel.Rotate(Vector3.right, roll * Mathf.Rad2Deg, Space.Self);
+            }
+        }
+
+        int recoveryProbe;
+        Vector3 initialParking;
+        void Awake() => initialParking=transform.position;
+        // Probe behind the truck first, then around it. Never drive through a hole to recover.
+        bool FindSupport(Vector3 origin, int first, int count, out Vector3 safe)
+        {
+            for(int i=first;i<first+count;i++)
+            {
+                int spoke=i%8;
+                float angle=((spoke+1)/2)*(spoke%2==0?45f:-45f);
+                var candidate=origin-Quaternion.Euler(0,angle,0)*transform.forward*(1.5f*(1+i/8));
+                if(route.Ground(candidate,this,out safe) && Mathf.Abs(safe.y-origin.y)<2.5f)
+                    return true;
+            }
+            safe=origin;
+            return false;
+        }
+
+        bool Supported(Vector3 pos)
+        {
+            if(Time.time<nextParkCheck)return recoveryProbe==0;
+            if(recoveryProbe>=64) recoveryProbe=0;
+            if(recoveryProbe==0 && route.Ground(pos,this,out var parked))
+            {
+                nextParkCheck=Time.time+.35f;
+                transform.position=parked;
+                return true;
+            }
+            route.Clear();
+            Waiting=true;
+            if(FindSupport(pos,recoveryProbe,8,out var safe))
+            {
+                transform.position=safe;
+                recoveryProbe=0;
+                route.ResetObstacles();
+                nextParkCheck=Time.time+.35f;
+                nextRoute=0;
+                Waiting=false;
+                return true;
+            }
+            recoveryProbe+=8;
+            if(recoveryProbe>=64)
+            {
+                // Even the last nearby patch has been excavated. Recover at the authored parking spot.
+                if(route.Ground(initialParking,this,out safe))
+                {
+                    transform.position=safe;
+                    recoveryProbe=0;
+                    route.ResetObstacles();
+                    nextRoute=0;
+                    Waiting=false;
+                    return true;
+                }
+                nextParkCheck=Time.time+3f;
+            }
+            return false;
+        }
+
+        void UpdateTrip()
+        {
             if (Keyboard.current != null && Keyboard.current.tKey.wasPressedThisFrame) Send();
             if (State == Trip.Unloading)
             {
@@ -108,12 +245,14 @@ namespace SandstormCleanup
                 float amount = Cargo;
                 machine.Deposit(amount);
                 bed.RestoreDeposit(0);
-                save.upgrades.Coins += amount * save.upgrades.tool.coinsPerKg;
+                save.upgrades.ChangeCoins(amount * save.upgrades.tool.coinsPerKg);
                 Change(Trip.Returning);
                 save.SaveInBackground();
                 return;
             }
 
+            if (!Supported(transform.position)) return;
+            if (save.vacuum.State == VacuumGun.Mode.Dumping && save.vacuum.DumpTarget == bed) return;
             bool hauling = State == Trip.ToCamp;
             // Leave space for the rear of the chassis to swing beside the hopper.
             Vector3 goal = hauling ? dock.position + dock.forward * 1.25f : save.player.player.transform.position;
@@ -137,18 +276,11 @@ namespace SandstormCleanup
                          (State == Trip.Returning || distance >= Mathf.Max(stop + .1f, followDistance)))
                     approaching = true;
 
-                if (!approaching || Time.time - stationarySince < .3f ||
-                    (save.vacuum.State == VacuumGun.Mode.Dumping && save.vacuum.DumpTarget == bed))
+                if (!approaching || Time.time - stationarySince < .3f)
                 {
                     if (!approaching && State == Trip.Returning && distance <= stop + .01f)
                         Change(Trip.Following);
                     if (!approaching && route.HasPath) route.Clear();
-                    if (Time.time >= nextParkCheck)
-                    {
-                        nextParkCheck = Time.time + .35f;
-                        if (route.Ground(pos,this,out var parked) && Mathf.Abs(parked.y-pos.y)<1f)
-                            transform.position = parked;
-                    }
                     return;
                 }
             }
@@ -169,11 +301,15 @@ namespace SandstormCleanup
             if (route.Searching)
             {
                 route.Step(this);
-                if (!route.Searching && !route.HasPath) nextRoute = Time.time + 3f;
+                if (!route.Searching && !route.HasPath)
+                {
+                    route.ResetObstacles();
+                    nextRoute = Time.time + 3f;
+                }
             }
             if (!route.HasPath)
             {
-                Waiting = !route.Searching;
+                Waiting |= !route.Searching;
                 return;
             }
             Waiting = false;
@@ -188,13 +324,13 @@ namespace SandstormCleanup
             if (!route.Ground(pos + direction.normalized * travel, this, out var target) ||
                 Mathf.Abs(target.y-pos.y) > .25f + .65f*travel)
             {
-                route.Clear();
+                route.RejectSegment();
+                nextParkCheck=0;
                 nextRoute = Time.time + .75f;
                 Waiting = true;
                 return;
             }
             transform.position = target;
-            foreach (var wheel in wheels) wheel.Rotate(Vector3.right, travel * Mathf.Rad2Deg / .56f);
         }
         float Ease(float from,float to) => Mathf.SmoothStep(0,1,Mathf.InverseLerp(from,to,timer));
     }

@@ -4,10 +4,10 @@ using UnityEngine;
 
 namespace SandstormCleanup
 {
-    // The entrance meadow begins where the inclined road emerges from the dunes.
+    // Keep the ramp and its sandy shoulders cleanable up to the flat camp meadow.
     internal static class MinerCamp
     {
-        public const float Left=-113, Right=64, StartZ=200;
+        public const float Left=-113, Right=64, StartZ=225;
         public static bool Contains(Vector3 p)=>p.z>=StartZ && p.x>=Left && p.x<=Right;
         public static bool Active(Component owner)=>owner.gameObject.scene.name=="Sand_Miner";
     }

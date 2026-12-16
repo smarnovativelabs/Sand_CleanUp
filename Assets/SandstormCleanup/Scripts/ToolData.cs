@@ -8,7 +8,7 @@ namespace SandstormCleanup
         [Header("Base tank capacity (kg)")]
         [Tooltip("Shovel capacity before tank upgrades")]
         public float capacity = 3000;
-        public float gun1Capacity = 9000, gun2Capacity = 14000, gun3Capacity = 20000;
+        public float gun1Capacity = 4000, gun2Capacity = 14000, gun3Capacity = 20000;
         public float BaseCapacity(int tier)=>tier switch
         {
             1=>gun1Capacity, 2=>gun2Capacity, 3=>gun3Capacity, _=>capacity

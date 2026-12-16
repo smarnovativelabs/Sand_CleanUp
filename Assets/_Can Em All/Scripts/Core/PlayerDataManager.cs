@@ -48,11 +48,33 @@ public class PlayerDataManager : MonoBehaviour
     public void UpdateCash(int _val)
     {
         LoadPlayerData();
-        playerData.playerCash = Mathf.Max(0, playerData.playerCash + _val);
+        ApplyCash(_val);
+        SavePlayerData();
+    }
+    void ApplyCash(int _val)
+    {
+        playerData.playerCash = (int)System.Math.Clamp((long)playerData.playerCash + _val, 0L, int.MaxValue);
         if (_val < 0)
         {
             UpdatePlayerSpending(Mathf.Abs(_val));
         }
+    }
+
+    // Sand deliveries arrive in small ticks. Persist with the city checkpoint, not per tick.
+    public void ApplySandCash(float delta)
+    {
+        if (!float.IsFinite(delta)) return;
+        double total = playerData.sandCashRemainder + delta;
+        double whole = System.Math.Floor(total);
+        playerData.sandCashRemainder = total - whole;
+        if (whole != 0) ApplyCash((int)System.Math.Clamp(whole, -int.MaxValue, int.MaxValue));
+    }
+
+    public void ImportSandCash(float legacyCoins)
+    {
+        if (playerData.sandCashImported) return;
+        if (legacyCoins > 0) ApplySandCash(legacyCoins);
+        playerData.sandCashImported = true;
         SavePlayerData();
     }
     public void UpdatePlayerSpending(int _val)
@@ -187,6 +209,10 @@ public class PlayerData
     public int playerCash;
     [System.Runtime.Serialization.OptionalField]
     public int sharedWalletVersion;
+    [System.Runtime.Serialization.OptionalField]
+    public bool sandCashImported;
+    [System.Runtime.Serialization.OptionalField]
+    public double sandCashRemainder;
     public int playerBlitz;
     public int playerXP;
     public int playerHealth;

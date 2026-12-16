@@ -50,7 +50,7 @@ namespace SandstormCleanup
         public SandSurface Target {get;private set;}
         public DeepSandBurial BurialTarget {get;private set;}
         public float Capacity=>upgrades.TankCapacity(upgrades.VacuumTier);
-        public float Range=>(UsingShovel?4.5f:upgrades.tool.range)*upgrades.Stat(0);
+        public float Range=>(UsingShovel?4.5f:upgrades.tool.range*(upgrades.VacuumTier==1?.5f:1f))*upgrades.Stat(0);
         public float Radius=>UsingShovel?1.5f:upgrades.tool.radius*Mathf.Sqrt(upgrades.Stat(0));
         bool campEnabled;
         void Awake()=>campEnabled=MinerCamp.Active(this);
@@ -288,8 +288,7 @@ namespace SandstormCleanup
                    (touchHeld || autoVacuum || (mouse!=null && mouse.leftButton.isPressed && input.DesktopWorldPointer)) &&
                    Vector3.Dot(view.forward,scoopDirection)>.998f && (!hasHit || hit.collider.gameObject==scoopTerrain.gameObject))
                 {
-                    foreach(var zone in bins)
-                        if(zone && zone.PileBlocksAim(new Ray(view.position,view.forward),Range))return;
+                    if(PileBlocksAim(new Ray(view.position,view.forward),Range))return;
                     brush=scoopBrush;
                     if(State==Mode.Full)brush.w=-brush.w;
                     BurialTarget=scoopTerrain;
@@ -302,8 +301,7 @@ namespace SandstormCleanup
             if(!(Target||BurialTarget))return;
             // Deposited heaps are render-only meshes. Don't preview or dig through them.
             var aim=new Ray(view.position,view.forward);
-            foreach(var zone in bins)
-                if(zone && zone.PileBlocksAim(aim,hit.distance))return;
+            if(PileBlocksAim(aim,hit.distance))return;
             if(BurialTarget?hit.point.y>BurialTarget.excavationFloor+.01f:Target.RemainingMass>0)
             {
                 float radius=BurialTarget?BurialTarget.BrushRadius(Radius,UsingShovel):Radius;
@@ -339,6 +337,14 @@ namespace SandstormCleanup
             if(Stored<Capacity-.001f&&Time.time<nextStroke&&RemovedLastStroke>0)
             {State=Mode.Suction;original.SandSuction=true;}
         }
+        bool PileBlocksAim(Ray aim,float distance)
+        {
+            if(truck)
+                return truck.bed.PileBlocksAim(aim,distance) || truck.machine.PileBlocksAim(aim,distance);
+            foreach(var zone in bins)
+                if(zone && zone.PileBlocksAim(aim,distance))return true;
+            return false;
+        }
         void Pour(DumpsterZone bin)
         {
             if(UnloadInto(bin,Time.deltaTime*upgrades.tool.dumpPerSecond)<=0)return;
@@ -371,7 +377,7 @@ namespace SandstormCleanup
             float amount=Mathf.Min(Stored,budget);
             bool loadingTruck=truck && bin==truck.bed;
             if(loadingTruck)amount=Mathf.Min(amount,truck.Capacity-truck.Cargo);
-            else upgrades.Coins+=amount*upgrades.tool.coinsPerKg;
+            else upgrades.ChangeCoins(amount*upgrades.tool.coinsPerKg);
             Stored-=amount;
             bin.Deposit(amount);
             if(loadingTruck)truck.DispatchIfFull();

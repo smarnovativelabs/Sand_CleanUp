@@ -77,6 +77,7 @@ namespace SandstormCleanup
         }
         void Update()
         {
+            if(Time.timeScale<=0)return;
             if(!IsPlaced && Time.unscaledTime>=nextSurfaceCheck)
             {
                 nextSurfaceCheck=Time.unscaledTime+.35f;

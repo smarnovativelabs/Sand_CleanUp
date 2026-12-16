@@ -54,11 +54,11 @@ namespace SandstormCleanup.Editor
             Undo.RecordObject(sand,"Bake Sand Miner ground");
             sand.groundOffsets=ground;
             sand.surveyFeatures=survey;
-            foreach(var bin in save.vacuum.bins)
+            var machine=save.vacuum.truck.machine;
+            if(machine.TryGetComponent<SandCampAnchor>(out var anchor))
             {
-                var anchor=bin.GetComponent<SandCampAnchor>();
-                Undo.RecordObject(anchor,"Bake drop-off support");
-                var p=bin.transform.position;
+                Undo.RecordObject(anchor,"Bake machine support");
+                var p=machine.transform.position;
                 anchor.supportHeight=Top(colliders,p.x,p.z);
             }
             EditorSceneManager.MarkSceneDirty(scene);

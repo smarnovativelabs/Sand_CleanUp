@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using static SandstormCleanup.SandHudArt;
 
 namespace SandstormCleanup
 {
@@ -12,14 +13,21 @@ namespace SandstormCleanup
         static readonly int Floor=Shader.PropertyToID("_SandRevealFloor");
         SaveSystem save;
         VacuumGun vacuum;
-        GameObject mapPanel;
-        RectTransform mapRect,playerMarker,truckMarker;
-        RectTransform[] binMarkers;
+        [SerializeField] GameObject mapPanel;
+        [SerializeField] RectTransform mapRect,playerMarker,truckMarker,machineMarker;
+        [SerializeField] RectTransform[] binMarkers;
         Bounds[] structures;
         Bounds world;
         Texture2D mapTexture;
+        RectTransform station,stationTruck,stationPlayer;
+        TMP_Text cleared;
+        float nextStationCheck;
+        int stationRevision=-1;
         readonly Color32[] pixels=new Color32[Resolution*Resolution];
-        TMP_Text highlightLabel;
+        [SerializeField] Button scanKey;
+        [SerializeField] GameObject controls;
+        [SerializeField] Image scanTimer;
+        public bool MapOpen=>mapPanel && mapPanel.activeSelf;
         Terrain terrain;
         Material originalTerrain,highlightTerrain;
         float highlightUntil,nextMapRefresh;
@@ -27,9 +35,10 @@ namespace SandstormCleanup
         int row=-1,renderedRevision=-1,buildingRevision;
         bool wasBlocked,highlighting;
 
-        public void Initialize(RectTransform safe,SaveSystem saveSystem,VacuumGun gun,TMP_Text label)
+        public void Initialize(SaveSystem saveSystem,VacuumGun gun)
         {
-            save=saveSystem;vacuum=gun;highlightLabel=label;
+            save=saveSystem;vacuum=gun;
+            mapPanel.SetActive(false);
             Shader.SetGlobalVector("_MinerCampBounds",MinerCamp.Active(save)?
                 new Vector4(MinerCamp.Left,MinerCamp.Right,MinerCamp.StartZ,1):Vector4.zero);
             if(save.burial)
@@ -58,30 +67,104 @@ namespace SandstormCleanup
             mapTexture.name="Live sand coverage map";mapTexture.filterMode=FilterMode.Point;mapTexture.wrapMode=TextureWrapMode.Clamp;
             for(int i=0;i<pixels.Length;i++)pixels[i]=new Color32(179,120,55,255);
             mapTexture.SetPixels32(pixels);mapTexture.Apply(false,false);
+            mapRect.GetComponent<RawImage>().texture=mapTexture;
+            if(save.burial && MinerCamp.Active(save))BuildStation();
+        }
+
+        void BuildStation()
+        {
+            var house=GameObject.Find("Countainer_House");
+            if(!house)return;
+            var wall=new GameObject("Outpost | Digital survey",typeof(RectTransform),typeof(Canvas));
+            station=(RectTransform)wall.transform;
+            station.SetParent(house.transform,false);
+            // Face the entrance from the recess between the cabinets above the ground-floor desk.
+            station.localPosition=new Vector3(-174.12f,3.13f,72.85f);
+            station.localRotation=Quaternion.Euler(0,90,0);
+            station.localScale=Vector3.one*.004f;
+            station.sizeDelta=new Vector2(900,510);
+            wall.GetComponent<Canvas>().renderMode=RenderMode.WorldSpace;
+            Paint(station,Glyph.Panel,Color.white);
+            var screen=Box(station,"City scan",Center,-196,0,442,442);
+            var surface=screen.gameObject.AddComponent<RawImage>();
+            surface.texture=mapTexture;surface.raycastTarget=false;
+            stationTruck=Marker("Truck",screen,Amber,13);
+            stationPlayer=Marker("Player",screen,Color.cyan,12);
+            Caption(station,"RIDGE  /  07     +     LIVE",Center,225,194,350,36,23,Mint);
+            Caption(station,"CITY SURVEY",Center,225,145,356,58,46,Cream);
+            cleared=Caption(station,"SCANNING",Center,225,89,350,44,32,Amber);
+            void KeyRow(string label,int y,Color color)
+            {
+                Marker(label,station,color,18).anchoredPosition=new Vector2(122,y);
+                Caption(station,label,Center,281,y,258,36,26,Cream,TextAlignmentOptions.Left);
+            }
+            // The survey texture stores linear RGB, while UI vertex colors are sRGB.
+            KeyRow("Sand",32,((Color)new Color32(179,120,55,255)).gamma);
+            KeyRow("Partly cleared",-8,((Color)new Color32(242,198,108,255)).gamma);
+            KeyRow("Cleared",-48,((Color)new Color32(53,170,151,255)).gamma);
+            KeyRow("You",-88,Color.cyan);
+            Marker("Truck key",station,Amber,18).anchoredPosition=new Vector2(257,-88);
+            Caption(station,"Truck",Center,340,-88,116,36,26,Cream,TextAlignmentOptions.Left);
+            wall.SetActive(false);
+        }
+
+        void UpdateStation()
+        {
+            if(!station || Time.unscaledTime<nextStationCheck)return;
+            nextStationCheck=Time.unscaledTime+.25f;
+            var player=vacuum.original.player.transform.position;
+            Vector3 local=station.InverseTransformPoint(player);
+            bool near=local.z<0 && local.z>-4400 && Mathf.Abs(local.x)<2250 && local.y<360 && local.y>-620;
+            if(station.gameObject.activeSelf!=near)station.gameObject.SetActive(near);
+            if(!near)return;
+            Place(stationPlayer,player);
+            if(vacuum.truck)Place(stationTruck,vacuum.truck.transform.position);
+            if(stationRevision==save.burial.SurveyRevision)return;
+            stationRevision=save.burial.SurveyRevision;
+            double total=save.burial.InitialMass;
+            cleared.text=$"{(total>0?save.burial.RemovedMass/total:0):P2} CLEARED";
+        }
+
+        public void BuildLayout(RectTransform safe,VacuumGun gun,Button scan,GameObject hud)
+        {
+            vacuum=gun;scanKey=scan;controls=hud;
+            scanTimer=Icon(scan.transform,Glyph.Timer,Center,0,0,84,Amber);
+            scanTimer.type=Image.Type.Filled;
+            scanTimer.fillMethod=Image.FillMethod.Radial360;
+            scanTimer.enabled=false;
             mapPanel=Rect("Sand coverage map",safe,Vector2.zero,Vector2.one).gameObject;
-            mapPanel.AddComponent<Image>().color=new Color(.025f,.065f,.075f,.98f);
-            Label(mapPanel.transform,"SAND SURVEY  |  NORTH UP",new Vector2(.15f,.89f),new Vector2(.85f,.97f),26);
-            var area=Rect("Map area",mapPanel.transform,new Vector2(.19f,.20f),new Vector2(.81f,.87f));
-            mapRect=Rect("Coverage",area,Vector2.zero,Vector2.one);
-            var fit=mapRect.gameObject.AddComponent<AspectRatioFitter>();fit.aspectMode=AspectRatioFitter.AspectMode.FitInParent;fit.aspectRatio=1;
-            var image=mapRect.gameObject.AddComponent<RawImage>();image.texture=mapTexture;image.raycastTarget=false;
+            mapPanel.AddComponent<Image>().color=new Color(.015f,.055f,.07f,.75f);
+            var card=Plate(mapPanel.transform,"Survey",Center,0,0,812,628);
+            Icon(card,Glyph.Map,TL,55,-53,44,Amber);
+            Caption(card,"SAND MAP",TL,211,-53,238,45,30,Cream,TextAlignmentOptions.Left);
+            mapRect=Box(card,"Coverage",TL,279,-346,495,495);
+            var image=mapRect.gameObject.AddComponent<RawImage>();image.raycastTarget=false;
             playerMarker=Marker("YOU",mapRect,new Color(.25f,.85f,1),16);
-            binMarkers=new RectTransform[vacuum.bins.Length];
+            binMarkers=vacuum.truck ? System.Array.Empty<RectTransform>() : new RectTransform[vacuum.bins.Length];
             for(int i=0;i<binMarkers.Length;i++)binMarkers[i]=Marker("DROP-OFF",mapRect,Color.white,9);
-            if(vacuum.truck)truckMarker=Marker("TRUCK",mapRect,new Color(1,.65f,.1f),12);
+            if(vacuum.truck)
+            {
+                machineMarker=Marker("MACHINE",mapRect,Color.white,9);
+                truckMarker=Marker("TRUCK",mapRect,new Color(1,.65f,.1f),12);
+            }
             playerMarker.SetAsLastSibling();
-            Label(mapPanel.transform,"<color=#B37837>SAND</color>   <color=#F2C66C>PARTLY CLEANED</color>   <color=#35AA97>CLEARED</color>",new Vector2(.10f,.12f),new Vector2(.90f,.19f),18);
-            Label(mapPanel.transform,vacuum.truck?"BLUE: YOU    |    AMBER: TRUCK    |    WHITE: BASE CAMP":"BLUE: YOU   |   WHITE: DROP-OFF   |   OUTLINES: CITY STRUCTURES",new Vector2(.10f,.06f),new Vector2(.90f,.12f),15);
-            Label(mapPanel.transform,"Ground sand coverage updates as you clean",new Vector2(.15f,.01f),new Vector2(.85f,.06f),14);
-            var close=Rect("Close map",mapPanel.transform,new Vector2(.84f,.89f),new Vector2(.98f,.98f));
-            close.gameObject.AddComponent<Image>().color=new Color(.12f,.29f,.31f);
-            close.gameObject.AddComponent<Button>().onClick.AddListener(CloseMap);
-            Label(close,"CLOSE",Vector2.zero,Vector2.one,20);
+            Caption(card,"NORTH ↑",TL,458,-55,140,32,18,Amber);
+            Caption(card,"COVERAGE",TL,658,-128,186,32,19,Amber,TextAlignmentOptions.Left);
+            Legend(card,"Sand",-180,new Color32(213,162,91,255));
+            Legend(card,"Partly cleared",-227,new Color32(242,198,108,255));
+            Legend(card,"Cleared",-274,new Color32(53,170,151,255));
+            Caption(card,"LOCATIONS",TL,658,-363,186,32,19,Amber,TextAlignmentOptions.Left);
+            Legend(card,"You",-416,new Color(.25f,.85f,1));
+            Legend(card,vacuum.truck?"Machine":"Drop-off",-463,Color.white);
+            if(vacuum.truck)Legend(card,"Truck",-510,new Color(1,.65f,.1f));
+            Key(card,"Close map",Glyph.Close,TR,-55,-54,69,CloseMap);
             mapPanel.SetActive(false);
         }
         public void Highlight()
         {
-            highlightUntil=Time.unscaledTime+5;
+            highlightUntil=Time.time+5;
+            scanTimer.enabled=true;
+            SandHudArt.SetKey(scanKey,Glyph.Scan,true);
             if(terrain&&highlightTerrain)save.burial.SetPreviewDistance(10000);
             highlighting=true;
             Shader.SetGlobalFloat(Floor,save.burial?save.burial.excavationFloor:0);
@@ -91,12 +174,14 @@ namespace SandstormCleanup
         {
             wasBlocked=vacuum.original.player.input.Blocked;
             vacuum.original.player.input.Blocked=true;
+            controls.SetActive(false);
             mapPanel.SetActive(true);mapPanel.transform.SetAsLastSibling();nextMapRefresh=0;
         }
         public void CloseMap()
         {
             if(!mapPanel||!mapPanel.activeSelf)return;
             mapPanel.SetActive(false);
+            if(controls)controls.SetActive(true);
             if(vacuum&&vacuum.original&&vacuum.original.player)vacuum.original.player.input.Blocked=wasBlocked;
         }
         void Update()
@@ -111,14 +196,20 @@ namespace SandstormCleanup
             }
             if(highlighting)
             {
-                float left=highlightUntil-Time.unscaledTime;
+                float left=highlightUntil-Time.time;
+                scanTimer.fillAmount=left*.2f;
                 if(left<=0)EndHighlight();
-                else {Shader.SetGlobalFloat(Reveal,Mathf.Min(1,left*2)*(.7f+.12f*Mathf.Sin(Time.unscaledTime*5)));highlightLabel.text="SAND SCAN  "+Mathf.CeilToInt(left)+"s";}
+                else {Shader.SetGlobalFloat(Reveal,Mathf.Min(1,left*2)*(.7f+.12f*Mathf.Sin(Time.unscaledTime*5)));}
             }
-            if(!mapPanel.activeSelf)return;
-            Place(playerMarker,vacuum.original.player.transform.position);
-            if(truckMarker)Place(truckMarker,vacuum.truck.transform.position);
-            for(int i=0;i<binMarkers.Length;i++)if(vacuum.bins[i])Place(binMarkers[i],vacuum.bins[i].transform.position);
+            UpdateStation();
+            if(!mapPanel.activeSelf && !(station && station.gameObject.activeSelf))return;
+            if(mapPanel.activeSelf)
+            {
+                Place(playerMarker,vacuum.original.player.transform.position);
+                if(truckMarker)Place(truckMarker,vacuum.truck.transform.position);
+                if(machineMarker)Place(machineMarker,vacuum.truck.machine.transform.position);
+                for(int i=0;i<binMarkers.Length;i++)if(vacuum.bins[i])Place(binMarkers[i],vacuum.bins[i].transform.position);
+            }
             if(!save.burial)return;
             if(row<0&&Time.unscaledTime>=nextMapRefresh&&renderedRevision!=save.burial.SurveyRevision)
             {row=0;buildingRevision=save.burial.SurveyRevision;}
@@ -162,20 +253,25 @@ namespace SandstormCleanup
             Shader.SetGlobalFloat(Reveal,0);highlighting=false;
             previewLevel=-1;
             if(terrain&&highlightTerrain&&save&&save.burial)save.burial.SetPreviewDistance(0);
-            if(highlightLabel)highlightLabel.text="HIGHLIGHT SAND";
+            if(scanKey)SandHudArt.SetKey(scanKey,Glyph.Scan);
+            if(scanTimer)scanTimer.enabled=false;
         }
         void OnDisable(){CloseMap();if(highlighting)EndHighlight();}
         void OnDestroy()
         {
             Shader.SetGlobalVector("_MinerCampBounds",Vector4.zero);
             if(terrain&&terrain.materialTemplate==highlightTerrain)terrain.materialTemplate=originalTerrain;
+            if(station)Destroy(station.gameObject);
             if(mapTexture)Destroy(mapTexture);
             if(highlightTerrain)Destroy(highlightTerrain);
         }
         static RectTransform Rect(string name,Transform parent,Vector2 min,Vector2 max)
         {var r=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();r.SetParent(parent,false);r.anchorMin=min;r.anchorMax=max;r.offsetMin=r.offsetMax=Vector2.zero;return r;}
-        static TMP_Text Label(Transform parent,string text,Vector2 min,Vector2 max,int size)
-        {var r=Rect(text,parent,min,max);var t=r.gameObject.AddComponent<TextMeshProUGUI>();t.text=text;t.fontSize=size;t.color=Color.white;t.alignment=TextAlignmentOptions.Center;t.raycastTarget=false;return t;}
+        static void Legend(Transform parent,string text,float y,Color color)
+        {
+            Icon(parent,Glyph.Round,TL,576,y,20,color);
+            Caption(parent,text,TL,687,y,170,31,19,Cream,TextAlignmentOptions.Left);
+        }
         static RectTransform Marker(string name,Transform parent,Color color,float size)
         {var r=Rect(name,parent,Vector2.one*.5f,Vector2.one*.5f);r.sizeDelta=Vector2.one*size;r.gameObject.AddComponent<Image>().color=color;r.GetComponent<Image>().raycastTarget=false;return r;}
     }

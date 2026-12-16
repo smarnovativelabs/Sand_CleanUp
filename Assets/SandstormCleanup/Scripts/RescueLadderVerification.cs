@@ -44,7 +44,7 @@ namespace SandstormCleanup.Editor
         static void PressLadder()
         {
             foreach(var button in FindObjectsByType<Button>(FindObjectsSortMode.None))
-            {var label=button.GetComponentInChildren<TMP_Text>();if(label && (label.text=="PLACE LADDER"||label.text=="MOUNT"||label.text=="UNMOUNT")){button.onClick.Invoke();return;}}
+            {if(button.name=="Ladder"){button.onClick.Invoke();return;}}
             throw new System.Exception("Ladder HUD button missing");
         }
         static bool PlaceViaHUD(RescueLadder ladder){if(!ladder.CanUse)return false;PressLadder();return ladder.IsPlaced;}

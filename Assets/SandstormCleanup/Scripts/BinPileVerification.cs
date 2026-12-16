@@ -57,7 +57,7 @@ namespace SandstormCleanup.Editor
         IEnumerator Start()
         {
             yield return new WaitForSeconds(2);
-            vacuum=FindFirstObjectByType<VacuumGun>();save=FindFirstObjectByType<SaveSystem>();bin=vacuum.bins[0];
+            vacuum=FindFirstObjectByType<VacuumGun>();save=FindFirstObjectByType<SaveSystem>();bin=vacuum.truck.machine;
             Check(bin.DepositedKg==0 && bin.GetComponent<SandBinPile>()==null,"Fresh Play session starts with an empty bin.");
             if(SessionState.GetInt(Key,0)==2)
             {

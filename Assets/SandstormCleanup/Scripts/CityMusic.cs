@@ -27,6 +27,8 @@ namespace SandstormCleanup
             }
         }
 
+        public void SetMusicPreference(bool on) => musicPreference=on;
+
         void Update()
         {
             var sound = SoundController.instance;

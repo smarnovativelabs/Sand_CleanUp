@@ -42,7 +42,8 @@ namespace SandstormCleanup.Editor
             Check(v.CleanAt(hit,10)==0&&surface.RemainingMass==fullMass,"Full tank blocks removal.");
             Check(v.Unload(10)==0,"Dumping away from a bin cannot award coins.");
             v.Stored=20;float coins=v.upgrades.Coins;
-            save.player.Teleport(v.bins[0].transform.position+Vector3.right*3+Vector3.up);
+            var destination=v.truck ? v.truck.machine : v.bins[0];
+            save.player.Teleport(destination.transform.position+Vector3.right*3+Vector3.up);
             Check(Mathf.Abs(v.Unload(100)-20)<.001f,"Bin unload removes exactly the stored mass.");
             Check(Mathf.Abs(v.upgrades.Coins-coins-40)<.001f&&v.Unload(100)==0,"Dump pays once; empty tank pays nothing.");
             v.upgrades.Coins=0;int level=v.upgrades.levels[2];

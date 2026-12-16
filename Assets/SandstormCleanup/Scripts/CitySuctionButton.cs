@@ -1,21 +1,21 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
-using TMPro;
+using UnityEngine.UI;
 namespace SandstormCleanup
 {
     public sealed class CitySuctionButton : MonoBehaviour,IPointerDownHandler,IPointerUpHandler,IPointerExitHandler
     {
         public VacuumGun gun;
-        TMP_Text label;
+        Image icon;
         bool showingDump;
         int? pointer;
-        void Awake()=>label=GetComponentInChildren<TMP_Text>();
+        void Awake()=>icon=transform.GetChild(0).GetComponent<Image>();
         void Update()
         {
             bool dump=gun.DumpTarget;
             showingDump=dump;
-            string action=dump?"DUMP":gun.UsingShovel?"DIG":"SUCK";
-            if(label.text!=action)label.text=action;
+            var sprite=SandHudArt.Art(dump?Glyph.Dump:gun.UsingShovel?Glyph.Dig:Glyph.Suck);
+            if(icon.sprite!=sprite)icon.sprite=sprite;
         }
         public void OnPointerDown(PointerEventData e)
         {
