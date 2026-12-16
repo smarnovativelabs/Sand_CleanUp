@@ -8,7 +8,8 @@ namespace SandstormCleanup
     // One small CPU texture; no extra camera, render texture or per-frame scene scans.
     public sealed class SandSurveyUI : MonoBehaviour
     {
-        const int Resolution=256;
+        const int Resolution=256, CampRows=16;
+        int side, margin;
         static readonly int Reveal=Shader.PropertyToID("_SandRevealAmount");
         static readonly int Floor=Shader.PropertyToID("_SandRevealFloor");
         SaveSystem save;
@@ -23,7 +24,7 @@ namespace SandstormCleanup
         TMP_Text cleared;
         float nextStationCheck;
         int stationRevision=-1;
-        readonly Color32[] pixels=new Color32[Resolution*Resolution];
+        Color32[] pixels;
         [SerializeField] Button scanKey;
         [SerializeField] GameObject controls;
         [SerializeField] Image scanTimer;
@@ -44,6 +45,14 @@ namespace SandstormCleanup
             if(save.burial)
             {
                 world=save.burial.SurveyBounds;
+                // Extend the survey north beyond the terrain without rescaling the baked street mask.
+                if(MinerCamp.Active(save))
+                {
+                    margin=CampRows/2;
+                    var step=world.size/(Resolution-1);
+                    world=new Bounds(world.center+Vector3.forward*(margin*step.z),
+                        world.size+new Vector3(step.x,0,step.z)*CampRows);
+                }
                 terrain=save.burial.GetComponent<Terrain>();
                 originalTerrain=terrain.materialTemplate;
                 var shader=Resources.Load<Shader>("SandTerrainHighlight");
@@ -63,9 +72,11 @@ namespace SandstormCleanup
                 if(renderer&&renderer.bounds.size.y>4)bounds.Add(renderer.bounds);
             }
             structures=bounds.ToArray();
-            mapTexture=new Texture2D(Resolution,Resolution,TextureFormat.RGBA32,false,true);
+            side=Resolution+2*margin;
+            pixels=new Color32[side*side];
+            mapTexture=new Texture2D(side,side,TextureFormat.RGBA32,false,true);
             mapTexture.name="Live sand coverage map";mapTexture.filterMode=FilterMode.Point;mapTexture.wrapMode=TextureWrapMode.Clamp;
-            for(int i=0;i<pixels.Length;i++)pixels[i]=new Color32(179,120,55,255);
+            for(int i=0;i<pixels.Length;i++)pixels[i]=new Color32(36,59,64,255);
             mapTexture.SetPixels32(pixels);mapTexture.Apply(false,false);
             mapRect.GetComponent<RawImage>().texture=mapTexture;
             if(save.burial && MinerCamp.Active(save))BuildStation();
@@ -77,10 +88,11 @@ namespace SandstormCleanup
             if(!house)return;
             var wall=new GameObject("Outpost | Digital survey",typeof(RectTransform),typeof(Canvas));
             station=(RectTransform)wall.transform;
-            station.SetParent(house.transform,false);
+            var mount=house.transform.Find("Base_Container/Survey mount") ?? house.transform.Find("Survey mount");
+            station.SetParent(mount?mount:house.transform,false);
             // Face the entrance from the recess between the cabinets above the ground-floor desk.
-            station.localPosition=new Vector3(-174.12f,3.13f,72.85f);
-            station.localRotation=Quaternion.Euler(0,90,0);
+            station.localPosition=mount?Vector3.zero:new Vector3(-174.12f,3.13f,72.85f);
+            station.localRotation=mount?Quaternion.identity:Quaternion.Euler(0,90,0);
             station.localScale=Vector3.one*.004f;
             station.sizeDelta=new Vector2(900,510);
             wall.GetComponent<Canvas>().renderMode=RenderMode.WorldSpace;
@@ -216,7 +228,7 @@ namespace SandstormCleanup
             if(row<0)return;
             // Spread 65k samples over 16 frames; upload only the completed map.
             int end=Mathf.Min(row+16,Resolution);
-            for(int z=row;z<end;z++)for(int x=0;x<Resolution;x++)pixels[z*Resolution+x]=save.burial.SurveyColor(x/(float)(Resolution-1),z/(float)(Resolution-1));
+            for(int z=row;z<end;z++)for(int x=0;x<Resolution;x++)pixels[z*side+margin+x]=save.burial.SurveyColor(x/(float)(Resolution-1),z/(float)(Resolution-1));
             row=end;
             if(row==Resolution)
             {
@@ -229,25 +241,26 @@ namespace SandstormCleanup
         void DrawStructures()
         {
             var features=save.burial.surveyFeatures;
-            if(features!=null&&features.Length==pixels.Length)
+            if(features!=null&&features.Length==Resolution*Resolution)
             {
                 // Merged FBX groups span whole districts. Draw the actual streets and roofs.
                 for(int i=0;i<features.Length;i++)
                 {
-                    if(features[i]==1)pixels[i]=Color32.Lerp(pixels[i],new Color32(250,228,178,255),.48f);
-                    else if(features[i]==2)pixels[i]=Color32.Lerp(pixels[i],new Color32(30,49,48,255),.43f);
+                    int dst=(i/Resolution)*side+margin+i%Resolution;
+                    if(features[i]==1)pixels[dst]=Color32.Lerp(pixels[dst],new Color32(250,228,178,255),.48f);
+                    else if(features[i]==2)pixels[dst]=Color32.Lerp(pixels[dst],new Color32(30,49,48,255),.43f);
                 }
                 return;
             }
             foreach(var bounds in structures)
             {
-                var min=UV(bounds.min)*(Resolution-1);var max=UV(bounds.max)*(Resolution-1);
+                var min=UV(bounds.min)*(side-1);var max=UV(bounds.max)*(side-1);
                 int x0=(int)min.x,x1=(int)max.x,z0=(int)min.y,z1=(int)max.y;
                 for(int x=x0;x<=x1;x++){OutlinePixel(x,z0);OutlinePixel(x,z1);}
                 for(int z=z0+1;z<z1;z++){OutlinePixel(x0,z);OutlinePixel(x1,z);}
             }
         }
-        void OutlinePixel(int x,int z){int i=z*Resolution+x;pixels[i]=Color32.Lerp(pixels[i],new Color32(30,49,48,255),.45f);}
+        void OutlinePixel(int x,int z){int i=z*side+x;pixels[i]=Color32.Lerp(pixels[i],new Color32(30,49,48,255),.45f);}
         void EndHighlight()
         {
             Shader.SetGlobalFloat(Reveal,0);highlighting=false;

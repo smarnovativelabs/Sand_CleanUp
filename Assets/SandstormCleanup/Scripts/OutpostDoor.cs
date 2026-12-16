@@ -10,9 +10,11 @@ namespace SandstormCleanup
         public SkinnedMeshRenderer[] visuals;
         public int[] channels;
         public float[] slides;
+        public bool slideAlongX;
         Vector3[] closed;
         bool opening;
         float progress, nextCheck;
+        public bool IsOpen => opening && progress >= .9f;
 
         void Awake()
         {
@@ -26,6 +28,7 @@ namespace SandstormCleanup
             if(Time.fixedTime >= nextCheck)
             {
                 var delta = player.position - transform.position;
+                if(slideAlongX) (delta.x,delta.z)=(delta.z,delta.x);
                 // Wider exit threshold keeps the panels open while crossing or turning around.
                 float depth = opening ? 3.5f : 2.6f;
                 opening = Mathf.Abs(delta.y)<1.65f && Mathf.Abs(delta.x)<depth &&
@@ -38,8 +41,10 @@ namespace SandstormCleanup
             float fraction=Mathf.SmoothStep(0,1,progress);
             for(int i=0;i<panels.Length;i++)
             {
-                visuals[i].SetBlendShapeWeight(channels[i],fraction*100);
-                panels[i].MovePosition(closed[i]+Vector3.forward*(slides[i]*fraction));
+                // Base Container leaves move with their rigidbodies. Older doors use blend shapes.
+                if(visuals!=null && i<visuals.Length && visuals[i])
+                    visuals[i].SetBlendShapeWeight(channels[i],fraction*100);
+                panels[i].MovePosition(closed[i]+(slideAlongX?Vector3.right:Vector3.forward)*(slides[i]*fraction));
             }
         }
     }

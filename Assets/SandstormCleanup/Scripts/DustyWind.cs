@@ -42,6 +42,11 @@ namespace SandstormCleanup
         Texture2D texture;
         Material sky;
         Material originalSky;
+        BoxCollider shelter;
+        OutpostDoor entrance, balcony;
+        ParticleSystem doorwayDust;
+        bool filterWind;
+        float nextWisp, filterUntil;
         void Start()
         {
             RenderSettings.fog=true;RenderSettings.fogMode=FogMode.ExponentialSquared;RenderSettings.fogColor=new Color(.73f,.59f,.40f);RenderSettings.fogDensity=.0035f;
@@ -85,8 +90,79 @@ namespace SandstormCleanup
             var renderer=dust.GetComponent<ParticleSystemRenderer>();renderer.sharedMaterial=material;renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;
             renderer.maxParticleSize=AuthoredMaxParticleSize;
             dustColor=main.startColor;
+            SetupOutpost();
             ApplyLevel(CityQuality.Level);
             dust.Play();
+        }
+        void SetupOutpost()
+        {
+            var building=GameObject.Find("Countainer_House")?.transform.Find("Base_Container");
+            if(!building)return;
+            entrance=building.Find("Entrance")?.GetComponent<OutpostDoor>();
+            balcony=building.Find("Balcony door")?.GetComponent<OutpostDoor>();
+            // One local volume covers both floors. The balcony and front steps stay outdoors.
+            var volume=new GameObject("Outpost wind shelter");
+            volume.layer=2; // Ignore Raycast
+            volume.transform.SetParent(building,false);
+            shelter=volume.AddComponent<BoxCollider>();
+            shelter.isTrigger=true;
+            shelter.center=new Vector3(-19,5.02f,0);
+            shelter.size=new Vector3(12.2f,6.42f,15.24f);
+
+            var wisps=new GameObject("Doorway dust");
+            wisps.transform.SetParent(building,false);
+            doorwayDust=wisps.AddComponent<ParticleSystem>();
+            doorwayDust.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+            var m=doorwayDust.main;
+            m.playOnAwake=false;m.maxParticles=4;m.simulationSpace=ParticleSystemSimulationSpace.World;
+            m.startLifetime=1.15f;m.startSpeed=0;m.startSize=new ParticleSystem.MinMaxCurve(.35f,.68f);
+            m.startColor=new Color(.84f,.65f,.39f,.095f);
+            var shape=doorwayDust.shape;shape.enabled=false;
+            var emit=doorwayDust.emission;emit.enabled=false;
+            var fade=doorwayDust.colorOverLifetime;fade.enabled=true;fade.color=dust.colorOverLifetime.color;
+            var r=doorwayDust.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial=material;r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;r.maxParticleSize=.14f;
+            UpdateOutpost();
+        }
+        void Filter(ParticleSystem ps,bool active)
+        {
+            var t=ps.trigger;
+            if(active)
+            {
+                t.SetCollider(0,shelter);
+                t.enter=t.inside=ParticleSystemOverlapAction.Kill;
+                t.exit=t.outside=ParticleSystemOverlapAction.Ignore;
+                t.radiusScale=1;
+            }
+            t.enabled=active;
+        }
+        void UpdateOutpost()
+        {
+            if(!shelter||!follow)return;
+            // No trigger work in the city. Unity handles overlaps without CPU particle readback.
+            bool near=(follow.position-shelter.transform.TransformPoint(shelter.center)).sqrMagnitude<80*80;
+            // World-space particles stay behind on fast travel. Keep filtering through their lifetime.
+            if(near)filterUntil=Time.time+7.2f;
+            bool active=near || Time.time<filterUntil;
+            if(filterWind!=active)
+            {
+                filterWind=active;
+                Filter(dust,active);
+                foreach(var layer in windLayers)Filter(layer,active);
+            }
+            if(!near||Time.time<nextWisp||stormStrength<=0)return;
+            nextWisp=Time.time+(Level==1?.9f:.6f);
+            if(entrance&&entrance.IsOpen)Wisp(entrance,-shelter.transform.forward);
+            if(balcony&&balcony.IsOpen)Wisp(balcony,shelter.transform.right);
+        }
+        void Wisp(OutpostDoor door,Vector3 inward)
+        {
+            var lateral=Vector3.Cross(Vector3.up,inward);
+            var p=new ParticleSystem.EmitParams{
+                position=door.transform.position-inward*.32f+Vector3.down*.82f+lateral*Random.Range(-.4f,.4f),
+                velocity=inward*.95f+Vector3.up*.12f
+            };
+            doorwayDust.Emit(p,1);
         }
         const float AuthoredMaxParticleSize=.35f;
         /// <summary>Applies the dust budget of quality level 1 Low, 2 Medium or 3 High.</summary>
@@ -114,6 +190,7 @@ namespace SandstormCleanup
         /// <summary>Shows or hides every dust and wind sprite (used for on-device A/B measurements).</summary>
         public void SetVisible(bool visible)
         {
+            if(doorwayDust)doorwayDust.GetComponent<ParticleSystemRenderer>().enabled=visible;
             if(dust)dust.GetComponent<ParticleSystemRenderer>().enabled=visible;
             foreach(var ps in windLayers)if(ps)ps.GetComponent<ParticleSystemRenderer>().enabled=visible;
         }
@@ -148,6 +225,7 @@ namespace SandstormCleanup
         }
         void LateUpdate()
         {
+            UpdateOutpost();
             // Follows the settings panel live: changing Low/Medium/High in game re-applies the budget.
             if(dust&&CityQuality.Level!=Level)ApplyLevel(CityQuality.Level);
             Vector3 wind=direction.sqrMagnitude>.001f?direction.normalized:Vector3.right;

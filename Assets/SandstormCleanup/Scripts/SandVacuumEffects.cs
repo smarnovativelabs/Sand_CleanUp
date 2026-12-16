@@ -24,14 +24,14 @@ namespace SandstormCleanup
             pourRemainder+=Time.deltaTime*200;
             int count=Mathf.Min(14,(int)pourRemainder);
             pourRemainder-=Mathf.Floor(pourRemainder);
-            Vector3 origin=hinge.TransformPoint(new Vector3(0,.45f,-.68f));
+            Vector3 origin=hinge.TransformPoint(new Vector3(0,.64f,-.97f));
             Vector3 velocity=(destination-origin)/.39f-Physics.gravity*.195f;
             for(int i=0;i<count;i++)
             {
                 Color sand=DuneSand*Random.Range(.8f,1.16f);
                 sand.a=1;
                 tipper.Emit(new ParticleSystem.EmitParams{
-                    position=origin+hinge.right*Random.Range(-.65f,.65f),
+                    position=origin+hinge.right*Random.Range(-.93f,.93f),
                     velocity=velocity+Random.insideUnitSphere*.44f,
                     startColor=sand,startLifetime=.41f,startSize=Random.Range(.17f,.32f)
                 },1);

@@ -153,7 +153,7 @@ namespace SandstormCleanup
             delta.y = 0; // Ignore suspension height corrections while parked.
             if (delta == Vector3.zero && previousRotation.Equals(currentRotation)) return;
 
-            const float tyreRadius = .565f;
+            const float tyreRadius = .81f;
             var forward = currentRotation * Vector3.forward;
             var previousForward = previousRotation * Vector3.forward;
             float yaw = Mathf.Atan2(previousForward.z * forward.x - previousForward.x * forward.z,
@@ -254,8 +254,8 @@ namespace SandstormCleanup
             if (!Supported(transform.position)) return;
             if (save.vacuum.State == VacuumGun.Mode.Dumping && save.vacuum.DumpTarget == bed) return;
             bool hauling = State == Trip.ToCamp;
-            // Leave space for the rear of the chassis to swing beside the hopper.
-            Vector3 goal = hauling ? dock.position + dock.forward * 1.25f : save.player.player.transform.position;
+            // Keep the full-size truck's turning envelope clear of the intake tray and flag base.
+            Vector3 goal = hauling ? dock.position + dock.forward * 3.9f + dock.right * .85f : save.player.player.transform.position;
             Vector3 pos = transform.position;
             float distance = Vector2.Distance(new Vector2(pos.x,pos.z),new Vector2(goal.x,goal.z));
             float stop = hauling ? .35f : stopDistance;

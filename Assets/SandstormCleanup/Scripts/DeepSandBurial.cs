@@ -149,7 +149,7 @@ namespace SandstormCleanup
         {
             if(heights==null || initial==null || changes.Count==0)return false;
             var p=world-transform.position;
-            const float clearance=3.25f;
+            const float clearance=4.4f;
             int xMin=Mathf.Max(0,Mathf.CeilToInt((p.x-clearance)/stepX));
             int xMax=Mathf.Min(resolution-1,Mathf.FloorToInt((p.x+clearance)/stepX));
             int zMin=Mathf.Max(0,Mathf.CeilToInt((p.z-clearance)/stepZ));
