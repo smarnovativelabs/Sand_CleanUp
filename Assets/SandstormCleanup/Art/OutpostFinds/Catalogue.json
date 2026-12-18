@@ -1,0 +1,304 @@
+{
+  "items": [
+    {
+      "code": "AR01",
+      "label": "Edge survey seal",
+      "hint": "Ramp shoulder beside A1",
+      "memory": "A glint appears during the first pass. The seal carries the Edge insignia. Keep the required brass emblem attached to its marker.",
+      "depth": 0.25,
+      "x": 6,
+      "z": 218,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "AR02",
+      "label": "Founders Crown",
+      "hint": "Parliament west steps",
+      "memory": "The council brought this crown out only on Founders Day. Its missing jewel was found inside the evacuation bell.",
+      "depth": 0.65,
+      "x": -53,
+      "z": 74,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "AR03",
+      "label": "Jade Crane",
+      "hint": "School side gate near site 49",
+      "memory": "A teacher copied this carving in folded paper. A trail of paper cranes led the class to the side gate.",
+      "depth": 0.45,
+      "x": -111,
+      "z": -15,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "AR04",
+      "label": "Winged Victory Cup",
+      "hint": "Court sideline near site 33",
+      "memory": "The last match ended at the siren. Both captains signed the cup before opening the court as a shelter.",
+      "depth": 0.8,
+      "x": -22,
+      "z": 19,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "AR05",
+      "label": "Sanctuary Rose",
+      "hint": "Church garden wall near site 24",
+      "memory": "The keeper took this stained-glass rose from the chapel door. A red petal still holds a thread from the rescue flag.",
+      "depth": 0.5,
+      "x": 52,
+      "z": 81,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "AR06",
+      "label": "Celestial Globe",
+      "hint": "Plaza curb beside the board",
+      "memory": "A brass ring on this model points to the plaza. Families used the full-size globe as their meeting place.",
+      "depth": 0.75,
+      "x": 13,
+      "z": 43,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "AR07",
+      "label": "Last Train Lighter",
+      "hint": "Public side of the west train",
+      "memory": "The conductor struck this brass lighter to read the last boarding list in the blackout. A winged wheel marks the west line.",
+      "depth": 0.6,
+      "x": -10,
+      "z": 50,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "AR08",
+      "label": "Platform Hourglass",
+      "hint": "Station entrance planter",
+      "memory": "The stationmaster turned this glass for one last minute. A family reached the carriage before the sand ran out.",
+      "depth": 0.9,
+      "x": 16,
+      "z": 47,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "CL01",
+      "label": "Tiny spanner",
+      "hint": "Site 2, beside the tool rack",
+      "memory": "A child’s initials are stamped on the handle.",
+      "depth": 0.3,
+      "x": -18,
+      "z": 152,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "CL02",
+      "label": "Scarlet Speedster",
+      "hint": "Site 11, roadside edge",
+      "memory": "The mechanic painted this miniature racer to match the first car his daughter saw win.",
+      "depth": 0.55,
+      "x": -64,
+      "z": 134,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "CL03",
+      "label": "Vintage Camera",
+      "hint": "Site 20, civic mail slot",
+      "memory": "The last frame shows a line of volunteers carrying water across the square.",
+      "depth": 0.4,
+      "x": -96,
+      "z": 99,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "CL04",
+      "label": "Team pin",
+      "hint": "Site 40, court approach",
+      "memory": "The captain’s number matches the court mural.",
+      "depth": 0.5,
+      "x": -127,
+      "z": 17,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "CL05",
+      "label": "Chalk tin",
+      "hint": "Site 73, school south",
+      "memory": "A tiny railway drawing appears inside the lid.",
+      "depth": 0.65,
+      "x": -58,
+      "z": -133,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "CL06",
+      "label": "Paper badge",
+      "hint": "Site 81, porch edge",
+      "memory": "A volunteer’s first shift is written on the back.",
+      "depth": 0.35,
+      "x": -31,
+      "z": -90,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "CL07",
+      "label": "Bicycle bell",
+      "hint": "Playground side of the plaza",
+      "memory": "Play the two uneven notes heard before the storm.",
+      "depth": 0.4,
+      "x": 33,
+      "z": 13,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "CL08",
+      "label": "Wooden bird",
+      "hint": "Site 29, front path",
+      "memory": "A maker’s mark matches the Outpost seal.",
+      "depth": 0.6,
+      "x": 101,
+      "z": 81,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "CL09",
+      "label": "Glass marble",
+      "hint": "Site 100, beside the play poster",
+      "memory": "Its colours match the lost bicycle.",
+      "depth": 0.3,
+      "x": 71,
+      "z": 17,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "CL10",
+      "label": "Toy carriage",
+      "hint": "Site 106, avenue curb",
+      "memory": "A wheel turns when the model is inspected.",
+      "depth": 0.7,
+      "x": 21,
+      "z": -98,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "CL11",
+      "label": "Luggage charm",
+      "hint": "Site 154, southern path",
+      "memory": "A faded ribbon matches the welcome banner.",
+      "depth": 0.55,
+      "x": 7,
+      "z": -156,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "CL12",
+      "label": "Painted ticket case",
+      "hint": "Station plaza waiting bench",
+      "memory": "Open the lid to see the old platform colours.",
+      "depth": 0.8,
+      "x": 21,
+      "z": 43,
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "AR09",
+      "label": "Survey compass",
+      "hint": "North access road",
+      "x": -32,
+      "z": 186,
+      "depth": 0.45,
+      "memory": "The needle points back to the tunnel used by the rescue crew.",
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "AR10",
+      "label": "Marshal’s star",
+      "hint": "Civic square approach",
+      "x": -75,
+      "z": 55,
+      "depth": 0.6,
+      "memory": "The marshal scratched an evacuation route across the back.",
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "AR11",
+      "label": "Control room clock",
+      "hint": "Eastern avenue",
+      "x": 76,
+      "z": 114,
+      "depth": 0.65,
+      "memory": "The hands stopped when the city grid went dark.",
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "AR12",
+      "label": "Dispatch briefcase",
+      "hint": "Rail depot approach",
+      "x": 34,
+      "z": 57,
+      "depth": 0.7,
+      "memory": "Mara recognises the seal used for emergency route orders.",
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "CL13",
+      "label": "Comet Rocket",
+      "hint": "Station approach",
+      "x": -30,
+      "z": 42,
+      "depth": 0.5,
+      "memory": "A child drew the night sky on the train window and left this rocket on the sill.",
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "CL14",
+      "label": "Practice golf ball",
+      "hint": "South recreation strip",
+      "x": 52,
+      "z": -65,
+      "depth": 0.25,
+      "memory": "A painted blue dot marks the school practice set.",
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "CL15",
+      "label": "Arcade token",
+      "hint": "Market crossing",
+      "x": -84,
+      "z": -53,
+      "depth": 0.3,
+      "memory": "One more game was left on the token.",
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "CL16",
+      "label": "Toy city bus",
+      "hint": "School approach",
+      "x": -124,
+      "z": -39,
+      "depth": 0.45,
+      "memory": "Someone drew the last school route on the underside.",
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "CL17",
+      "label": "Hotel key card",
+      "hint": "East residential lane",
+      "x": 105,
+      "z": -25,
+      "depth": 0.4,
+      "memory": "The hotel took in families who missed the evacuation train.",
+      "credit": "Edge Mining  /  Original low-poly model"
+    },
+    {
+      "code": "CL18",
+      "label": "Wind-up Robot",
+      "hint": "West neighbourhood lane",
+      "x": -103,
+      "z": -108,
+      "depth": 0.25,
+      "memory": "The neighbourhood repair club built this little robot from clock springs and radio parts.",
+      "credit": "Edge Mining  /  Original low-poly model"
+    }
+  ]
+}

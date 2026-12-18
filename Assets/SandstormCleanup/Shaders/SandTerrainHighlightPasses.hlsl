@@ -486,7 +486,7 @@ void SplatmapFragment(
     if (_SandDigRing.w != 0)
     {
         float2 offset = inputData.positionWS.xz - _SandDigRing.xz;
-        ring = SandBrushOpacity(float3(offset,0), _SandDigRing)
+        ring = SandBrushOpacity(float3(offset.x,0,offset.y), _SandDigRing)
              * saturate((inputData.positionWS.y - _SandRevealFloor) * 20) * DigAllowed(inputData.positionWS);
     }
 

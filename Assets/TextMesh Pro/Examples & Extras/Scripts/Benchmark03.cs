@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+#if UNITY_EDITOR
+using UnityEngine;
 using System.Collections;
 using UnityEngine.TextCore.LowLevel;
 
@@ -90,3 +91,5 @@ namespace TMPro.Examples
 
     }
 }
+
+#endif

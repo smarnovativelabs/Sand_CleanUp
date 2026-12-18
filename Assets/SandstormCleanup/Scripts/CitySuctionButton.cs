@@ -7,14 +7,19 @@ namespace SandstormCleanup
     {
         public VacuumGun gun;
         Image icon;
+        Sprite suction;
         bool showingDump;
         int? pointer;
-        void Awake()=>icon=transform.GetChild(0).GetComponent<Image>();
+        void Awake()
+        {
+            icon=transform.GetChild(0).GetComponent<Image>();
+            suction=icon.sprite==SandHudArt.Art(Glyph.Dig)?SandHudArt.Art(Glyph.Suck):icon.sprite;
+        }
         void Update()
         {
             bool dump=gun.DumpTarget;
             showingDump=dump;
-            var sprite=SandHudArt.Art(dump?Glyph.Dump:gun.UsingShovel?Glyph.Dig:Glyph.Suck);
+            var sprite=dump?SandHudArt.Art(Glyph.Dump):gun.UsingShovel?SandHudArt.Art(Glyph.Dig):suction;
             if(icon.sprite!=sprite)icon.sprite=sprite;
         }
         public void OnPointerDown(PointerEventData e)

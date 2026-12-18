@@ -15,7 +15,15 @@ namespace SandstormCleanup
         public RescueLadder Ladder {get;private set;}
         RFPSFull.FPSRigidBodyWalker walker;
         bool captured=true;
-        void Awake(){walker=player.GetComponent<RFPSFull.FPSRigidBodyWalker>();Ladder=gameObject.AddComponent<RescueLadder>();Ladder.controller=this;}
+        void Awake()
+        {
+            walker=player.GetComponent<RFPSFull.FPSRigidBodyWalker>();
+            // Cleanup has neither a health HUD nor a respawn flow. Dropping off
+            // excavated sand or a roof must not trigger RFPS combat death.
+            if(walker)walker.fallDamageMultiplier=0f;
+            Ladder=gameObject.AddComponent<RescueLadder>();
+            Ladder.controller=this;
+        }
         void Update()
         {
             var input=player.input;var mouse=Mouse.current;var kb=Keyboard.current;

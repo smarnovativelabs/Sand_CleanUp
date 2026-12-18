@@ -24,7 +24,11 @@ namespace SandstormCleanup
         readonly List<Canvas> hidden = new List<Canvas>();
         readonly List<AudioSource> muted = new List<AudioSource>();
         Image curtain, captionPanel;
+        RectTransform skipRect;
+        Rect lastSafeArea;
+        bool skipPress;
         GameObject card;
+        CanvasGroup orderFade;
         TMPro.TMP_Text hint,message,caption,order,chapter;
         SaveSystem session;
         double lastTime = -1;
@@ -95,13 +99,24 @@ namespace SandstormCleanup
             chapter=Caption(transform,"",Center,0,0,1100,96,38,Color.white);
             var panel=Box(transform,"Work order",new Vector2(0,.5f),380,-40,580,188);
             card=panel.gameObject;
+            orderFade=card.AddComponent<CanvasGroup>();
             card.AddComponent<Image>().color=new Color(.05f,.075f,.10f,.9f);
             Box(panel,"Accent",Center,-287,0,6,188).gameObject.AddComponent<Image>().color=trim;
             Caption(panel,"EDGE MINING CO.    /    07",Center,0,57,510,42,25,trim,TMPro.TextAlignmentOptions.Left);
             Caption(panel,"City recovery",Center,0,4,510,67,49,Color.white,TMPro.TextAlignmentOptions.Left);
             order=Caption(panel,"",Center,0,-55,510,45,29,Color.white,TMPro.TextAlignmentOptions.Left);
             card.SetActive(false);
-            hint = Caption(transform,"Tap to pause   /   Hold to skip",TR,-249,-64,426,44,24,Color.white);
+            // Keep Skip accessible from the first playthrough, including on notched phones.
+            skipRect=Box(transform,"Skip opening",TR,-110,-77,154,74);
+            var face=skipRect.gameObject.AddComponent<Image>();
+            face.sprite=Art(Glyph.Panel);
+            face.color=new Color(.035f,.065f,.085f,.82f);
+            var button=skipRect.gameObject.AddComponent<Button>();
+            button.targetGraphic=face;
+            button.navigation=new Navigation { mode=Navigation.Mode.None };
+            button.onClick.AddListener(Skip);
+            Caption(skipRect,"SKIP",Center,0,0,136,54,27,Color.white);
+            hint = Caption(skipRect,"Tap to pause",Center,-188,0,195,44,23,Color.white);
             hint.gameObject.AddComponent<Shadow>();
             message = Caption(transform,"",Center,0,0,1080,190,39,Color.white);
             message.gameObject.AddComponent<Shadow>();
@@ -171,8 +186,18 @@ namespace SandstormCleanup
         {
             cues.Read(now);
             stage.Sample(cues);
-            float t=(float)now;
-            float alpha=Mathf.Max(1-Mathf.Clamp01(t*2),Mathf.Min(Mathf.InverseLerp(48.2f,49.8f,t),1-Mathf.InverseLerp(52,53.2f,t)));
+            // End at the actual gameplay lens, including the current phone's field of view.
+            if(sceneCamera && cues.cameraTime>117 && cues.cameraTime<120)
+            {
+                float k=Mathf.SmoothStep(0,1,Mathf.InverseLerp(117,119.7f,cues.cameraTime));
+                var film=stage.Camera;
+                var target=sceneCamera.transform;
+                film.transform.SetPositionAndRotation(Vector3.Lerp(film.transform.position,target.position,k),
+                    Quaternion.Slerp(film.transform.rotation,target.rotation,k));
+                film.fieldOfView=Mathf.Lerp(film.fieldOfView,sceneCamera.fieldOfView,k);
+            }
+            float t=cues.weatherTime;
+            float alpha=Mathf.Max(1-Mathf.Clamp01(t*2),Mathf.Min(Mathf.InverseLerp(47.2f,49f,t),1-Mathf.InverseLerp(52.4f,53.65f,t)));
             curtain.color=new Color(0,0,0,alpha);
             if(caption.text!=cues.caption)
             {
@@ -186,8 +211,9 @@ namespace SandstormCleanup
             }
             bool isChapter=cues.title=="MONTHS LATER";
             chapter.text=isChapter?cues.title:"";
+            if(isChapter)chapter.alpha=cues.titleAlpha;
             card.SetActive(!isChapter && cues.title.Length>0);
-            if(card.activeSelf)order.text=cues.title;
+            if(card.activeSelf){order.text=cues.title;orderFade.alpha=cues.titleAlpha;}
         }
 
 #if UNITY_EDITOR
@@ -200,7 +226,7 @@ namespace SandstormCleanup
             try
             {
                 view.BuildOverlay();
-                view.hint.gameObject.SetActive(false);
+                view.skipRect.gameObject.SetActive(false);
                 view.stage=new EdgeStage();
                 view.stage.Build(save,Resources.Load<EdgeSequence>("EdgeIntro"));
                 return view;
@@ -264,6 +290,15 @@ namespace SandstormCleanup
             try{Present();}catch(System.Exception e){Fallback(e);}
         }
 
+        void Skip()
+        {
+            if(finished || !inputReady)return;
+            finished=true;
+            if(director)director.Stop();
+            curtain.color=Color.black;
+            skipRect.gameObject.SetActive(false);
+        }
+
         void Update()
         {
             if (suspended) return;
@@ -275,6 +310,29 @@ namespace SandstormCleanup
             if (finished)
             {
                 if (!down || (held += dt) > 2.4f) Destroy(gameObject);
+                return;
+            }
+            var safe=Screen.safeArea;
+            if(safe!=lastSafeArea && Screen.width>0 && Screen.height>0)
+            {
+                lastSafeArea=safe;
+                skipRect.anchorMin=skipRect.anchorMax=new Vector2(safe.xMax/Screen.width,safe.yMax/Screen.height);
+            }
+            // The opening can run before the HUD creates its EventSystem.
+            var touch=Touchscreen.current?.primaryTouch;
+            var mouse=Mouse.current;
+            if(inputReady && (touch?.press.wasPressedThisFrame==true || mouse?.leftButton.wasPressedThisFrame==true))
+            {
+                Vector2 pos=touch?.press.wasPressedThisFrame==true?touch.position.ReadValue():mouse.position.ReadValue();
+                skipPress=RectTransformUtility.RectangleContainsScreenPoint(skipRect,pos);
+            }
+            if(skipPress)
+            {
+                if(!down)
+                {
+                    skipPress=false;
+                    Skip();
+                }
                 return;
             }
             age += dt;
@@ -296,13 +354,11 @@ namespace SandstormCleanup
             if (progress != percent)
             {
                 progress = percent;
-                hint.text = progress > 0 ? "Skip  " + progress + "%" : "Tap to pause   /   Hold to skip";
+                hint.text = progress > 0 ? "Skip  " + progress + "%" : "Tap to pause";
             }
             if (held >= 1)
             {
-                finished = true;
-                if(director)director.Stop();
-                curtain.color = Color.black;
+                Skip();
                 return;
             }
             if (paused) return;

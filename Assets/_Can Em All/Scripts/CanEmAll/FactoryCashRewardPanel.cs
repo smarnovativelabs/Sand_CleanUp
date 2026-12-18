@@ -84,7 +84,7 @@ namespace CanEmAll
                     pending = false;
                     if (session) session.GrantCashReward(amount);
                     else PlayerDataManager.EnsureLoaded().UpdateCash(amount);
-                    if (menu && menu.CashText) menu.CashText.text = PlayerDataManager.instance.playerData.playerCash.ToString();
+                    if (menu) menu.RefreshCashText();
                     SetButtons(true); Close();
                 }, _ =>
                 {

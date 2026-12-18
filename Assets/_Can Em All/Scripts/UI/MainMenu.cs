@@ -58,9 +58,15 @@ public class MainMenu : MonoBehaviour
         yield return GameManager.instance.InitializeGameData();
     }
 
+    public void RefreshCashText()
+    {
+        if (CashText)
+            CashText.text = PlayerDataManager.instance.playerData.playerCash.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     public void InitializeMenu()
     {
-        CashText.text = PlayerDataManager.instance.playerData.playerCash.ToString() + "$";
+        RefreshCashText();
         rvResponseContianer.SetActive(false);
      //   rvRewardText.text = "+"+StoreManager.Instance.GetCashRVAmount().ToString();
         GameManager.instance.EnableLoadingScreen(false);
@@ -92,8 +98,6 @@ public class MainMenu : MonoBehaviour
     {
         PlayerDataManager.instance.playerData.qualityPnlDisplayed = true;
         qualityPanel.SetActive(true);
-        qltyInsText.text = "We recommend the " + ((PlayerDataManager.instance.playerData.selectedQualitySettings == 1) ? "Low" :
-            ((PlayerDataManager.instance.playerData.selectedQualitySettings == 2) ? "Medium" : "High")) + " quality settings for your device";
 
         for (int i = 0; i < qltyToggles.Length; i++)
         {
@@ -203,10 +207,7 @@ public class MainMenu : MonoBehaviour
     void OnAdSuccess(string _msg)
     {
         PlayerDataManager.instance.UpdateCash(StoreManager.Instance.GetCashRVAmount());
-        if (CashText != null)
-        {
-            CashText.text = PlayerDataManager.instance.playerData.playerCash.ToString();
-        }
+        RefreshCashText();
         if (rvResponseContianer != null && rvResponseContianer.transform.childCount > 0)
         {
             rvResponseContianer.SetActive(true);

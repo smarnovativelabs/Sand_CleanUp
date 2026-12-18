@@ -71,8 +71,9 @@ internal sealed class EdgeStage {
  }
  parked.AddRange(hidden.Skip(split));hidden.RemoveRange(split,hidden.Count-split);
  bool before=true;
- var red=Paint("D03327");var complexion=Paint("CC8962");var gold=Paint("F3A633");var dark=Paint("1B2533");var white=Paint("F4E7CE");var blue=Paint("276F88");var hair=Paint("382329");var denim=Paint("334C61");var brass=Paint("EAA02F");brass.SetFloat("_Metallic",.55f);brass.SetFloat("_Smoothness",.66f);
+ var red=Paint("D03327");var complexion=Paint("CC8962");var gold=Paint("F3A633");var dark=Paint("1B2533");var white=Paint("F4E7CE");var blue=Paint("276F88");var hair=Paint("382329");var denim=Paint("334C61");
  var early=Node("Before",root);
+ var memory=Node("Bicycle",root);
  var people=Node("Evacuees",early);
  var cast=new List<Transform>();
  for(int j=0;j<data.actors.Length;j++){
@@ -111,25 +112,55 @@ internal sealed class EdgeStage {
      elbow.rotation=Quaternion.FromToRotation(hand.position-elbow.position,target-elbow.position)*elbow.rotation;
      if(fingers)hand.rotation=Quaternion.FromToRotation(fingers.position-hand.position,grip-hand.position)*hand.rotation;
  }
- var bike=Node("Lina bike",early);
- Vector3 A=V(-.49f,.33f,0),B=V(.49f,.33f,0),C=V(0,.29f,0),D=V(-.14f,.77f,0),E=V(.32f,.78f,0);
- var rims=new List<Transform>();foreach(var centre in new[]{A,B}){var rim=Node("Spokes",bike);rim.localPosition=centre;rims.Add(rim);
- for(int i=0;i<32;i++){float a=i*PI/16,b=a+PI/16;
- var u=V(Cos(a),Sin(a),0);var v=V(Cos(b),Sin(b),0);
- Bar(bike,dark,centre+u*.31f,centre+v*.31f,.048f);if(i%2==0)Bar(rim,white,Vector3.zero,u*.29f,.006f);}}
- Bar(bike,red,A,C,.045f);Bar(bike,red,A,D,.034f);Bar(bike,red,D,C,.055f);Bar(bike,red,D,E,.046f);Bar(bike,red,C,E,.062f);Bar(bike,red,B,E,.047f);Bar(bike,dark,D,D+Vector3.up*.12f,.034f);Ball(bike,dark,D+Vector3.up*.14f,V(.26f,.085f,.14f));Bar(bike,dark,E,V(.29f,.995f,0),.035f);Bar(bike,dark,V(.29f,.995f,-.24f),V(.29f,.995f,.24f),.036f);Bar(bike,dark,V(0,.29f,-.06f),V(0,.29f,.06f),.14f);
- foreach(float side in new[]{-1f,1f})
- Bar(bike,dark,V(.29f,.995f,side*.145f),V(.29f,.995f,side*.245f),.052f);
- Bar(bike,dark,V(0,.29f,-.07f),V(.073f,.195f,-.07f),.019f);
- Part(bike,dark,V(.073f,.195f,-.07f),V(.09f,.025f,.08f));
- var ribbon=Part(bike,red,V(.29f,.85f,-.21f),V(.051f,.30f,.02f));var bell=Node("Lost bell",early);
- Ball(bell,brass,V(0,.035f,0),V(.119f,.09f,.119f));Bar(bell,dark,V(0,0,0),V(0,.022f,0),.125f);Bar(bell,brass,V(0,.07f,0),V(0,.09f,0),.028f);
+ var bike=Node("Lina bike",memory);
+ // Imported frame and wheel geometry share one mobile texture.
+ var finish=Paint("FFFFFF");
+ finish.SetTexture("_BaseMap",Resources.Load<Texture2D>("LinaCycle/Bicycle"));
+ finish.SetFloat("_Cull",0);
+ var chassis=Node("XC",bike);
+ chassis.localRotation=Quaternion.Euler(0,4.27f,0);
+ Transform Model(string key,Vector3 offset){
+     var tr=Node(key,chassis);
+     tr.localPosition=offset;
+     tr.gameObject.AddComponent<MeshFilter>().sharedMesh=Resources.Load<Mesh>("LinaCycle/"+key);
+     tr.gameObject.AddComponent<MeshRenderer>().sharedMaterial=finish;
+     return tr;
+ }
+ Model("CycleBody",Vector3.zero);
+ var rims=new[]{Model("FrontWheel",V(.57116f,.35859f,.04261f)),Model("RearWheel",V(-.57109f,.35859f,-.04260f))};
+ var ribbon=Node("Lina's ribbon",chassis);ribbon.localPosition=V(.345f,.906f,-.278f);
+ Part(ribbon,red,V(0,-.083f,0),V(.04f,.165f,.006f));
+ var tip=Part(ribbon,red,V(0,-.217f,0),V(.037f,.106f,.006f));
+ var bell=Node("Lost bell",memory);
+ var slot=save.GetComponentInChildren<OutpostTutorial>(true);
+ if(!slot)slot=Object.FindFirstObjectByType<OutpostTutorial>(FindObjectsInactive.Include);
+ var displayBell=slot.BicycleBell;
+ bell.gameObject.AddComponent<MeshFilter>().sharedMesh=displayBell.GetComponent<MeshFilter>().sharedMesh;
+ bell.gameObject.AddComponent<MeshRenderer>().sharedMaterial=displayBell.sharedMaterial;
+ bell.localScale=Vector3.one*.083f;
+ Vector3 bellMount=chassis.localRotation*V(.41f,.91f,-.118f);
+ // Two small contact shadows share a single falloff map on the plaza paving.
+ var falloff=new Texture2D(32,32,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
+ all.Add(falloff);
+ var pixels=new Color32[32*32];
+ for(int j=0;j<pixels.Length;j++){
+     float dx=(j%32-15.5f)/16,dz=(j/32-15.5f)/16;
+     float alpha=Clamp01(1-dx*dx-dz*dz);
+     pixels[j]=new Color32(255,255,255,(byte)(255*alpha*alpha));
+ }
+ falloff.SetPixels32(pixels);falloff.Apply(false,true);
+ var shade=Cloud("ParticleCloudWhite");
+ shade.SetTexture("_BaseMap",falloff);
+ shade.SetColor("_BaseColor",new Color(.055f,.024f,.021f,.74f));
+ var bellShade=Part(early,shade,Vector3.zero,Vector3.zero,PrimitiveType.Quad);
+ var gripShade=Part(early,shade,Vector3.zero,Vector3.zero,PrimitiveType.Quad);
+ bellShade.localEulerAngles=gripShade.localEulerAngles=V(90,0,0);
  var sign=Node("Sign",early);sign.position=V(32,.57f,12);Bar(sign,steel(),Vector3.zero,V(0,2.3f,0),.08f);Material steel()=>denim;
  Part(sign,blue,V(0,2,0),V(1.65f,.55f,.1f));Part(sign,white,V(0,2,-.056f),V(1,.067f,.025f));
  foreach(var side in new[]{-1,1})Part(sign,white,V(.38f,2+side*.097f,-.063f),V(.31f,.065f,.028f)).localEulerAngles=V(0,0,-side*38);
  Part(early,denim,V(9,.22f,52.1f),V(16,.71f,4));
 var contact=Ball(root,Paint("473F3B",false),Vector3.zero,V(3.6f,.024f,6.6f));contact.gameObject.SetActive(!before);
-var tyreCloud=Cloud("ParticleCloudWhite");tyreCloud.SetColor("_BaseColor",new Color(.81f,.62f,.43f,.42f));
+var tyreCloud=Cloud("ParticleCloudWhite");tyreCloud.SetColor("_BaseColor",new Color(.81f,.62f,.43f,.28f));
 var cloud=new[]{Cloud("dust0"),Cloud("dust1"),Cloud("dust2"),Cloud("dust3")};var glow=Cloud("flare");
  var storm=Node("Front",root);var bank=new List<Transform>();
  for(int i=0;i<55;i++)bank.Add(Part(storm,before?cloud[i%4]:tyreCloud,Vector3.zero,Vector3.one,PrimitiveType.Quad));
@@ -162,7 +193,26 @@ for(int i=0;i<36;i++){
  }}
  // Keep the tyre, walker and cut-in on the same pavement line, clear of the raised lawn.
  var pathOffset=V(-.46f,0,0);
- var drift=Ball(early,Paint("C18B56"),pathOffset+V(33.70f,.48f,12.60f),Vector3.zero);
+ const float release=29.88f, impact=30.34f;
+ // Rotate around the tyre contact line. The near grip catches the pavement.
+ float Tilt(float time){
+     float gust=Clamp01((time-29.27f)/.97f);
+     float lean=-70.5f*gust*gust;
+     float elapsed=Max(0,time-30.24f);
+     return lean+4.6f*Abs(Sin(elapsed*14))*Exp(-elapsed*7);
+ }
+ Vector3 BellPath(float time){
+     var start=V(30.3f+3.06f*Clamp01(time/4.7f),.526f,13.75f)+Quaternion.Euler(Tilt(Min(time,release)),0,0)*bellMount;
+     float flight=Clamp01((time-release)/(impact-release));
+     var p=Vector3.Lerp(start,V(33.84f,.563f,12.59f),flight);
+     // The recorded chime marks first contact. Two smaller impacts lose energy.
+     p.y+=.675f*flight*(1-flight);
+     float h=Max(0,time-impact);
+     float u=h<.28f?h/.28f:(h-.28f)/.18f;
+     p.y+=(h<.28f?.092f:.027f)*4*Clamp01(u)*(1-Clamp01(u));
+     float slide=Clamp01(h/.63f);
+     return p+V(.105f,0,-.104f)*(slide*(2-slide));
+ }
 var edgeDust=new List<Transform>();
  for(int i=0;i<30;i++)edgeDust.Add(Part(root,tyreCloud,Vector3.zero,Vector3.one,PrimitiveType.Quad));
  var clean=new MaterialPropertyBlock();clean.SetTexture("_SandMask",Texture2D.blackTexture);clean.SetTexture("_PavingCoverage",Texture2D.blackTexture);
@@ -188,7 +238,12 @@ var edgeDust=new List<Transform>();
  if(wasClean!=isClean){for(int i=0;i<blocks.Length;i++)save.surfaces[i].GetComponent<Renderer>().SetPropertyBlock(isClean?clean:blocks[i]);wasClean=isClean;}
  terrain.drawHeightmap=t>=30;
  early.gameObject.SetActive(t<49);people.gameObject.SetActive(t<25.6f);
- float rise=Ease(32.6f,48,t);
+ // The dust front fills the horizon behind Parliament. Keep the clear colour
+ // behind the soft cloud edges until the screen has faded out.
+ bool burialShot=sequence.cameraTime>=38 && sequence.cameraTime<43;
+ cam.clearFlags=burialShot ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;
+ if(burialShot)cam.backgroundColor=new Color(.72f,.51f,.33f);
+ float rise=Ease(32.6f,46,t);
  terrain.transform.position=floor-Vector3.up*(1-rise)*14.7f;
  train.position=trainPos+Vector3.right*Min(165,Pow(Max(0,sequence.trainTime-27.05f),2)*1.34f);
  if(sequence.trainTime>=49) train.position=trainPos;
@@ -198,20 +253,36 @@ var edgeDust=new List<Transform>();
  float haze=(Ease(21,43,t)*.225f+Ease(43,49,t)*.775f)*(1-Ease(49,55,t));
  RenderSettings.fogDensity=Lerp(.0028f,.066f,haze);
  RenderSettings.fogColor=Color.Lerp(new Color(.65f,.78f,.85f),new Color(.65f,.49f,.346f),Max(haze,darken));
+ bool insert=sequence.cameraTime>=131;
+ memory.gameObject.SetActive(t<49 || insert);
+ Vector3 relic=pathOffset+V(33.945f,0,12.486f);
+ if(insert){
+    relic.y=floor.y+terrain.SampleHeight(relic);
+    bike.SetPositionAndRotation(relic+V(-.41f,-.958f,.235f),Quaternion.Euler(-14,0,2));
+    ribbon.localEulerAngles=V(0,0,-40+Sin(t*2)*6);
+    tip.localRotation=Quaternion.identity;tip.localPosition=V(0,-.218f,0);
+    bell.SetPositionAndRotation(relic+Vector3.up*.009f,Quaternion.Euler(-12,0,14));
+ }
  t=sequence.bikeTime;
- if(t<49){
- bike.position=pathOffset+V(30.3f+3.06f*Clamp01(t/4.7f),.526f,13.75f);float Tilt(float second)=>-12*Ease(29.3f,29.88f,second)-69*Ease(29.88f,30.30f,second);
+ if(!insert && t<49){
+ bike.position=pathOffset+V(30.3f+3.06f*Clamp01(t/4.7f),.526f,13.75f);
  bike.localEulerAngles=V(Tilt(t),0,0);
- foreach(var w in rims)w.localRotation=Quaternion.Euler(0,0,-Clamp01(t/4.7f)*565);ribbon.localEulerAngles=V(0,0,-20-Sin(t*9)*16-47*Ease(12,23,t));
- // Follow the handlebars until release. The bell hits on the recorded chime.
- float fall=Clamp01((t-29.88f)/.46f);
- var launch=bike.position+Quaternion.Euler(Tilt(Min(t,29.88f)),0,0)*V(.29f,1.02f,-.14f);
- var landing=pathOffset+V(33.60f,.535f,12.60f);
- var arc=Vector3.Lerp(launch,landing,fall);
- arc.y=Lerp(launch.y,landing.y,fall*fall);
- float bounce=Abs(Sin(Max(0,t-30.34f)*11))*Clamp01(1-(t-30.34f)*1.5f)*.085f;
- bell.position=arc+V(Ease(30.34f,31.27f,t)*.125f,bounce,0);
- drift.localScale=V(1.34f,.17f,.82f)*Ease(31.27f,32.28f,t);bell.eulerAngles=V(Tilt(Min(t,29.88f))*(1-fall),0,-fall*360);
+ foreach(var w in rims)w.localRotation=Quaternion.Euler(0,0,-Clamp01(t/4.7f)*489);
+ ribbon.localEulerAngles=V(-9,0,15+Sin(t*9)*12+62*Ease(12,23,t));
+ float bend=Sin(t*18)*22;
+ tip.localRotation=Quaternion.Euler(0,0,bend);
+ tip.localPosition=V(0,-.165f,0)+tip.localRotation*V(0,-.053f,0);
+ float flight=Ease(release,impact,t);
+ float rock=Max(0,t-impact);
+ float wobble=Sin(rock*31)*Exp(-rock*5)*24;
+ bell.position=pathOffset+BellPath(t)+Vector3.up*(.06f*Abs(Sin(wobble*Deg2Rad)));
+ bell.eulerAngles=V(Tilt(Min(t,release))*(1-flight),flight*110+wobble,flight*360+wobble);
+ // Screen-space dust is independent of the shadows on the ground.
+ var gripEnd=chassis.TransformPoint(.344f,.902f,-.32f);
+ gripShade.position=V(gripEnd.x,.532f,gripEnd.z);
+ gripShade.localScale=V(.20f,.14f,1)*Ease(30.14f,30.27f,t);
+ bellShade.position=V(bell.position.x,.532f,bell.position.z);
+ bellShade.localScale=V(.255f,.235f,1)*(1-Ease(.532f,.69f,bell.position.y));
  sign.gameObject.SetActive(t>=4.7f);sign.eulerAngles=V(0,0,-3*Sin(t*6)*darken-82*Ease(35,37,t));
  }
  for(int i=0;i<cast.Count;i++){
@@ -222,7 +293,7 @@ var edgeDust=new List<Transform>();
  actor.localPosition+=cue.offset;
  if(i==0 && sequence.bikeTime<4.7f){
      actor.position+=pathOffset;
-     HoldGrip(bike.position+V(.29f,.995f,.20f));
+     HoldGrip(chassis.TransformPoint(.35f,.91f,.31f));
  }
  }
  t=sequence.truckTime;
@@ -230,12 +301,12 @@ var edgeDust=new List<Transform>();
  float bend=Ease(-42,7,x);
  float roadY=17.285f+.10f*Ease(-16,-10,x);
  return V(x,Lerp(roadY,17.17f,Ease(-10,-5,x)),265.1f-13.6f*bend);}
- // Stop after 30 of 34 seconds on the arrival track (42 source seconds).
- float u=Clamp01((t-78)/37.05f);
+ // Ease to a stop before the cut to the player at the stairs.
+ float u=Clamp01((t-78)/37.8f);
  float d=u<.9f?u/.95f:1-(1-u)*(1-u)/.19f;
  float xx=Lerp(-51.5f,parkPosition.x,d);Vector3 car=Road(xx);
  car=Vector3.Lerp(car,parkPosition,Ease(.89f,1,d))+sequence.truckOffset;
- var rot=Quaternion.LookRotation(Road(xx+.1f)-Road(xx-.1f));
+ var rot=Quaternion.LookRotation(Road(xx+.5f)-Road(xx-.5f));
  if(!before){contact.SetPositionAndRotation(car+V(0,.012f,0),rot);truck.transform.SetPositionAndRotation(car,rot);
  for(int i=0;i<wheelRot.Length;i++)truck.wheels[i].localRotation=wheelRot[i]*Quaternion.Euler(d*60.73f/.81f*Rad2Deg,0,0);}
  t=sequence.cameraTime;
@@ -244,36 +315,52 @@ var edgeDust=new List<Transform>();
  cam.transform.position=eye;cam.transform.rotation=Quaternion.LookRotation(aim-eye)*Quaternion.Euler(0,0,roll);cam.fieldOfView=fov;}
  void Dolly(float a,float b,Vector3 p,Vector3 end,Vector3 look,Vector3 to,float f,float lens){
  float q=InverseLerp(a,b,t);q=Lerp(q,SmoothStep(0,1,q),.37f);Shot(Vector3.Lerp(p,end,q),Vector3.Lerp(look,to,q),Lerp(f,lens,q));}
- if(t>=123)Dolly(123,131,V(-32,23,-13),V(-40,19,-29),V(-64,12,-37),V(-63,12,-37),46,40);
- else if(t>=120)Dolly(120,122.6f,V(-29,13,-22),V(-37,10,-33),V(-66,8,-37),V(-62,7.8f,-37),48,42);
- else if(t<4.7f)Shot(bike.position+V(-.78f+t*.23f,.75f+t*.068f,-2.20f-t*.035f),bike.position+V(.04f,.69f,0),46);
-else if(t<8)Dolly(4.7f,8,V(30,6.4f,5),V(35,7.25f,3.5f),V(48,1.55f,17),V(50,1.6f,18),46,48);
+ if(t>=131)Dolly(131,133,relic+V(.31f,.28f,-.64f),relic+V(.17f,.21f,-.51f),relic+V(-.03f,.05f,.04f),relic+V(-.02f,.04f,.02f),36,34);
+ else if(t>=123)Dolly(123,131,V(-29,18,-22),V(-35,15,-29),V(-66,10,-37),V(-62,9,-37),48,42);
+ else if(t>=120)Dolly(120,122.6f,V(-29,10,-22),V(-35,8,-29),V(-66,6.5f,-37),V(-62,6.3f,-37),48,42);
+ else if(t<4.7f)Shot(bike.position+V(-.78f+t*.23f,.75f+t*.068f,-2.43f-t*.035f),bike.position+V(.04f,.69f,0),46);
+else if(t<8)Dolly(4.7f,8,V(32,5.4f,6),V(35,6.15f,5.5f),V(48,1.55f,17),V(50,1.6f,18),46,48);
 else if(t<11)Dolly(8,11,V(-30,9,4),V(-36,10,2),V(-54,1,18),V(-55,1,18),42,44);
-else if(t<15||t>=52&&t<58)Dolly(t<15?11:52,t<15?15:58,V(-65,9,41),V(-49,13,43),V(-42,16,89),V(-42,15,89),52,49);
-else if(t<18.5f||t>=58&&t<62)Dolly(t<19?15:58,t<19?18.5f:62,V(38,t<19?8:19,51),V(31,t<19?10:23,52),V(18,9,91),V(19,9,91),44,40);
+else if(t<15||t>=52&&t<58)Dolly(t<15?11:52,t<15?15:58,V(-61,12,41),V(-53,14,43),V(-42,16,89),V(-42,15,89),52,49);
+else if(t<18.5f||t>=58&&t<62)Dolly(t<19?15:58,t<19?18.5f:62,V(38,t<19?8:19,51),V(33,t<19?10:23,52),V(18,9,91),V(19,9,91),44,40);
 else if(t<22)Dolly(18.5f,22,V(31,36,14),V(24,39,25),V(-88,22,57),V(-98,26,57),53,49);
-else if(t<25.6f)Dolly(22,25.6f,V(9.5f,4.65f,42.65f),V(7.7f,2.85f,45.3f),V(11.0f,1.55f,45.5f),V(10.2f,1.63f,52),78,42);
+else if(t<25.6f)Dolly(22,25.6f,V(9.5f,4.65f,42.65f),V(7.7f,2.85f,45.3f),V(11.0f,1.55f,45.5f),V(10.2f,1.63f,52),69,49);
 else if(t<28)Dolly(25.6f,28,V(-18,7,45),V(-15,6,46),V(-9,4,55),V(-6,5,55),44,42);
 else if(t<32) {
- // Lead the fall instead of snapping the camera to the bell on impact.
- float k=Ease(29.18f,30.98f,t);
- var eye=Vector3.Lerp(V(34.45f,1.84f,13.05f),V(33.65f,.94f,11.86f),k);
- var focus=Vector3.Lerp(V(33.65f,1.585f,13.61f),V(33.61f,.579f,12.60f),Ease(29.65f,30.56f,t));
- focus.x+=.115f*Ease(30.34f,31.27f,t);
- Shot(eye+pathOffset,focus+pathOffset,34+27*Sin(k*PI));
+ // Smooth the flight path independently of the bounce. A single lens
+ // holds the skyline above the bell, then settles low against the pavement.
+ float push=Ease(28.9f,31.5f,t);
+ float down=Ease(29.53f,30.64f,t);
+ float follow=Min(t,impact+.13f);
+ Vector3 guide=(BellPath(follow-.18f)+2*BellPath(follow-.09f)+3*BellPath(follow)
+               +2*BellPath(follow+.09f)+BellPath(follow+.18f))/9;
+ var eye=Vector3.Lerp(V(34.49f,1.55f,13.82f),V(34.69f,.785f,12.09f),down);
+ eye.x-=.12f*push;
+ var focus=Vector3.Lerp(guide+V(-.02f,.062f,0),V(33.94f,.59f,12.49f),Ease(30.36f,30.91f,t));
+ Shot(eye+pathOffset,focus+pathOffset,36-2*push);
 }
 else if(t<35)Dolly(32,35,V(29,10,40),V(37,12,39),V(28,3,55),V(61,4,55),50,53);
 else if(t<38)Dolly(35,38,V(31,2.1f,6.6f),V(32,2.4f,7.1f),V(32,1.95f,12),V(33,1.33f,12),41,44);
-else if(t<43)Dolly(38,43,V(-65,9,41),V(-49,16,43),V(-42,16,89),V(-42,15,89),51,52);
+else if(t<43)Dolly(39.666667f,43,V(-59,11,40),V(-53,16.8f,42),V(-42,13.2f,89),V(-42,14.6f,89),52,49);
 else if(t<52)Dolly(43,49,V(30,19,4),V(37,24,3),V(48,8,19),V(50,12,20),49,52);
-else if(t<70)Dolly(62,70,V(63,26,-5),V(40,19,-5),V(21,5,48),V(12,5,48),50,48);
-else if(t<78)Dolly(70,78,V(-74,46,8),V(-55,38,4),V(-6,6,48),V(5,6,53),49,46);
-else if(t<82)Shot(car+V(-6,5.55f,-1.55f+.3f*(t-78)),car+V(5,2.15f,0),57-(t-78));
-else if(t<86)Shot(car+V(.42f*(t-82),2.1f+.21f*(t-82),-11.85f),car+V(.36f,1.86f,0),36);
-else if(t<94)Shot(car+rot*V(8.7f,4.5f+(t-86)*.21f,-7.6f),car+rot*V(0,1.78f,1),43);
-else if(t<103)Dolly(94,103,V(-24,31,224),V(-13,27,225),V(-7,19,258),V(2,19,255),53,49);
-else if(t<110)Shot(car+rot*V(-8.35f,7.05f,-12.5f),Vector3.Lerp(car+V(4,.9f,0),V(17,19.6f,255),.39f+.11f*Ease(103,110,t)),55);
-else if(t<116)Shot(car+V(2.6f-Ease(110,116,t)*5.1f,2.5f,-11.85f),car+V(0,1.8f,0),39);
+else if(t<70)Dolly(62,70,V(56,29,-6),V(46,25,-4),V(21,5,48),V(12,5,48),50,48);
+else if(t<78)Dolly(70,78,V(-67,46,8),V(-58,42,4),V(-6,6,48),V(5,6,53),49,46);
+else if(t<94){
+ // A fixed world-space boom avoids a whip pan as the cab turns out of the tunnel.
+ // Stay inside the bore until the back of the truck clears the portal.
+ float lift=Ease(84.9f,94,t);
+ float lead=Ease(78,94,t);
+ Vector3 boom=Vector3.Lerp(V(-6.5f,5.45f,-1.25f),V(-10.2f,7.6f,-8.6f),lift);
+ Shot(car+boom,car+V(4.5f-1.75f*lead,1.9f-.38f*lead,-1.3f*lead),55-5*lead);
+}
+else if(t<116){
+ // Track from the same side of the road. Let the truck catch up to the
+ // framing as it brakes, leaving enough room for the stairs on the right.
+ float settle=Ease(94,116,t);
+ Vector3 boom=Vector3.Lerp(V(1.5f,7.4f,-20),V(-2.35f,3.05f,-12.8f),settle);
+ Vector3 focus=Vector3.Lerp(V(4.3f,1.9f,0),V(1.15f,1.9f,0),settle);
+ Shot(car+boom,car+focus,45-3*settle);
+}
 else Dolly(116,119.45f,V(5.25f,19.45f,254),V(8,18.85f,254.4f),V(18.58f,20.16f,258),V(18.58f,20.16f,258),64,66);
 t=sequence.weatherTime;
 bool wind=t>=10&&t<51;
@@ -293,12 +380,13 @@ float Growth(int id)=>Ease(16.9f+id*.55f,23.9f+id*.55f,t);
  float px=(t-21)*4.7f-49+id*17;
  float pz=31+id*63;
  if(t>=32){px=(t-40)*10-64+id*36;pz=69-id*54;}
- if(t>31&&t<32&&i<12){
- // Feather each streak before it reaches the curb or wraps.
- float pass=Repeat(1.45f*t+.291f*i,1);
- q.position=pathOffset+V(33.04f+.93f*pass,.557f+.026f*Sin(i),12.50f+.2f*k);
- q.localScale=V(.43f,.118f,1)*(Ease(31.05f,31.97f,t)*Sin(PI*pass));
- q.rotation=ct.rotation*Quaternion.Euler(0,0,-8+11*k);continue;}
+ if(sequence.cameraTime>=28 && sequence.cameraTime<32 && i<12){
+ // Reuse the storm wisps for shallow drifting sand behind the bell.
+ float time=sequence.cameraTime;
+ float pass=Repeat(1.6f*time+.291f*i,1);
+ q.position=pathOffset+V(33.35f+.72f*k,.55f+.06f*seed(i+29),12.05f+1.3f*pass);
+ q.localScale=V(.32f,.047f,1)*(Ease(30.34f,30.96f,time)*Sin(PI*pass));
+ q.rotation=ct.rotation*Quaternion.Euler(0,0,-7+10*k);continue;}
  q.position=V(px+Sin(h*4+t*.78f)*h*4+10*h*h+Cos(theta)*r,.6f+scale*h*49+Sin(theta),pz+Cos(h*5+t*.8f)*h*5+Sin(theta)*r);
  q.rotation=ct.rotation*Quaternion.Euler(0,0,Sin(theta)*14+10);
  q.localScale=V(14+15*h,6+6*h,1)*scale*Ease(15,19,t)*(1-Ease(42,46,t))*Sin(PI*p);Grow(q,id,px,pz);
@@ -363,6 +451,16 @@ float Growth(int id)=>Ease(16.9f+id*.55f,23.9f+id*.55f,t);
          q.position=V(2+((i-8)%12)*7+9*(t-43)+k*6,11+(i%4)*6+2*Sin(t+i),39+18*r);
          q.localScale=Vector3.one*(17+14*k);
      }
+     continue;
+ }
+ // Reuse the existing storm billboards as low, wind-driven sheets. Keep
+ // the roofline readable and let the funnel cross in front of the columns.
+ if(burialShot && i<43){
+     float phase=Repeat(r+(t-39.66f)*(.135f+.064f*k),1);
+     float width=(9+12*k)*Sin(PI*phase);
+     q.position=V(-91+phase*95, .5f+rise*6.5f+1.4f*Sin(t*1.8f+i),54+22*seed(i+83));
+     q.rotation=ct.rotation*Quaternion.Euler(0,0,6*Sin(t+i));
+     q.localScale=V(width,width*(.19f+.11f*k),1);
      continue;
  }
  // Keep a rolling dust ceiling behind the landmarks through the burial.

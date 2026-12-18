@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+#if UNITY_EDITOR
+using UnityEngine;
 using ArabicSupport;
 
 public class ExpectedFixedText : MonoBehaviour
@@ -19,3 +20,5 @@ public class ExpectedFixedText : MonoBehaviour
 		Fixed = ArabicFixer.Fix(Unfixed, ShowTashkeel, UseHinduNumbers);
 	}
 }
+
+#endif

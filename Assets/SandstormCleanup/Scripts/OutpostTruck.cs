@@ -22,9 +22,12 @@ namespace SandstormCleanup
         [Range(20,30)] public float stopDistance = 25f;
         public float followDistance => 2f * stopDistance;
         float nextParkCheck;
-        Vector3 lastPlayerPosition;
-        float stationarySince;
-        bool approaching, trackingPlayer;
+        bool approaching;
+        float stalled, nextProbe;
+        Vector3 lastProgress;
+        int probe;
+        readonly Plane[] viewPlanes=new Plane[6];
+        public bool NeedsClearView {get;private set;}
         bool inDockLane;
         // Turn clear of the flag, then reverse on the intake centreline.
         Vector3 ApproachPoint => dock.position + dock.forward * 10.7f;
@@ -47,7 +50,7 @@ namespace SandstormCleanup
         }
         public Trip State { get; private set; }
         public float Cargo => bed.DepositedKg;
-        public bool CanLoad => (State == Trip.Following || Waiting) && Cargo < Capacity;
+        public bool CanLoad => State == Trip.Following && Cargo < Capacity;
         public bool CanSend => State == Trip.Following && Cargo > 0;
         public bool Waiting { get; private set; }
         readonly OutpostRoute route = new OutpostRoute();
@@ -78,8 +81,9 @@ namespace SandstormCleanup
         void Change(Trip state)
         {
             State = state;
+            ResetProgress();
             inDockLane = false;
-            trackingPlayer = approaching = false;
+            approaching = false;
             timer = nextRoute = 0;
             Waiting = false;
             route.Clear();
@@ -237,6 +241,65 @@ namespace SandstormCleanup
             return false;
         }
 
+        void ResetProgress()
+        {
+            lastProgress=transform.position;
+            stalled=nextProbe=0;
+            probe=0;
+            NeedsClearView=false;
+        }
+
+        // A rail fence or a deep excavation can disconnect whole components
+        // of the road grid. Only recover once normal path attempts have stalled.
+        bool RecoverRoute(Vector3 goal,bool hauling,float distance)
+        {
+            if((transform.position-lastProgress).sqrMagnitude>16f)
+                ResetProgress();
+            stalled+=Time.deltaTime;
+            if(stalled<10f || Time.time<nextProbe)return false;
+            // Already inside the normal follow band: park instead of
+            // relocating a truck the player can walk to.
+            if(!hauling && distance<followDistance)
+            {
+                Change(Trip.Following);
+                return true;
+            }
+            nextProbe=Time.time+.1f;
+            var eye=save.player.player.view;
+            GeometryUtility.CalculateFrustumPlanes(eye,viewPlanes);
+            bool Visible(Vector3 p)=>GeometryUtility.TestPlanesAABB(viewPlanes,
+                new Bounds(p+Vector3.up*2f,new Vector3(11,6,11)));
+            NeedsClearView=Visible(transform.position);
+            if(NeedsClearView)return false;
+            // Four probes per batch, no global scan or extra path search.
+            for(int i=0;i<(hauling?1:4);i++)
+            {
+                Vector3 candidate=goal;
+                if(!hauling)
+                {
+                    int index=probe++%128;
+                    float angle=(index%32)*137.508f*Mathf.Deg2Rad;
+                    float radius=stopDistance+(index/32)*6f;
+                    if(radius>=followDistance)continue;
+                    candidate+=new Vector3(Mathf.Sin(angle),0,Mathf.Cos(angle))*radius;
+                }
+                if(!route.Ground(candidate,this,out var safe))continue;
+                if(Visible(safe)){NeedsClearView=true;continue;}
+                transform.position=safe;
+                route.Clear();
+                route.ResetObstacles();
+                nextRoute=nextParkCheck=0;
+                Waiting=false;
+                ResetProgress();
+                // Keep the actual cargo. Normal dock travel and tipping pay it once.
+                if(hauling)inDockLane=true;
+                else if(Vector3.Distance(new Vector3(goal.x,safe.y,goal.z),safe)<=followDistance)
+                    Change(Trip.Following);
+                return true;
+            }
+            return false;
+        }
+
         void DriveDockLane()
         {
             transform.rotation=Quaternion.RotateTowards(transform.rotation,dock.rotation,240f*Time.deltaTime);
@@ -277,7 +340,8 @@ namespace SandstormCleanup
                 float amount = Cargo;
                 machine.Deposit(amount);
                 bed.RestoreDeposit(0);
-                save.upgrades.ChangeCoins(amount * save.upgrades.tool.coinsPerKg);
+                if(save.campaign && save.campaign.Ready)save.campaign.Sale(amount,true);
+                else save.upgrades.ChangeCoins(amount * save.upgrades.tool.coinsPerKg);
                 Change(Trip.Returning);
                 inDockLane=true;
                 save.SaveInBackground();
@@ -294,26 +358,16 @@ namespace SandstormCleanup
             float stop = hauling ? .6f : stopDistance;
             if (!hauling)
             {
-                // Small controller settling movements shouldn't keep restarting the wait.
-                if (!trackingPlayer || (goal-lastPlayerPosition).sqrMagnitude > .0001f)
-                {
-                    trackingPlayer = true;
-                    lastPlayerPosition = goal;
-                    stationarySince = Time.time;
-                    route.Clear();
-                    nextRoute = 0;
-                    Waiting = false;
-                }
+                // Keep following a moving player. Replan below when the goal has
+                // moved materially, without cancelling a search every frame.
                 if (distance <= stop + .01f) approaching = false;
-                else if (Time.time - stationarySince >= .3f &&
-                         (State == Trip.Returning || distance >= Mathf.Max(stop + .1f, followDistance)))
-                    approaching = true;
-
-                if (!approaching || Time.time - stationarySince < .3f)
+                else if (State == Trip.Returning || distance >= followDistance) approaching = true;
+                if (!approaching)
                 {
-                    if (!approaching && State == Trip.Returning && distance <= stop + .01f)
-                        Change(Trip.Following);
-                    if (!approaching && route.HasPath) route.Clear();
+                    ResetProgress();
+                    if (State == Trip.Returning) Change(Trip.Following);
+                    if (route.Searching || route.HasPath) route.Clear();
+                    Waiting = false;
                     return;
                 }
             }
@@ -328,6 +382,7 @@ namespace SandstormCleanup
                 return;
             }
 
+            if (RecoverRoute(goal,hauling,distance))return;
             if (!route.Searching && Time.time >= nextRoute &&
                 (!route.HasPath || (goal-plannedGoal).sqrMagnitude > 36))
             {
@@ -338,6 +393,9 @@ namespace SandstormCleanup
             if (route.Searching)
             {
                 route.Step(this);
+                // Allow a completed search some driving time even when the player
+                // travelled more than six metres during the search.
+                if (!route.Searching && route.HasPath) nextRoute = Time.time + .6f;
                 if (!route.Searching && !route.HasPath)
                 {
                     route.ResetObstacles();

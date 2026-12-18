@@ -39,6 +39,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Sand_Miner_PNG
     second: {fileID: 2100000, guid: 33ea9e3277b1f0043aad7099ff954221, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Sand_Miner_PNG.001
+    second: {fileID: 2100000, guid: 33ea9e3277b1f0043aad7099ff954221, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Sand_Miner_PNG.003
+    second: {fileID: 2100000, guid: 33ea9e3277b1f0043aad7099ff954221, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

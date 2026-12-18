@@ -8,9 +8,12 @@ namespace SandstormCleanup
     public sealed class VacuumGun : MonoBehaviour
     {
         public FactoryVacuumGun original;
+        internal OutpostCampaign campaign;
         [SerializeField] Mesh shovel,wideHead,discHead;
         MeshFilter viewMesh;
         Mesh starter;
+        internal bool AwaitingIssue;
+        internal Mesh DisplayHead(int index)=>index==0?starter:index==1?wideHead:discHead;
         Vector3 starterPosition,starterLip;
         Quaternion starterRotation,starterLipRotation;
         int equipped=-1;
@@ -40,6 +43,7 @@ namespace SandstormCleanup
         }
         public Material particleMaterial;
         public float Stored;
+        readonly Collider[] seams=new Collider[16];
         public bool autoVacuum=false;
         public bool touchHeld;
         public bool DumpHeld { get; set; }
@@ -49,9 +53,12 @@ namespace SandstormCleanup
         public Mode State {get;private set;}
         public SandSurface Target {get;private set;}
         public DeepSandBurial BurialTarget {get;private set;}
+        // Match the HUD's one decimal place without adding sand or rounding sale credits.
+        public bool TankFull=>Stored>=Capacity-.05f;
         public float Capacity=>upgrades.TankCapacity(upgrades.VacuumTier);
-        public float Range=>(UsingShovel?4.5f:upgrades.tool.range*(upgrades.VacuumTier==1?.5f:1f))*upgrades.Stat(0);
-        public float Radius=>UsingShovel?1.5f:upgrades.tool.radius*Mathf.Sqrt(upgrades.Stat(0));
+        GunLocker Locker=>upgrades.locker;
+        public float Range=>Locker?Locker.Reach(Locker.Equipped):(UsingShovel?4.5f:upgrades.tool.range*(upgrades.VacuumTier==1?.5f:1f))*upgrades.Stat(0);
+        public float Radius=>Locker?Locker.BrushRadius:UsingShovel?1.5f:upgrades.tool.radius*Mathf.Sqrt(upgrades.Stat(0));
         bool campEnabled;
         void Awake()=>campEnabled=MinerCamp.Active(this);
         bool Protected(Vector3 point)=>campEnabled && MinerCamp.Contains(point);
@@ -79,8 +86,17 @@ namespace SandstormCleanup
             ringBlock.SetVector(MeshRing,value);
             ringRenderer.SetPropertyBlock(ringBlock);
         }
+        static readonly int AxisId=Shader.PropertyToID("_VacuumBrushAxis");
+        Vector3 BrushAxis()
+        {
+            if(!Locker || Locker.Current.depthRatio>=1)return Vector3.zero;
+            var ahead=original.player.view.transform.forward;
+            float ratio=Locker.Current.depthRatio;
+            return new Vector3(ahead.x,0,ahead.z).normalized*Mathf.Sqrt(1/(ratio*ratio)-1);
+        }
         void ShowBrush(bool visible)
         {
+            if(visible)Shader.SetGlobalVector(AxisId,BrushAxis());
             bool terrain=visible && BurialTarget;
             if(terrain || terrainRingVisible)Shader.SetGlobalVector(TerrainRing,terrain?brush:Vector4.zero);
             terrainRingVisible=terrain;
@@ -115,7 +131,7 @@ namespace SandstormCleanup
             dumpAudio.loop=true;
             dumpAudio.playOnAwake=false;
             dumpAudio.volume=0;
-            yield return null;original.Select(true);
+            yield return null;if(!AwaitingIssue)original.Select(true);
         }
         void SetupSeal()
         {
@@ -238,7 +254,13 @@ namespace SandstormCleanup
             original.SandSuction=false;
             Target=null;
             BurialTarget=null;
-            State=Stored>=Capacity-.001f?Mode.Full:Mode.Ready;
+            State=TankFull?Mode.Full:Mode.Ready;
+            if(AwaitingIssue)
+            {
+                DumpHeld=touchHeld=false;
+                DumpTarget=null;
+                return;
+            }
             var input=original.player.input;
             var mouse=Mouse.current;
             var right=mouse?.rightButton;
@@ -298,11 +320,11 @@ namespace SandstormCleanup
             Target=hit.collider.GetComponent<SandSurface>();
             BurialTarget=hit.collider.GetComponent<DeepSandBurial>();
             if(Target && Target.VacuumOnly && UsingShovel){Target=null;return;}
-            if(!(Target||BurialTarget))return;
+            if(!(Target||BurialTarget) && !TunnelRock(hit))return;
             // Deposited heaps are render-only meshes. Don't preview or dig through them.
             var aim=new Ray(view.position,view.forward);
             if(PileBlocksAim(aim,hit.distance))return;
-            if(BurialTarget?hit.point.y>BurialTarget.excavationFloor+.01f:Target.RemainingMass>0)
+            if(BurialTarget?hit.point.y>BurialTarget.excavationFloor+.01f:Target && Target.RemainingMass>0)
             {
                 float radius=BurialTarget?BurialTarget.BrushRadius(Radius,UsingShovel):Radius;
                 brush=new Vector4(hit.point.x,hit.point.y,hit.point.z,radius*radius);
@@ -331,10 +353,10 @@ namespace SandstormCleanup
             if(Time.time>=nextStroke)
             {
                 nextStroke=Time.time+.05f;
-                float mass=CleanAt(hit,upgrades.tool.kilogramsPerSecond*upgrades.Stat(1)*.05f);
+                float mass=CleanAt(hit,(Locker?Locker.Power(Locker.Equipped):upgrades.tool.kilogramsPerSecond*upgrades.Stat(1))*.05f);
                 if(mass>0){effects.Collect(hit.point,hit.normal,Radius);Haptic();}
             }
-            if(Stored<Capacity-.001f&&Time.time<nextStroke&&RemovedLastStroke>0)
+            if(!TankFull&&Time.time<nextStroke&&RemovedLastStroke>0)
             {State=Mode.Suction;original.SandSuction=true;}
         }
         bool PileBlocksAim(Ray aim,float distance)
@@ -347,21 +369,55 @@ namespace SandstormCleanup
         }
         void Pour(DumpsterZone bin)
         {
-            if(UnloadInto(bin,Time.deltaTime*upgrades.tool.dumpPerSecond)<=0)return;
+            if(UnloadInto(bin,Time.deltaTime*(Locker?Mathf.Max(upgrades.tool.dumpPerSecond,Capacity*.25f):upgrades.tool.dumpPerSecond))<=0)return;
             State=Mode.Dumping;
             effects.Dump(bin.SandLandingPoint,Time.deltaTime);
             Haptic();
             if(Stored<=0)DumpHeld=rightHeld=false;
         }
+        // The cliff shares the portal footprint. It has no sand component
+        // of its own, but a contact there can reach the adjacent tunnel seam.
+        bool TunnelRock(RaycastHit hit)
+        {
+            if(UsingShovel || !campaign || !campaign.HasPin || !(hit.collider is MeshCollider) || hit.rigidbody)return false;
+            var site=campaign.Active;
+            return (site.Code=="D1" || site.Code=="D2") && site.Contains(hit.point,.25f);
+        }
         public float CleanAt(RaycastHit hit,float budget)
         {
+            if(AwaitingIssue)return 0;
             // Only collider hits in range enter here; geometry blocks suction behind walls.
             var surface=hit.collider?hit.collider.GetComponent<SandSurface>():null;
             var burial=hit.collider?hit.collider.GetComponent<DeepSandBurial>():null;
-            if((!surface&&!burial)||Protected(hit.point)||(surface && surface.VacuumOnly && UsingShovel)||
+            if((!surface&&!burial&&!TunnelRock(hit))||Protected(hit.point)||(surface && surface.VacuumOnly && UsingShovel)||
                Vector3.Distance(original.player.view.transform.position,hit.point)>Range+.1f){RemovedLastStroke=0;return 0;}
             float available=Mathf.Min(budget,Mathf.Max(0,Capacity-Stored));
-            float amount=burial?burial.Remove(hit.point,Radius,available,UsingShovel):surface.Remove(hit.point,Radius,available);
+            // The bar spans camera-right. Normalize inside the original mass budget.
+            Vector3 axis=BrushAxis();
+            float amount=burial?burial.Remove(hit.point,Radius,available,UsingShovel,axis):surface?surface.Remove(hit.point,Radius,available,axis):0;
+            // A vacuum stroke also lifts trapped sand from the same site footprint.
+            // The main hit, stacked geometry and terrain share one tank and stroke budget.
+            var job=campaign && campaign.HasPin?campaign.Active:null;
+            if(job && job.rule==ContractSite.Rule.Cleanup && !UsingShovel && amount<available && job.Contains(hit.point,.25f))
+            {
+                if(!burial)amount+=campaign.Terrain.Remove(hit.point,Radius,available-amount,false,axis);
+                if(amount<available)amount+=job.Sweep(hit.point,Radius,axis,available-amount);
+            }
+            // At a seam the first collider can be a clean curb, hiding the
+            // remaining coating on the adjacent post, wall or paving. Only
+            // probe a small neighbourhood after the main stroke runs dry.
+            if(!UsingShovel && amount<=0 && available>0 && (surface || burial))
+            {
+                float reach=Mathf.Min(2.25f,Radius);
+                int count=Physics.OverlapSphereNonAlloc(hit.point,reach,seams,QueryMask,QueryTriggerInteraction.Ignore);
+                for(int i=0;i<count;i++)
+                {
+                    if(seams[i]==hit.collider || !seams[i].TryGetComponent<SandSurface>(out var other) ||
+                        other==surface || other.RemainingMass<=0)continue;
+                    amount=other.Remove(hit.point,reach,available,axis);
+                    if(amount>0)break;
+                }
+            }
             Stored+=amount;RemovedLastStroke=amount;return amount;
         }
         public float Unload(float budget)
@@ -377,6 +433,7 @@ namespace SandstormCleanup
             float amount=Mathf.Min(Stored,budget);
             bool loadingTruck=truck && bin==truck.bed;
             if(loadingTruck)amount=Mathf.Min(amount,truck.Capacity-truck.Cargo);
+            else if(campaign)campaign.Sale(amount,false);
             else upgrades.ChangeCoins(amount*upgrades.tool.coinsPerKg);
             Stored-=amount;
             bin.Deposit(amount);

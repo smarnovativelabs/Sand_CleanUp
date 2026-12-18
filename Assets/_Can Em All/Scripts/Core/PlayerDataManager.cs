@@ -213,6 +213,10 @@ public class PlayerData
     public bool sandCashImported;
     [System.Runtime.Serialization.OptionalField]
     public double sandCashRemainder;
+    [System.Runtime.Serialization.OptionalField] public string[] restorationReceipts;
+    [System.Runtime.Serialization.OptionalField] public double sandDirectKg;
+    [System.Runtime.Serialization.OptionalField] public double sandTruckKg;
+    [System.Runtime.Serialization.OptionalField] public string sandArmory;
     public int playerBlitz;
     public int playerXP;
     public int playerHealth;

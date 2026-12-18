@@ -7,7 +7,7 @@ namespace SandstormCleanup
     {
         [Serializable] public class SurfaceRecord {public string id,mask;}
         [Serializable] public class BinRecord {public string id;public float kilograms;}
-        [Serializable] public class Data {public int version=1;public float coins,tank;public int[] levels;public Vector3 position;public SurfaceRecord[] surfaces;public DeepSandBurial.Snapshot burial;public BinRecord[] bins;public float truckCargo;public int truckState,truckLevel;public Vector3 truckPosition;}
+        [Serializable] public class Data {public int armoryVersion;public GunLocker.Record armory;public OutpostCampaign.Record campaign;public int lesson,findMask;public int version=1;public float coins,tank;public int[] levels;public Vector3 position;public SurfaceRecord[] surfaces;public DeepSandBurial.Snapshot burial;public BinRecord[] bins;public float truckCargo;public int truckState,truckLevel;public Vector3 truckPosition;}
         public UnityEngine.Playables.PlayableDirector openingDirector;
         public SandSurface[] surfaces;
         public DeepSandBurial burial;
@@ -18,6 +18,9 @@ namespace SandstormCleanup
         public string saveSlot="SandstormCity-v1";
         public string FilePath=>Path.Combine(Application.persistentDataPath,saveSlot+".json");
         bool loaded;
+        [SerializeField] OutpostTutorial sceneTutorial;
+        public OutpostCampaign campaign;
+        internal OutpostTutorial Tutorial {get;private set;}
         public RidgeOpening Opening { get; private set; }
         public void PlayOpening()
         {
@@ -53,6 +56,18 @@ namespace SandstormCleanup
                 }
             }
             while(Opening)yield return null;
+            if(MinerCamp.Active(this) && burial && (persistence || arrival))
+            {
+                Tutorial=sceneTutorial;
+                if(Tutorial)
+                {
+                    if(campaign)campaign.Initialize(this,Tutorial);
+                    Tutorial.Initialize(this);
+                    if(campaign)campaign.Restore(null);
+                }
+                else Debug.LogError("Missing Outpost tutorial scene reference",this);
+            }
+            if(upgrades.locker)upgrades.locker.Restore(null,false);
             if(persistence)Load();
             loaded=true;
             InvokeRepeating(nameof(SaveInBackground),30,30);
@@ -64,8 +79,12 @@ namespace SandstormCleanup
         System.Threading.Tasks.Task pendingSave;
         bool saveQueued;
         int nextSequence,writtenSequence;
+        // On the first write after recovery, keep the known-good backup intact.
+        string damagedPath;
         void Update(){if(saveQueued&&(pendingSave==null||pendingSave.IsCompleted)){saveQueued=false;SaveInBackground();}}
         /// <summary>Saves without blocking gameplay. Use Save() when the file must exist before continuing.</summary>
+        // An idle city checkpoint already writes the wallet synchronously.
+        internal bool CheckpointBusy=>!persistence || !loaded || (pendingSave!=null && !pendingSave.IsCompleted);
         public void SaveInBackground()
         {
             if(pendingSave!=null&&!pendingSave.IsCompleted){saveQueued=true;return;}
@@ -78,7 +97,7 @@ namespace SandstormCleanup
             if(!persistence||!loaded)return null;
             try{
                 if(upgrades.wallet)upgrades.wallet.SavePlayerData();
-                var data=new Data{coins=upgrades.wallet?0:upgrades.Coins,tank=vacuum.Stored,levels=(int[])upgrades.levels.Clone(),position=player.player.transform.position,surfaces=new SurfaceRecord[surfaces.Length]};
+                var data=new Data{armoryVersion=upgrades.locker?1:0,armory=upgrades.locker?upgrades.locker.Capture():null,campaign=campaign?campaign.Capture():null,lesson=Tutorial?Tutorial.Progress:0,findMask=Tutorial?Tutorial.Mask:0,coins=upgrades.wallet?0:upgrades.Coins,tank=vacuum.Stored,levels=(int[])upgrades.levels.Clone(),position=player.player.transform.position,surfaces=new SurfaceRecord[surfaces.Length]};
                 var job=new Job{data=data,ids=new string[surfaces.Length],masks=new byte[surfaces.Length][],path=FilePath,sequence=++nextSequence};
                 for(int i=0;i<surfaces.Length;i++){job.ids[i]=surfaces[i].id;job.masks[i]=surfaces[i].CaptureBytes();}
                 if(burial)data.burial=burial.Capture();
@@ -107,7 +126,9 @@ namespace SandstormCleanup
                     // Never let an older background save overwrite a newer one.
                     if(job.sequence<writtenSequence)return;
                     string path=job.path;File.WriteAllText(path+".tmp",json);
-                    if(File.Exists(path))File.Replace(path+".tmp",path,path+".bak");else File.Move(path+".tmp",path);
+                    if(File.Exists(path))File.Replace(path+".tmp",path,path+(path==damagedPath?".corrupt":".bak"));
+                    else File.Move(path+".tmp",path);
+                    if(path==damagedPath)damagedPath=null;
                     writtenSequence=job.sequence;
                 }
             }catch(Exception e){Debug.LogWarning("City save failed: "+e.Message);}
@@ -126,21 +147,60 @@ namespace SandstormCleanup
             var job=Capture();if(job==null)return;
             Write(job);
         }
+        static Data ReadCheckpoint(string path)
+        {
+            try
+            {
+                var data=JsonUtility.FromJson<Data>(File.ReadAllText(path));
+                if(data==null || data.version!=1 || data.levels==null || data.levels.Length!=4)return null;
+                // Reject damaged masks before applying any terrain, wallet or mission changes.
+                if(data.surfaces!=null)
+                {
+                    byte[] scratch=Array.Empty<byte>();
+                    foreach(var record in data.surfaces)
+                    {
+                        if(record==null || string.IsNullOrEmpty(record.mask))return null;
+                        int size=record.mask.Length/4*3;
+                        if(scratch.Length<size)scratch=new byte[size];
+                        if(!Convert.TryFromBase64String(record.mask,scratch,out int bytes) || bytes==0)return null;
+                    }
+                }
+                return data;
+            }
+            catch(ArgumentException){return null;}
+            catch(IOException){return null;}
+        }
+
         public void Load()
         {
             WaitForPendingSave();
             if(!File.Exists(FilePath))return;
             try{
-                var data=JsonUtility.FromJson<Data>(File.ReadAllText(FilePath));
-                if(data==null||data.version!=1||data.levels==null||data.levels.Length!=4)return;
+                string source=FilePath;
+                var data=ReadCheckpoint(source);
+                if(data==null)
+                {
+                    source+=".bak";
+                    if(File.Exists(source))data=ReadCheckpoint(source);
+                    if(data==null)
+                    {
+                        Debug.LogWarning("City checkpoint is invalid and no usable backup was found.");
+                        return;
+                    }
+                    lock(fileLock)damagedPath=FilePath;
+                    Debug.LogWarning("Invalid city checkpoint. Restored the previous backup.");
+                }
+                if(upgrades.locker && data.armoryVersion==0 && !File.Exists(FilePath+".pre-armory"))
+                    File.Copy(source,FilePath+".pre-armory");
                 if(burial&&data.burial!=null)burial.Restore(data.burial);
                 if(data.surfaces!=null)foreach(var record in data.surfaces)foreach(var surface in surfaces)if(surface.id==record.id){surface.Restore(record.mask);break;}
                 if(upgrades.wallet)upgrades.wallet.ImportSandCash(data.coins);
                 else upgrades.Coins=Mathf.Max(0,data.coins);
                 for(int i=0;i<4;i++)upgrades.levels[i]=Mathf.Clamp(data.levels[i],0,upgrades.tool.maximumLevel);
+                if(upgrades.locker)upgrades.locker.Restore(data.armoryVersion==0?null:data.armory,true);
                 // An existing Gun 1 tank can exceed the reduced capacity until unloaded.
                 float loadLimit=upgrades.VacuumTier==1?Mathf.Max(vacuum.Capacity,9000f*upgrades.Stat(2)):vacuum.Capacity;
-                vacuum.Stored=float.IsFinite(data.tank)?Mathf.Clamp(data.tank,0,loadLimit):0;
+                vacuum.Stored=float.IsFinite(data.tank)?Mathf.Clamp(data.tank,0,upgrades.locker?float.MaxValue:loadLimit):0;
                 // Do not restore legacy pile records. New scene instances always start empty;
                 // loading other progress mid-session must not erase this session's deposits.
                 // Start at the outpost, but let deliveries already in transit resume their route.
@@ -151,6 +211,8 @@ namespace SandstormCleanup
                         ? vacuum.truck.transform.position : data.truckPosition;
                     vacuum.truck.Restore(data.truckCargo,data.truckState,parking,data.truckLevel);
                 }
+                if(Tutorial)Tutorial.Restore(data.lesson,data.findMask);
+                if(Tutorial && campaign)campaign.Restore(data.campaign);
                 if(campStart){player.Teleport(player.spawn);return;}
                 if(float.IsFinite(data.position.x)&&float.IsFinite(data.position.y)&&float.IsFinite(data.position.z)&&Mathf.Abs(data.position.x)<500&&Mathf.Abs(data.position.z)<500&&data.position.y>-5&&data.position.y<200)
                 {

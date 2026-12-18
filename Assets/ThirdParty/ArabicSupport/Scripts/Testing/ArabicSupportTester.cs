@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+#if UNITY_EDITOR
+using UnityEngine;
 using UnityEngine.Assertions;
 using System.Collections;
 
@@ -16,3 +17,5 @@ public class ArabicSupportTester : MonoBehaviour {
 		}
 	}
 }
+
+#endif

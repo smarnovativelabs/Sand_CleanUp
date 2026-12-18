@@ -1,0 +1,203 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using static SandstormCleanup.SandHudArt;
+
+namespace SandstormCleanup
+{
+    public sealed partial class GunLocker
+    {
+        [Header("Outpost cupboard")]
+        public Button action,buyOnly,focus;
+        [Range(.3f,1)] public float focusScale=.58f;
+        bool precise;
+        public float BrushRadius=>precise && Equipped==0?Mathf.Max(4,Radius(0)*focusScale):Radius(Equipped);
+        internal void RefreshFocus()
+        {
+            bool available=Owned(0) && Equipped==0 && !save.vacuum.AwaitingIssue && save.Tutorial;
+            if(focus.gameObject.activeSelf!=available)focus.gameObject.SetActive(available);
+        }
+        void ToggleFocus()
+        {
+            precise=!precise;
+            focus.image.sprite=Art(precise?Glyph.Gold:Glyph.Teal);
+            var label=focus.GetComponentInChildren<TMP_Text>(true);
+            label.text=precise?"Focused":"Focus";
+            label.color=precise?Ink:Cream;
+        }
+        public TMP_Text actionText,description,equippedLabel,shelfTitle;
+        public Button[] shelf;
+        [Header("Upgrades")]
+        public GameObject upgradePanel,question;
+        public RectTransform card;
+        public Button[] tabs,plus;
+        public TMP_Text[] captions,values,costs;
+        public TMP_Text heading,proposal;
+        public Button approve,cancel;
+        int slot,tab,pending=-1,quote,shownRevision;
+        bool training,dirty=true;
+        float lastCash=-1;
+        int lastTruck=-1,lastCeiling=-1;
+        static readonly string[] tracks={"Range & width","Suction power","Tank capacity","Move speed","Truck capacity"};
+        void Awake()
+        {
+            focus.gameObject.SetActive(false);
+            focus.onClick.AddListener(ToggleFocus);
+            upgradePanel.SetActive(false);
+            question.SetActive(false);
+            buyOnly.onClick.AddListener(()=>Trade(false));
+            for(int i=0;i<tabs.Length;i++)
+            {
+                int index=i;
+                tabs[i].onClick.AddListener(()=>Choose(index));
+            }
+            cancel.onClick.AddListener(Dismiss);
+            approve.onClick.AddListener(ConfirmUpgrade);
+        }
+        internal void InspectShelf(int id,bool issue,bool issued)
+        {
+            for(int i=0;i<shelf.Length;i++)
+            {
+                var tag=Owned(i)?i==Equipped && issued?"Equipped":"Owned":Unlocked(i)?i==0?"Free":"Available":"Locked";
+                shelf[i].GetComponentInChildren<TMP_Text>(true).text=models[i].label+"\n<size=72%>"+tag+"</size>";
+            }
+            slot=id;training=issue;shownRevision=Revision;
+            Model m=models[id];
+            bool owned=Owned(id),locked=!Unlocked(id);
+            bool equipped=owned && Equipped==id && issued;
+            string stats=$"{Power(id):N0} kg/s   •   {Reach(id):0.#} m reach   •   {Tank(id):N0} kg";
+            string levels=$"Power {Level(id,1)}   /   Range & width {Level(id,0)}   /   Tank {Level(id,2)}\nBrush radius   {Radius(id):0.#} m";
+            string detail=owned?levels:locked?"Locked   /   "+m.reason:id==0?"Free company issue":$"Buy {m.label} for {m.price:N0} coins?";
+            if(locked)detail+=$"\nPrice   {m.price:N0} coins";
+            else if(!owned && id>0)
+            {
+                float balance=Manager.Coins-m.price;
+                detail+=balance<0?$"\n{-balance:N0} more needed":$"\nWallet   {Manager.Coins:N0}   →   {balance:N0}";
+            }
+            shelfTitle.text=stats;
+            if(owned && save.vacuum.Stored>Tank(id))
+                detail+=$"\n<color=#FFCB63>{save.vacuum.Stored-Tank(id):N0} kg over capacity   •   Unload at intake</color>";
+            description.text=detail;
+            equippedLabel.text=issued?$"Equipped   /   {Current.label}       •       {Manager.Coins:N0} coins":"Select Standard to begin";
+            action.gameObject.SetActive(true);
+            actionText.text=issue && id!=0?"Claim Standard first":locked?"Locked":
+                equipped?"Equipped":owned?"Equip":id==0?"Claim free":"Buy and equip";
+            action.interactable=(!issue || id==0) && !equipped && !locked && (owned || Manager.Coins>=m.price);
+            bool buy=!owned && !locked && id>0 && !issue;
+            buyOnly.gameObject.SetActive(buy);
+            buyOnly.interactable=buy && Manager.Coins>=m.price;
+            var rt=(RectTransform)action.transform;
+            rt.anchoredPosition=new Vector2(buy?-119:0,-132);
+            rt.sizeDelta=new Vector2(buy?256:358,62);
+        }
+        internal void CabinetAction()
+        {
+            if(!action.interactable || !save.Tutorial.Modal)return;
+            if(!Unlocked(slot))return;
+            Trade(true);
+        }
+        void Trade(bool equip)
+        {
+            if(!save.Tutorial.Modal || (training && slot!=0) || (!equip && Owned(slot)))return;
+            bool claimed=Acquire(slot,equip,shownRevision);
+            if(equip && (claimed || training && slot==0 && Owned(0)))save.Tutorial.EquippedGun(models[slot].label);
+            else save.Tutorial.RedrawShelf(slot);
+        }
+        internal void SetPanel(bool open)
+        {
+            Dismiss();
+            if(!open)return;
+            tab=Equipped;
+            FitWorkshop();
+            dirty=true;
+        }
+        void FitWorkshop()
+        {
+            var area=((RectTransform)card.parent).rect;
+            var size=card.rect.size;
+            float fit=Mathf.Min(1,Mathf.Min(area.height/(size.y+24),area.width/(size.x+24)));
+            if(!Mathf.Approximately(card.localScale.x,fit))card.localScale=Vector3.one*fit;
+        }
+        void SetPrice(int index,string price,bool available)
+        {
+            var cost=costs[index];
+            cost.text=price;
+            cost.color=available?Color.white:price=="MAX" || price=="—"?Mint:new Color32(255,100,95,255);
+            plus[index].interactable=available;
+            var coin=(RectTransform)cost.transform.parent.Find("Coin");
+            if(coin)
+            {
+                float width=Mathf.Min(cost.preferredWidth,cost.rectTransform.rect.width);
+                coin.anchoredPosition=new Vector2(cost.rectTransform.anchoredPosition.x+cost.rectTransform.rect.width*.5f-width-coin.rect.width*.7f,0);
+            }
+        }
+        void Choose(int id)
+        {
+            if(question.activeSelf)return;
+            tab=id;dirty=true;RefreshRows();
+        }
+        string Value(int id,int stat,int next=0)
+        {
+            if(stat==3)return $"+{movementBonus[Mathf.Min(movementBonus.Length-1,state.movement+next)]:P0}";
+            float f=Mathf.Pow(growth,Level(id,stat)+next);
+            var m=models[id];
+            return stat switch {
+                0=>$"{m.reach*f:0.#} m  /  {m.radius*Mathf.Sqrt(f):0.#} m radius",
+                1=>$"{basePower*f:N0} kg/s",
+                _=>$"{m.tank*f:N0} kg"
+            };
+        }
+        internal void RefreshRows()
+        {
+            FitWorkshop();
+            var truck=save.vacuum.truck;
+            int ceiling=0;
+            while(ceiling<gates.Length && Cleared(gates[ceiling]))ceiling++;
+            if(!dirty && lastCash==Manager.Coins && lastTruck==truck.Level && lastCeiling==ceiling && shownRevision==Revision)return;
+            dirty=false;lastCash=Manager.Coins;lastTruck=truck.Level;lastCeiling=ceiling;shownRevision=Revision;
+            heading.text="WORKSHOP";
+            for(int i=0;i<3;i++)
+            {
+                tabs[i].image.color=i==tab?Color.white:new Color32(140,164,180,255);
+                var label=tabs[i].GetComponentInChildren<TMP_Text>(true);
+                label.color=i==tab?Amber:Color.white;
+                label.text=models[i].label+(Owned(i)?i==Equipped?"   •   Equipped":"   •   Owned":Unlocked(i)?"   •   Buy":"   •   Locked");
+            }
+            for(int i=0;i<5;i++)
+            {
+                bool haul=i==4;
+                int price=haul?truck.NextCost:Price(tab,i);
+                string gate=haul?"":Gate(tab,i);
+                string title=tracks[i].ToUpperInvariant();
+                if(i<3 && !Owned(tab))
+                {
+                    captions[i].text=title;
+                    values[i].text=i==0?models[tab].reason:i==1?$"Outpost cupboard   •   {models[tab].price:N0} coins":Value(tab,i)+" base tank";
+                    SetPrice(i,"—",false);continue;
+                }
+                int level=haul?truck.Level:Level(tab,i);
+                string value=haul?$"{truck.Capacity:N0} kg":Value(tab,i);
+                captions[i].text=$"{title}  <color=#FFCB63>Level {level}</color>";
+                if(haul && price>0)value+=$" → {truck.Capacity+truck.baseCapacity:N0} kg";
+                values[i].text=value+(gate!=""?"   /   After "+gate.Substring(gate.IndexOf('.')+1):"");
+                SetPrice(i,price>0?price.ToString("N0"):"MAX",haul?price>0 && Manager.Coins>=price:CanUpgrade(tab,i));
+            }
+        }
+        internal void AskUpgrade(int stat)
+        {
+            if(!upgradePanel.activeInHierarchy || pending>=0 || !CanUpgrade(tab,stat))return;
+            pending=stat;quote=Revision;
+            int cost=Price(tab,stat);
+            string label=stat==3?"Shared":models[tab].label;
+            proposal.text=$"{label}   /   {tracks[stat]}   •   Lv {Level(tab,stat)+1}\n{Value(tab,stat)}   →   {Value(tab,stat,1)}\n{cost:N0} coins   /   Balance after   {Manager.Coins-cost:N0}";
+            question.SetActive(true);question.transform.SetAsLastSibling();
+        }
+        void Dismiss(){pending=-1;question.SetActive(false);}
+        void ConfirmUpgrade()
+        {
+            if(pending<0)return;
+            Upgrade(tab,pending,quote);
+            Dismiss();dirty=true;RefreshRows();
+        }
+    }
+}

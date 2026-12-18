@@ -9,7 +9,7 @@ namespace SandstormCleanup
     [DefaultExecutionOrder(100)] // Sample after OutpostTruck.LateUpdate moves the truck.
     public sealed class SandSurveyUI : MonoBehaviour
     {
-        const int Resolution=256, CampRows=16;
+        const int Resolution=256, CampRows=36;
         int side, margin;
         static readonly int Reveal=Shader.PropertyToID("_SandRevealAmount");
         static readonly int Floor=Shader.PropertyToID("_SandRevealFloor");
@@ -17,10 +17,15 @@ namespace SandstormCleanup
         VacuumGun vacuum;
         [SerializeField] GameObject mapPanel;
         [SerializeField] RectTransform mapRect,playerMarker,truckMarker,machineMarker;
+        [SerializeField] RectTransform playerTag,truckTag,machineTag;
         [SerializeField] RectTransform[] binMarkers;
         Bounds[] structures;
         Bounds world;
         Texture2D mapTexture;
+        RectTransform jobPin,wallPin;
+        readonly System.Collections.Generic.List<(ContractSite site,GameObject label)> landmarks=new();
+        float nextDiscovery;
+        string pinned;
         RectTransform station,stationTruck,stationPlayer;
         TMP_Text cleared;
         float nextStationCheck;
@@ -76,11 +81,69 @@ namespace SandstormCleanup
             side=Resolution+2*margin;
             pixels=new Color32[side*side];
             mapTexture=new Texture2D(side,side,TextureFormat.RGBA32,false,true);
-            mapTexture.name="Live sand coverage map";mapTexture.filterMode=FilterMode.Point;mapTexture.wrapMode=TextureWrapMode.Clamp;
-            for(int i=0;i<pixels.Length;i++)pixels[i]=new Color32(36,59,64,255);
+            mapTexture.name="Live sand coverage map";mapTexture.filterMode=FilterMode.Bilinear;mapTexture.wrapMode=TextureWrapMode.Clamp;
             mapTexture.SetPixels32(pixels);mapTexture.Apply(false,false);
             mapRect.GetComponent<RawImage>().texture=mapTexture;
-            if(save.burial && MinerCamp.Active(save))BuildStation();
+            if(save.burial && MinerCamp.Active(save))
+            {
+                AddCampLabels();
+                BuildStation();
+            }
+        }
+
+        RectTransform SiteLabel(string text,float x,float z,float drop,float width,Color color)
+        {
+            var pin=Marker(text,mapRect,color,4);
+            Place(pin,new Vector3(x,0,z));
+            var badge=Box(pin,"Location",Center,0,-drop,width,15);
+            Paint(badge,Glyph.Round,new Color32(15,27,34,224));
+            var label=Caption(badge,text,Center,0,0,width-4,15,12,color);
+            label.fontSizeMin=9;
+            return pin;
+        }
+
+        void AddCampLabels()
+        {
+            SiteLabel("OUTPOST",24,257,34,68,Amber);
+        }
+
+        void AddLandmarks()
+        {
+            // Stagger nearby labels vertically, keeping each centred on its own site.
+            void Label(string code,string text,float x,float z,float drop,float width)
+            {
+                var site=System.Array.Find(save.campaign.jobs,j=>j && j.Code==code);
+                if(!site)return;
+                var pin=SiteLabel(text,x,z,drop,width,Color.white);
+                pin.gameObject.SetActive(false);
+                landmarks.Add((site,pin.gameObject));
+            }
+            Label("A8","Parliament",-42,89,15,66);
+            Label("B2","Court",-53,19,13,39);
+            Label("B3","School",-71,-37,24,46);
+            Label("C1","Church",19,92,34,48);
+            Label("D6","Station",25,38,13,48);
+            Label("C2","Playground",48,19,17,65);
+            Label("C3","Bike parking",29,16,32,70);
+            Label("C5","Plaza",12,12,46,38);
+            if(machineMarker)machineMarker.SetAsLastSibling();
+            if(truckMarker)truckMarker.SetAsLastSibling();
+            playerMarker.SetAsLastSibling();
+        }
+
+        void UpdateDiscoveries()
+        {
+            if(!save.campaign || !save.campaign.Ready || Time.unscaledTime<nextDiscovery)return;
+            nextDiscovery=Time.unscaledTime+.5f;
+            if(landmarks.Count==0)AddLandmarks();
+            var player=vacuum.original.player.transform.position;
+            foreach(var (site,label) in landmarks)
+            {
+                if(!site.discovered)
+                    site.discovered=site.credited || site.complete || site.Contains(player,3) ||
+                        (site.baseline>0 && site.Cleared>.01f);
+                if(label.activeSelf!=site.discovered)label.SetActive(site.discovered);
+            }
         }
 
         void BuildStation()
@@ -98,12 +161,13 @@ namespace SandstormCleanup
             station.sizeDelta=new Vector2(900,510);
             wall.GetComponent<Canvas>().renderMode=RenderMode.WorldSpace;
             Paint(station,Glyph.Panel,Color.white);
+            Paint(Box(station,"Survey sand",Center,-196,0,442,442),Glyph.Round,((Color)DeepSandBurial.SandKey).gamma);
             var screen=Box(station,"City scan",Center,-196,0,442,442);
             var surface=screen.gameObject.AddComponent<RawImage>();
             surface.texture=mapTexture;surface.raycastTarget=false;
             stationTruck=Marker("Truck",screen,Amber,13);
             stationPlayer=Marker("Player",screen,Color.cyan,12);
-            Caption(station,"RIDGE  /  07     +     LIVE",Center,225,194,350,36,23,Mint);
+            Caption(station,"EDGE  /  07     +     LIVE",Center,225,194,350,36,23,Mint);
             Caption(station,"CITY SURVEY",Center,225,145,356,58,46,Cream);
             cleared=Caption(station,"SCANNING",Center,225,89,350,44,32,Amber);
             void KeyRow(string label,int y,Color color)
@@ -112,9 +176,9 @@ namespace SandstormCleanup
                 Caption(station,label,Center,281,y,258,36,26,Cream,TextAlignmentOptions.Left);
             }
             // The survey texture stores linear RGB, while UI vertex colors are sRGB.
-            KeyRow("Sand",32,((Color)new Color32(179,120,55,255)).gamma);
-            KeyRow("Partly cleared",-8,((Color)new Color32(242,198,108,255)).gamma);
-            KeyRow("Cleared",-48,((Color)new Color32(53,170,151,255)).gamma);
+            KeyRow("Sand",32,((Color)DeepSandBurial.SandKey).gamma);
+            KeyRow("Partly cleared",-8,((Color)DeepSandBurial.PartialKey).gamma);
+            KeyRow("Cleared",-48,((Color)DeepSandBurial.ClearKey).gamma);
             KeyRow("You",-88,Color.cyan);
             Marker("Truck key",station,Amber,18).anchoredPosition=new Vector2(257,-88);
             Caption(station,"Truck",Center,340,-88,116,36,26,Cream,TextAlignmentOptions.Left);
@@ -188,6 +252,37 @@ namespace SandstormCleanup
             vacuum.original.player.input.Blocked=true;
             controls.SetActive(false);
             mapPanel.SetActive(true);mapPanel.transform.SetAsLastSibling();nextMapRefresh=0;
+            FitMap();
+        }
+        void FitMap()
+        {
+            var card=(RectTransform)mapRect.parent;
+            var area=((RectTransform)mapPanel.transform).rect;
+            float scale=Mathf.Min(1,Mathf.Min(area.width/(card.rect.width+32),area.height/(card.rect.height+32)));
+            if(!Mathf.Approximately(scale,card.localScale.x))card.localScale=Vector3.one*scale;
+        }
+        void PositionTag(RectTransform tag,RectTransform marker,float lift)
+        {
+            if(!tag || !marker)return;
+            Vector2 point=Vector2.Scale(marker.anchorMin-Center,mapRect.rect.size);
+            float limit=(mapRect.rect.height-tag.rect.height)*.5f-32;
+            float offset=tag==truckTag?106:tag==machineTag?-106:-67;
+            var target=new Vector2(point.x+offset,Mathf.Clamp(point.y+lift,-limit,limit));
+            if(tag==playerTag && machineTag && Mathf.Abs(target.y-machineTag.anchoredPosition.y)<36)
+                target.y=machineTag.anchoredPosition.y+(machineTag.anchoredPosition.y>0?-36:36);
+            tag.anchoredPosition=target;
+            var line=(RectTransform)tag.GetChild(0);
+            var delta=point-target;
+            line.sizeDelta=new Vector2(delta.magnitude,line.sizeDelta.y);
+            line.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(delta.y,delta.x)*Mathf.Rad2Deg);
+            // Keep the leader endpoint at the exact survey coordinate when vehicles are parked together.
+            if(marker!=playerMarker)
+            {
+                float separation=Vector2.Distance(marker.anchorMin,playerMarker.anchorMin)*mapRect.rect.width;
+                if(marker==truckMarker && machineMarker)
+                    separation=Mathf.Min(separation,Vector2.Distance(marker.anchorMin,machineMarker.anchorMin)*mapRect.rect.width);
+                marker.anchoredPosition=-delta.normalized*(separation<34?38:0);
+            }
         }
         public void CloseMap()
         {
@@ -205,6 +300,7 @@ namespace SandstormCleanup
             var uv=UV(vacuum.truck.transform.position);
             if(wall && stationTruck.anchorMin!=uv)stationTruck.anchorMin=stationTruck.anchorMax=uv;
             if(hud && truckMarker.anchorMin!=uv)truckMarker.anchorMin=truckMarker.anchorMax=uv;
+            if(hud)PositionTag(truckTag,truckMarker,-16);
         }
 
         void Update()
@@ -225,11 +321,45 @@ namespace SandstormCleanup
                 else {Shader.SetGlobalFloat(Reveal,Mathf.Min(1,left*2)*(.7f+.12f*Mathf.Sin(Time.unscaledTime*5)));}
             }
             UpdateStation();
+            UpdateDiscoveries();
+            if(save.Tutorial)
+            {
+                if(!jobPin)
+                {
+                    jobPin=JobMarker(mapRect);
+                    if(machineMarker)machineMarker.SetAsLastSibling();
+                    if(truckMarker)truckMarker.SetAsLastSibling();
+                    playerMarker.SetAsLastSibling();
+                }
+                if(stationPlayer && !wallPin)wallPin=JobMarker(stationPlayer.parent);
+                var missions=save.campaign;
+                bool active=missions?missions.HasPin:save.Tutorial.JobActive;
+                if(missions && active)
+                {
+                    Place(jobPin,missions.Target);
+                    if(wallPin)Place(wallPin,missions.Target);
+                    if(pinned!=missions.PinLabel)
+                    {
+                        pinned=missions.PinLabel;
+                        jobPin.GetComponentInChildren<TMP_Text>(true).text=pinned;
+                        if(wallPin)wallPin.GetComponentInChildren<TMP_Text>(true).text=pinned;
+                    }
+                }
+                if(jobPin.gameObject.activeSelf!=active)jobPin.gameObject.SetActive(active);
+                if(wallPin && wallPin.gameObject.activeSelf!=active)wallPin.gameObject.SetActive(active);
+            }
             if(!mapPanel.activeSelf && !(station && station.gameObject.activeSelf))return;
             if(mapPanel.activeSelf)
             {
+                FitMap();
                 Place(playerMarker,vacuum.original.player.transform.position);
                 if(machineMarker)Place(machineMarker,vacuum.truck.machine.transform.position);
+                if(playerTag)
+                {
+                    playerMarker.localRotation=Quaternion.Euler(0,0,25-vacuum.original.player.view.transform.eulerAngles.y);
+                    PositionTag(machineTag,machineMarker,-8);
+                    PositionTag(playerTag,playerMarker,-38);
+                }
                 for(int i=0;i<binMarkers.Length;i++)if(vacuum.bins[i])Place(binMarkers[i],vacuum.bins[i].transform.position);
             }
             if(!save.burial)return;
@@ -242,11 +372,19 @@ namespace SandstormCleanup
             row=end;
             if(row==Resolution)
             {
-                DrawStructures();mapTexture.SetPixels32(pixels);mapTexture.Apply(false,false);
+                DrawStructures();
+                mapTexture.SetPixels32(pixels);mapTexture.Apply(false,false);
                 row=-1;renderedRevision=buildingRevision;nextMapRefresh=Time.unscaledTime+1;
             }
         }
         Vector2 UV(Vector3 p)=>new Vector2(Mathf.Clamp01((p.x-world.min.x)/world.size.x),Mathf.Clamp01((p.z-world.min.z)/world.size.z));
+        RectTransform JobMarker(Transform parent)
+        {
+            var pin=Marker("First Return",parent,Amber,18);
+            Place(pin,save.Tutorial.Goal);
+            Caption(pin,"A1",Center,0,17,45,22,17,Amber);
+            return pin;
+        }
         void Place(RectTransform marker,Vector3 p){var uv=UV(p);marker.anchorMin=marker.anchorMax=uv;marker.anchoredPosition=Vector2.zero;}
         void DrawStructures()
         {
@@ -257,9 +395,22 @@ namespace SandstormCleanup
                 for(int i=0;i<features.Length;i++)
                 {
                     int dst=(i/Resolution)*side+margin+i%Resolution;
-                    if(features[i]==1)pixels[dst]=Color32.Lerp(pixels[dst],new Color32(250,228,178,255),.48f);
-                    else if(features[i]==2)pixels[dst]=Color32.Lerp(pixels[dst],new Color32(30,49,48,255),.43f);
+                    if(features[i]==1)
+                    {
+                        var road=new Color32(33,31,27,210);
+                        pixels[dst]=Color32.Lerp(pixels[dst],road,.83f);
+                    }
+                    else if(features[i]==2)
+                    {
+                        bool edge=i<Resolution || i>=features.Length-Resolution || i%Resolution==0 ||
+                            i%Resolution==Resolution-1 || features[i-1]!=2 || features[i+1]!=2 ||
+                            features[i-Resolution]!=2 || features[i+Resolution]!=2;
+                        bool lit=!edge && (features[i-2]!=2 || i+2*Resolution<features.Length && features[i+2*Resolution]!=2);
+                        var roof=lit?new Color32(150,141,113,255):new Color32(62,65,60,255);
+                        pixels[dst]=Color32.Lerp(pixels[dst],edge?new Color32(7,8,9,255):roof,edge?.96f:.82f);
+                    }
                 }
+                if(margin>0)DrawCamp();
                 return;
             }
             foreach(var bounds in structures)
@@ -269,6 +420,28 @@ namespace SandstormCleanup
                 for(int x=x0;x<=x1;x++){OutlinePixel(x,z0);OutlinePixel(x,z1);}
                 for(int z=z0+1;z<z1;z++){OutlinePixel(x0,z);OutlinePixel(x1,z);}
             }
+        }
+        // The baked city mask stops at z=256. Project the northern site in the same
+        // coordinates as the moving markers, including the apron beyond the terrain.
+        void DrawCamp()
+        {
+            void Area(float x0,float z0,float x1,float z1,Color32 fill,bool outline=false)
+            {
+                var lo=Vector2Int.RoundToInt(UV(new Vector3(x0,0,z0))*(side-1));
+                var hi=Vector2Int.RoundToInt(UV(new Vector3(x1,0,z1))*(side-1));
+                for(int z=lo.y;z<=hi.y;z++)
+                    for(int x=lo.x;x<=hi.x;x++)
+                        pixels[z*side+x]=outline && (z==lo.y || z==hi.y || x==lo.x || x==hi.x)
+                            ? new Color32(6,10,12,255):fill;
+            }
+            var road=new Color32(64,56,41,255);
+            Area(MinerCamp.Left,MinerCamp.StartZ,MinerCamp.Right,291,new Color32(40,34,24,94));
+            Area(-60,260,8,269,road);
+            Area(1,226,10,278,road);
+            Area(8,250,26,255,road);
+            Area(-69,259,-46,270,new Color32(118,122,120,255),true);
+            Area(12,249,34,264,new Color32(74,142,149,255),true);
+            Area(1,271,10,283,new Color32(229,139,28,255),true);
         }
         void OutlinePixel(int x,int z){int i=z*side+x;pixels[i]=Color32.Lerp(pixels[i],new Color32(30,49,48,255),.45f);}
         void EndHighlight()

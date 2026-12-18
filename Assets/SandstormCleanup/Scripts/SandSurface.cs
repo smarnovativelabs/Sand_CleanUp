@@ -50,6 +50,9 @@ namespace SandstormCleanup
             bool crosses=protectCamp && GetComponent<Renderer>().bounds.max.z>=MinerCamp.StartZ;
             for(int i=0;i<count;i++)
             {
+                // Unrasterized UV islands, including narrow trim with no sample
+                // centres, have no collectible mass. Do not tint them as full.
+                if(weights[i]==0){SetSample(i,0);continue;}
                 if(crosses && weights[i]>0 && MinerCamp.Contains(toWorld.MultiplyPoint3x4(positions[i])))
                     weights[i]=-1; // Locked samples keep their visual dust, with no collectible mass.
                 if(weights[i]>0)InitialMass+=weights[i]*amounts[i]/255.0;
@@ -117,7 +120,51 @@ namespace SandstormCleanup
                 for(int k=row-left;k<=row+right;k++)
                     if(weights[k]==0 && amounts[k]!=0)SetSample(k,0);
         }
-        public float Remove(Vector3 worldPoint,float radius,float budget)
+        internal float SampleMass(int index)=>weights[index]*amounts[index]/255f;
+        internal Vector3 SamplePoint(int index)=>transform.TransformPoint(positions[index]);
+        internal static int Revision {get;private set;}
+        internal float VacuumSample(int i,float budget)
+        {
+            if(amounts[i]==0 || weights[i]<=0 || budget<=0)return 0;
+            float unit=weights[i]/255f;
+            int take=Mathf.Min(amounts[i],Mathf.FloorToInt(budget/unit));
+            if(take<=0)return 0;
+            SetSample(i,(byte)(amounts[i]-take));
+            if(amounts[i]==0)ClearPadding(i);
+            float mass=take*unit;
+            RemainingMass=Math.Max(0,RemainingMass-mass);
+            version++;Revision++;dirty=true;
+            return mass;
+        }
+        // Index once per scene. Shared paving may belong to more than one site,
+        // but each sample still has one authoritative amount and sale value.
+        internal void RegisterSites(ContractSite[] jobs)
+        {
+            Initialize();
+            var matrix=transform.localToWorldMatrix;
+            foreach(var job in jobs)
+            {
+                bool whole=Array.IndexOf(job.landmarks,this)>=0;
+                if(!whole && Array.IndexOf(job.coating,this)<0)continue;
+                if(job.rule!=ContractSite.Rule.Cleanup && job.rule!=ContractSite.Rule.Emblem)continue;
+                for(int i=0;i<weights.Length;i++)
+                {
+                    if(weights[i]<=0 || amounts[i]==0)continue;
+                    var p=matrix.MultiplyPoint3x4(positions[i]);
+                    if(!whole && !job.Contains(p))continue;
+                    job.dust.Add((this,i,p));job.baseline+=SampleMass(i);
+                }
+            }
+        }
+        // Only UV padding may be discarded. Never forgive an uncollected grain.
+        internal void FinishCleanMesh()
+        {
+            for(int i=0;i<amounts.Length;i++)if(amounts[i]!=0 && weights[i]!=0)return;
+            Array.Clear(amounts,0,amounts.Length);
+            if(colors!=null)Array.Clear(colors,0,colors.Length);
+            dirty=true;version++;Revision++;
+        }
+        public float Remove(Vector3 worldPoint,float radius,float budget,Vector3 axis=default)
         {
             Initialize(); if(!enabled||budget<=0||(protectCamp && MinerCamp.Contains(worldPoint)))return 0;
             float removed=0, r2=radius*radius;
@@ -135,7 +182,9 @@ namespace SandstormCleanup
                 if(weights[i]<=0||amounts[i]==0)continue;
                 Vector3 p=positions[i];
                 if(Mathf.Abs(p.x-c.x)>ex||Mathf.Abs(p.y-c.y)>ey||Mathf.Abs(p.z-c.z)>ez)continue;
-                float d=(toWorld.MultiplyPoint3x4(p)-worldPoint).sqrMagnitude;
+                var delta=toWorld.MultiplyPoint3x4(p)-worldPoint;
+                float depth=Vector3.Dot(delta,axis);
+                float d=delta.sqrMagnitude+depth*depth;
                 if(d>r2)continue;
                 float unit=weights[i]/255f;
                 int take=Mathf.Min(amounts[i],Mathf.FloorToInt((budget-removed)/unit),Mathf.Max(1,Mathf.CeilToInt(64*(1-d/r2))));
@@ -143,7 +192,7 @@ namespace SandstormCleanup
                 SetSample(i,(byte)(amounts[i]-take));removed+=take*unit;dirty=true;
                 if(amounts[i]==0)ClearPadding(i);
             }
-            if(removed>0)version++;
+            if(removed>0){version++;Revision++;}
             RemainingMass=Math.Max(0,RemainingMass-removed);
             return removed;
         }
@@ -168,12 +217,12 @@ namespace SandstormCleanup
             RemainingMass=0;
             for(int i=0;i<saved.Length;i++){
                 if(weights[i]<0)continue;
-                SetSample(i,saved[i]);RemainingMass+=weights[i]*saved[i]/255.0;
+                SetSample(i,weights[i]==0?(byte)0:saved[i]);RemainingMass+=weights[i]*saved[i]/255.0;
             }
             // Repair the edges of strokes saved before padding was cleared.
             for(int i=0;i<saved.Length;i++)
                 if(weights[i]>0 && amounts[i]==0)ClearPadding(i);
-            version++;dirty=true;Upload();
+            version++;Revision++;dirty=true;Upload();
         }
         void OnDestroy(){if(mask)Destroy(mask);}
     }

@@ -35,7 +35,7 @@ public class Welcomebackreward : MonoBehaviour
     {
        // GameManager.instance.CallFireBase("welcomerewardshow");
         welcomeBacPanel.gameObject.SetActive(true);
-        welcomeBackPanelHeading.GetComponent<LocalizeText>().UpdateText("Welcome Back");
+        welcomeBackPanelHeading.GetComponent<LocalizeText>().UpdateText("WELCOME BACK");
         welcomeBackPanelRewardQuantity.text = welcomeBackRewardQuantity.ToString("N0");
         adtoWatchQuantity.text= adtoWatchWelcomeBack.ToString();
         StartCoroutine(ShowCloseOption());
@@ -50,7 +50,7 @@ public class Welcomebackreward : MonoBehaviour
     {
        // GameManager.instance.CallFireBase("offlinerewardshow");
         welcomeBacPanel.gameObject.SetActive(true);
-        welcomeBackPanelHeading.GetComponent<LocalizeText>().UpdateText("Offline Reward");
+        welcomeBackPanelHeading.GetComponent<LocalizeText>().UpdateText("OFFLINE REWARD");
         welcomeBackPanelRewardQuantity.text = offlineRewardQuantity.ToString("N0");
         adtoWatchQuantity.text = adtoWatchOffline.ToString();
         StartCoroutine(ShowCloseOption());
@@ -107,7 +107,7 @@ public class Welcomebackreward : MonoBehaviour
                 PlayerDataManager.instance.UpdateCash(welcomeBackRewardQuantity);
                 if (MainMenu.instance != null && MainMenu.instance.CashText != null)
                 {
-                    MainMenu.instance.CashText.text = PlayerDataManager.instance.playerData.playerCash.ToString();
+                    MainMenu.instance.RefreshCashText();
                     MainMenu.instance.rvResponseContianer.SetActive(true);
                     MainMenu.instance.rvResponseContianer.transform.GetChild(0).GetComponent<LocalizeText>().UpdateText(message);
                     HideWelcomeBackPanel();
@@ -135,7 +135,7 @@ public class Welcomebackreward : MonoBehaviour
                 PlayerDataManager.instance.UpdateCash(offlineRewardQuantity);
                 if (MainMenu.instance != null && MainMenu.instance.CashText != null)
                 {
-                    MainMenu.instance.CashText.text = PlayerDataManager.instance.playerData.playerCash.ToString();
+                    MainMenu.instance.RefreshCashText();
                     MainMenu.instance.rvResponseContianer.SetActive(true);
                     MainMenu.instance.rvResponseContianer.transform.GetChild(0).GetComponent<LocalizeText>().UpdateText(message);
                     HideWelcomeBackPanel();

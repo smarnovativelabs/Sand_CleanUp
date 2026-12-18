@@ -18,7 +18,7 @@ namespace SandstormCleanup {
     public readonly float[] motionTime=new float[10];
     public EdgeCue shot;
     public string title,caption;
-    public float cameraTime,truckTime,weatherTime,trainTime,bikeTime;
+    public float titleAlpha,cameraTime,truckTime,weatherTime,trainTime,bikeTime;
     public Vector3 truckOffset;
     public EdgeSchedule(TimelineAsset asset){
         foreach(var track in asset.GetOutputTracks())
@@ -39,7 +39,10 @@ namespace SandstormCleanup {
                 case EdgeCue.Role.Truck: truckTime=t;truckOffset=cue.offset;break;
                 case EdgeCue.Role.Bicycle: bikeTime=t;break;
                 case EdgeCue.Role.Train: trainTime=t;break;
-                case EdgeCue.Role.Title:title=cue.text;break;
+                case EdgeCue.Role.Title:
+                    title=cue.text;
+                    titleAlpha=Mathf.SmoothStep(0,1,(float)(System.Math.Min(now-entry.start,entry.end-now)/.30));
+                    break;
                 case EdgeCue.Role.Caption:caption=cue.text;break;
                 case EdgeCue.Role.Crowd:cast[cue.actor]=cue;motionTime[cue.actor]=elapsed;break;
             }

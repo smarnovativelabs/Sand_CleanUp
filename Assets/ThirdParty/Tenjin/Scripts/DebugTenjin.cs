@@ -1,4 +1,5 @@
-﻿//
+#if UNITY_EDITOR || !UNITY_ANDROID
+//
 //  Copyright (c) 2022 Tenjin. All rights reserved.
 //
 
@@ -330,3 +331,5 @@ public class DebugTenjin : BaseTenjin
         Debug.Log("TradPlusImpressionFromAdInfo");
     }
 }
+
+#endif

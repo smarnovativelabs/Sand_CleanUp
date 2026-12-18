@@ -99,9 +99,19 @@ namespace SandstormCleanup
                 else if((body.position-start).sqrMagnitude>9)Stow();
             }
         }
+        // The exterior fire escape is part of the combined Houses mesh, so
+        // excluding its whole collider would disable ladders across the district.
+        bool ByStairs()
+        {
+            if(!MinerCamp.Active(this))return false;
+            Vector3 p=body.position;
+            return stairApproach.Contains(p) || stairApproach.Contains(p+
+                Vector3.ProjectOnPlane(controller.player.view.transform.forward,Vector3.up)*2.5f);
+        }
+        [SerializeField] Bounds stairApproach=new Bounds(new Vector3(42.5f,3f,31.5f),new Vector3(5,6,10));
         bool NearWallOrEdge()
         {
-            if(!body || controller.player.input.Blocked || AimingAtBlockedSurface())return false;
+            if(!body || controller.player.input.Blocked || ByStairs() || AimingAtBlockedSurface())return false;
             var bounds=capsule.bounds;
             var forward=Vector3.ProjectOnPlane(controller.player.view.transform.forward,Vector3.up).normalized;
             if(forward.sqrMagnitude<.5f)forward=Vector3.forward;
@@ -139,7 +149,7 @@ namespace SandstormCleanup
         }
         public bool Place()
         {
-            if(!body || IsClimbing)return false;
+            if(!body || IsClimbing || ByStairs())return false;
             Stow();
             controller.burial?.Flush();Physics.SyncTransforms();
             var bounds=capsule.bounds;

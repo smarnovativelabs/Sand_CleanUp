@@ -7,9 +7,11 @@ half DigAllowed(float3 world)
             world.x>=_MinerCampBounds.x && world.x<=_MinerCampBounds.y) ? 0.h : 1.h;
 }
 // xyz is the brush centre. Signed squared radius, negative when full, zero when hidden.
+float4 _VacuumBrushAxis;
 half SandBrushOpacity(float3 delta, float4 brush)
 {
-    float d2 = dot(delta, delta);
+    float depth = dot(delta, _VacuumBrushAxis.xyz);
+    float d2 = dot(delta, delta) + depth * depth;
     float radiusSq = abs(brush.w);
     float aa = max(fwidth(d2), 0.0001);
     float width = max(radiusSq * 0.036, aa * 1.35);

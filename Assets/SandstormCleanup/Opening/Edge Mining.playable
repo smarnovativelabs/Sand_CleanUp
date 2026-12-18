@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 7.1
-  sourceDuration: 2.6
+  sourceDuration: 2.5000005
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -35,7 +35,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 0
   sourceStart: 25.6
-  sourceDuration: 2.4
+  sourceDuration: 2.3999996
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -55,8 +55,8 @@ MonoBehaviour:
   m_Name: EdgeCue
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 5
-  sourceStart: 3.545
-  sourceDuration: 3.5900002
+  sourceStart: 0
+  sourceDuration: 2.9442084
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -84,7 +84,7 @@ MonoBehaviour:
   motion: {fileID: 0}
   actor: 0
   text: Assigned to Edge Seven
---- !u!114 &-8741453223944934956
+--- !u!114 &-8821863586809598130
 MonoBehaviour:
   m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
@@ -96,16 +96,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
   m_Name: EdgeCue
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
-  role: 0
-  sourceStart: 86
-  sourceDuration: 8
+  role: 6
+  sourceStart: 4.7
+  sourceDuration: 24.2
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: Follow
---- !u!114 &-8445568381183299236
+  text: Parked
+--- !u!114 &-8221019850143225670
 MonoBehaviour:
   m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
@@ -117,15 +117,36 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
   m_Name: EdgeCue
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
-  role: 0
-  sourceStart: 103
-  sourceDuration: 7
+  role: 2
+  sourceStart: 106.8
+  sourceDuration: 9
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: Approach
+  text: Brake
+--- !u!114 &-7987186599404643927
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
+  m_Name: EdgeCue
+  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
+  role: 7
+  sourceStart: 27.05
+  sourceDuration: 21.95
+  offset: {x: 0, y: 0, z: 0}
+  aimOffset: {x: 0, y: 0, z: 0}
+  lensOffset: 0
+  motion: {fileID: 0}
+  actor: 0
+  text: Departure
 --- !u!114 &-7959198340817821249
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -151,7 +172,7 @@ MonoBehaviour:
     m_Start: 0
     m_ClipIn: 0
     m_Asset: {fileID: -1990725554188474015}
-    m_Duration: 49
+    m_Duration: 1
     m_TimeScale: 1
     m_ParentTrack: {fileID: -7959198340817821249}
     m_EaseInDuration: 0
@@ -215,10 +236,148 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: Bicycle and bell
+    m_DisplayName: Bicycle
+  - m_Version: 1
+    m_Start: 1
+    m_ClipIn: 0
+    m_Asset: {fileID: -8821863586809598130}
+    m_Duration: 18.6
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -7959198340817821249}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Parked
+  - m_Version: 1
+    m_Start: 19.6
+    m_ClipIn: 0
+    m_Asset: {fileID: 7591553424049513944}
+    m_Duration: 12.799999999999997
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -7959198340817821249}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Bell falls
   m_Markers:
     m_Objects: []
---- !u!114 &-7865366238306325748
+--- !u!114 &-7602344397137563445
 MonoBehaviour:
   m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
@@ -227,15 +386,19 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
-  m_Name: AudioPlayableAsset
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
-  m_Clip: {fileID: 8300000, guid: 4f94ab3f49ef0d842a1acf3bd7cec3e2, type: 3}
-  m_Loop: 0
-  m_bufferingTime: 0.1
-  m_ClipProperties:
-    volume: 1
---- !u!114 &-7381657258480445141
+  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
+  m_Name: EdgeCue
+  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
+  role: 1
+  sourceStart: 43
+  sourceDuration: 7
+  offset: {x: 0, y: 0, z: 0}
+  aimOffset: {x: 0, y: 0, z: 0}
+  lensOffset: 0
+  motion: {fileID: 0}
+  actor: 0
+  text: Whiteout
+--- !u!114 &-7157292980627739923
 MonoBehaviour:
   m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
@@ -244,14 +407,18 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
-  m_Name: AudioPlayableAsset
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
-  m_Clip: {fileID: 8300000, guid: b1b69b81f226de046b76e075d65d26b8, type: 3}
-  m_Loop: 0
-  m_bufferingTime: 0.1
-  m_ClipProperties:
-    volume: 1
+  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
+  m_Name: EdgeCue
+  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
+  role: 7
+  sourceStart: 49
+  sourceDuration: 71
+  offset: {x: 0, y: 0, z: 0}
+  aimOffset: {x: 0, y: 0, z: 0}
+  lensOffset: 0
+  motion: {fileID: 0}
+  actor: 0
+  text: After storm
 --- !u!114 &-7110313363417428317
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -266,13 +433,34 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 7.1
-  sourceDuration: 2.6
+  sourceDuration: 2.5000005
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 7400000, guid: d3278e367ecdf3e49b829bdae3482480, type: 2}
   actor: 3
   text: 
+--- !u!114 &-6838033501527841859
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
+  m_Name: EdgeCue
+  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
+  role: 2
+  sourceStart: 92.4
+  sourceDuration: 7.199997
+  offset: {x: 0, y: 0, z: 0}
+  aimOffset: {x: 0, y: 0, z: 0}
+  lensOffset: 0
+  motion: {fileID: 0}
+  actor: 0
+  text: Reveal
 --- !u!114 &-6407986053697029786
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -287,7 +475,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 7.1
-  sourceDuration: 2.6
+  sourceDuration: 2.5000005
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -308,7 +496,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 22
-  sourceDuration: 3.6
+  sourceDuration: 2.16
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -329,7 +517,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 9.7
-  sourceDuration: 2.3
+  sourceDuration: 1.5
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -358,10 +546,10 @@ MonoBehaviour:
   m_Children: []
   m_Clips:
   - m_Version: 1
-    m_Start: 9.7
+    m_Start: 5.5
     m_ClipIn: 0
     m_Asset: {fileID: -6076735436238999789}
-    m_Duration: 2.3000000000000007
+    m_Duration: 1.5
     m_TimeScale: 1
     m_ParentTrack: {fileID: -5894481134355403479}
     m_EaseInDuration: 0
@@ -441,14 +629,14 @@ MonoBehaviour:
   m_Name: EdgeCue
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 5
-  sourceStart: 54.045
-  sourceDuration: 3.115
+  sourceStart: 0
+  sourceDuration: 2.99525
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: Edge Seven, this is Mara at dispatch.
+  text: Edge Seven, this is Mara from Edge Mining.
 --- !u!114 &-5486754925918420390
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -471,10 +659,10 @@ MonoBehaviour:
   m_Children: []
   m_Clips:
   - m_Version: 1
-    m_Start: 3.545
+    m_Start: 0.94
     m_ClipIn: 0
     m_Asset: {fileID: -8862485990588272361}
-    m_Duration: 3.5900000572204585
+    m_Duration: 2.9042084000000004
     m_TimeScale: 1
     m_ParentTrack: {fileID: -5486754925918420390}
     m_EaseInDuration: 0
@@ -540,10 +728,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: The next train will depart from platform two.
   - m_Version: 1
-    m_Start: 15.345
+    m_Start: 10.94
     m_ClipIn: 0
     m_Asset: {fileID: 5448822291176155048}
-    m_Duration: 4.389999771118161
+    m_Duration: 3.4927083999999997
     m_TimeScale: 1
     m_ParentTrack: {fileID: -5486754925918420390}
     m_EaseInDuration: 0
@@ -607,12 +795,12 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: Storm warning. All passengers proceed to the station.
+    m_DisplayName: Storm warning! Proceed to the station immediately!
   - m_Version: 1
-    m_Start: 21.945
+    m_Start: 14.71
     m_ClipIn: 0
     m_Asset: {fileID: 703007739078365006}
-    m_Duration: 2.2650000095367417
+    m_Duration: 1.993000000000002
     m_TimeScale: 1
     m_ParentTrack: {fileID: -5486754925918420390}
     m_EaseInDuration: 0
@@ -678,10 +866,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Stay together! All aboard!
   - m_Version: 1
-    m_Start: 25.045
+    m_Start: 16.79
     m_ClipIn: 0
     m_Asset: {fileID: 1800703269450895420}
-    m_Duration: 2.9650000572204576
+    m_Duration: 1.8561666999999993
     m_TimeScale: 1
     m_ParentTrack: {fileID: -5486754925918420390}
     m_EaseInDuration: 0
@@ -745,12 +933,12 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: Everyone is here. I have the register.
+    m_DisplayName: Everyone's here. Let's go!
   - m_Version: 1
-    m_Start: 54.045
+    m_Start: 34.84
     m_ClipIn: 0
     m_Asset: {fileID: -5632200602966592891}
-    m_Duration: 3.11499991416931
+    m_Duration: 2.9552499999999995
     m_TimeScale: 1
     m_ParentTrack: {fileID: -5486754925918420390}
     m_EaseInDuration: 0
@@ -814,12 +1002,12 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: Edge Seven, this is Mara at dispatch.
+    m_DisplayName: Edge Seven, this is Mara from Edge Mining.
   - m_Version: 1
-    m_Start: 57.945
+    m_Start: 38.84
     m_ClipIn: 0
     m_Asset: {fileID: 2778702205120913513}
-    m_Duration: 2.98999991416931
+    m_Duration: 3.5122083999999987
     m_TimeScale: 1
     m_ParentTrack: {fileID: -5486754925918420390}
     m_EaseInDuration: 0
@@ -883,81 +1071,12 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: The hill road is clear. You can go in.
+    m_DisplayName: Your assignment is to clear the sand and restore the city.
   - m_Version: 1
-    m_Start: 61.945
-    m_ClipIn: 0
-    m_Asset: {fileID: 8109139168384099799}
-    m_Duration: 3.5900000572204576
-    m_TimeScale: 1
-    m_ParentTrack: {fileID: -5486754925918420390}
-    m_EaseInDuration: 0
-    m_EaseOutDuration: 0
-    m_BlendInDuration: 0
-    m_BlendOutDuration: 0
-    m_MixInCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_MixOutCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_BlendInCurveMode: 0
-    m_BlendOutCurveMode: 0
-    m_ExposedParameterNames: []
-    m_AnimationCurves: {fileID: 0}
-    m_Recordable: 0
-    m_PostExtrapolationMode: 0
-    m_PreExtrapolationMode: 0
-    m_PostExtrapolationTime: 0
-    m_PreExtrapolationTime: 0
-    m_DisplayName: Edge Mining has assigned you to city recovery.
-  - m_Version: 1
-    m_Start: 66.24499999999999
+    m_Start: 43.94
     m_ClipIn: 0
     m_Asset: {fileID: 7066600143162898253}
-    m_Duration: 4.289999866485601
+    m_Duration: 2.759999999999998
     m_TimeScale: 1
     m_ParentTrack: {fileID: -5486754925918420390}
     m_EaseInDuration: 0
@@ -1021,357 +1140,12 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: Clear the sand and restore the city. Start at the Outpost.
+    m_DisplayName: Your vacuum gun is inside the Outpost.
   - m_Version: 1
-    m_Start: 71.74499999999999
+    m_Start: 53
     m_ClipIn: 0
     m_Asset: {fileID: 1149536503594390674}
-    m_Duration: 3.6650001049041805
-    m_TimeScale: 1
-    m_ParentTrack: {fileID: -5486754925918420390}
-    m_EaseInDuration: 0
-    m_EaseOutDuration: 0
-    m_BlendInDuration: 0
-    m_BlendOutDuration: 0
-    m_MixInCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_MixOutCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_BlendInCurveMode: 0
-    m_BlendOutCurveMode: 0
-    m_ExposedParameterNames: []
-    m_AnimationCurves: {fileID: 0}
-    m_Recordable: 0
-    m_PostExtrapolationMode: 0
-    m_PreExtrapolationMode: 0
-    m_PostExtrapolationTime: 0
-    m_PreExtrapolationTime: 0
-    m_DisplayName: We need a safe route for the families coming home.
-  - m_Version: 1
-    m_Start: 83.645
-    m_ClipIn: 0
-    m_Asset: {fileID: 7001692043845253645}
-    m_Duration: 3.140000009536749
-    m_TimeScale: 1
-    m_ParentTrack: {fileID: -5486754925918420390}
-    m_EaseInDuration: 0
-    m_EaseOutDuration: 0
-    m_BlendInDuration: 0
-    m_BlendOutDuration: 0
-    m_MixInCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_MixOutCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_BlendInCurveMode: 0
-    m_BlendOutCurveMode: 0
-    m_ExposedParameterNames: []
-    m_AnimationCurves: {fileID: 0}
-    m_Recordable: 0
-    m_PostExtrapolationMode: 0
-    m_PreExtrapolationMode: 0
-    m_PostExtrapolationTime: 0
-    m_PreExtrapolationTime: 0
-    m_DisplayName: I know that Outpost. I grew up down there.
-  - m_Version: 1
-    m_Start: 87.945
-    m_ClipIn: 0
-    m_Asset: {fileID: -2401999198090873026}
-    m_Duration: 1.9650000572204647
-    m_TimeScale: 1
-    m_ParentTrack: {fileID: -5486754925918420390}
-    m_EaseInDuration: 0
-    m_EaseOutDuration: 0
-    m_BlendInDuration: 0
-    m_BlendOutDuration: 0
-    m_MixInCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_MixOutCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_BlendInCurveMode: 0
-    m_BlendOutCurveMode: 0
-    m_ExposedParameterNames: []
-    m_AnimationCurves: {fileID: 0}
-    m_Recordable: 0
-    m_PostExtrapolationMode: 0
-    m_PreExtrapolationMode: 0
-    m_PostExtrapolationTime: 0
-    m_PreExtrapolationTime: 0
-    m_DisplayName: I will take the job.
-  - m_Version: 1
-    m_Start: 95.445
-    m_ClipIn: 0
-    m_Asset: {fileID: 8565207797482019551}
-    m_Duration: 3.3650
-    m_TimeScale: 1
-    m_ParentTrack: {fileID: -5486754925918420390}
-    m_EaseInDuration: 0
-    m_EaseOutDuration: 0
-    m_BlendInDuration: 0
-    m_BlendOutDuration: 0
-    m_MixInCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_MixOutCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_BlendInCurveMode: 0
-    m_BlendOutCurveMode: 0
-    m_ExposedParameterNames: []
-    m_AnimationCurves: {fileID: 0}
-    m_Recordable: 0
-    m_PostExtrapolationMode: 0
-    m_PreExtrapolationMode: 0
-    m_PostExtrapolationTime: 0
-    m_PreExtrapolationTime: 0
-    m_DisplayName: Your vacuum gun is in the cabinet inside.
-  - m_Version: 1
-    m_Start: 100.945
-    m_ClipIn: 0
-    m_Asset: {fileID: 1576517839350236149}
-    m_Duration: 3.4150001049041805
-    m_TimeScale: 1
-    m_ParentTrack: {fileID: -5486754925918420390}
-    m_EaseInDuration: 0
-    m_EaseOutDuration: 0
-    m_BlendInDuration: 0
-    m_BlendOutDuration: 0
-    m_MixInCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_MixOutCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_BlendInCurveMode: 0
-    m_BlendOutCurveMode: 0
-    m_ExposedParameterNames: []
-    m_AnimationCurves: {fileID: 0}
-    m_Recordable: 0
-    m_PostExtrapolationMode: 0
-    m_PreExtrapolationMode: 0
-    m_PostExtrapolationTime: 0
-    m_PreExtrapolationTime: 0
-    m_DisplayName: Find the projection table when you are ready.
-  - m_Version: 1
-    m_Start: 110.945
-    m_ClipIn: 0
-    m_Asset: {fileID: 2003705510586089285}
-    m_Duration: 2.4650
+    m_Duration: 1.85
     m_TimeScale: 1
     m_ParentTrack: {fileID: -5486754925918420390}
     m_EaseInDuration: 0
@@ -1436,6 +1210,75 @@ MonoBehaviour:
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
     m_DisplayName: Welcome onboard, Seven.
+  - m_Version: 1
+    m_Start: 46.7
+    m_ClipIn: 0
+    m_Asset: {fileID: -5034838101442745740}
+    m_Duration: 3.430000000000007
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -5486754925918420390}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Check the projection table for your first assignment.
   m_Markers:
     m_Objects: []
 --- !u!114 &-5474494737335566775
@@ -1469,13 +1312,55 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 2
   sourceStart: 78
-  sourceDuration: 42
+  sourceDuration: 5.4000015
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: Tunnel to stairs
+  text: Tunnel
+--- !u!114 &-5034838101442745740
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
+  m_Name: EdgeCue
+  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
+  role: 5
+  sourceStart: 0
+  sourceDuration: 3.43
+  offset: {x: 0, y: 0, z: 0}
+  aimOffset: {x: 0, y: 0, z: 0}
+  lensOffset: 0
+  motion: {fileID: 0}
+  actor: 0
+  text: Check the projection table for your first assignment.
+--- !u!114 &-4986364336155799392
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
+  m_Name: EdgeCue
+  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
+  role: 1
+  sourceStart: 39.666668
+  sourceDuration: 3.333332
+  offset: {x: 0, y: 0, z: 0}
+  aimOffset: {x: 0, y: 0, z: 0}
+  lensOffset: 0
+  motion: {fileID: 0}
+  actor: 0
+  text: Burial
 --- !u!114 &-4661814138059927378
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1511,7 +1396,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 7.1
-  sourceDuration: 2.6
+  sourceDuration: 2.5000005
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -1532,34 +1417,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 22
-  sourceDuration: 3.6
+  sourceDuration: 2.16
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 7400000, guid: d6090fec6ed1fbb47b5327b401c98dcb, type: 2}
   actor: 4
   text: Run to platform
---- !u!114 &-4096495750618190127
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
-  m_Name: EdgeCue
-  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
-  role: 0
-  sourceStart: 110
-  sourceDuration: 6
-  offset: {x: 0, y: 0, z: 0}
-  aimOffset: {x: 0, y: 0, z: 0}
-  lensOffset: 0
-  motion: {fileID: 0}
-  actor: 0
-  text: Brake
 --- !u!114 &-3548606116715640600
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1582,10 +1446,10 @@ MonoBehaviour:
   m_Children: []
   m_Clips:
   - m_Version: 1
-    m_Start: 9.7
+    m_Start: 5.5
     m_ClipIn: 0
     m_Asset: {fileID: 6595894511905729611}
-    m_Duration: 2.3000000000000007
+    m_Duration: 1.5
     m_TimeScale: 1
     m_ParentTrack: {fileID: -3548606116715640600}
     m_EaseInDuration: 0
@@ -1666,7 +1530,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 4.7
-  sourceDuration: 2.4
+  sourceDuration: 2
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -1698,7 +1562,7 @@ MonoBehaviour:
     m_Start: 0
     m_ClipIn: 0
     m_Asset: {fileID: 2161318012652618029}
-    m_Duration: 120
+    m_Duration: 11
     m_TimeScale: 1
     m_ParentTrack: {fileID: -3296952462861178498}
     m_EaseInDuration: 0
@@ -1762,7 +1626,490 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: Storm, burial and clearing
+    m_DisplayName: Morning
+  - m_Version: 1
+    m_Start: 11
+    m_ClipIn: 0
+    m_Asset: {fileID: 1819714937788992464}
+    m_Duration: 4
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -3296952462861178498}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Warning
+  - m_Version: 1
+    m_Start: 15
+    m_ClipIn: 0
+    m_Asset: {fileID: -756096931787026824}
+    m_Duration: 4.600000000000001
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -3296952462861178498}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Evacuation
+  - m_Version: 1
+    m_Start: 19.6
+    m_ClipIn: 0
+    m_Asset: {fileID: 5235921501669905795}
+    m_Duration: 5.099999999999998
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -3296952462861178498}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Front
+  - m_Version: 1
+    m_Start: 24.7
+    m_ClipIn: 0
+    m_Asset: {fileID: -4986364336155799392}
+    m_Duration: 3
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -3296952462861178498}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Burial
+  - m_Version: 1
+    m_Start: 27.7
+    m_ClipIn: 0
+    m_Asset: {fileID: -7602344397137563445}
+    m_Duration: 3.1000000000000014
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -3296952462861178498}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Whiteout
+  - m_Version: 1
+    m_Start: 30.8
+    m_ClipIn: 0
+    m_Asset: {fileID: 3782198459684630712}
+    m_Duration: 14.2
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -3296952462861178498}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Recovery
+  - m_Version: 1
+    m_Start: 45
+    m_ClipIn: 0
+    m_Asset: {fileID: 3768629880155859466}
+    m_Duration: 10
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -3296952462861178498}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Arrival
   m_Markers:
     m_Objects: []
 --- !u!114 &-3112058921431308163
@@ -1779,7 +2126,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 4.7
-  sourceDuration: 2.4
+  sourceDuration: 2
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -1803,27 +2150,6 @@ MonoBehaviour:
   m_bufferingTime: 0.1
   m_ClipProperties:
     volume: 1
---- !u!114 &-2401999198090873026
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
-  m_Name: EdgeCue
-  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
-  role: 5
-  sourceStart: 87.945
-  sourceDuration: 1.965
-  offset: {x: 0, y: 0, z: 0}
-  aimOffset: {x: 0, y: 0, z: 0}
-  lensOffset: 0
-  motion: {fileID: 0}
-  actor: 0
-  text: I will take the job.
 --- !u!114 &-2283141962627583724
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1859,13 +2185,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 0
   sourceStart: 78
-  sourceDuration: 4
+  sourceDuration: 16
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: Tunnel exit
+  text: Tunnel to bend
 --- !u!114 &-2118199802073668685
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1879,8 +2205,8 @@ MonoBehaviour:
   m_Name: EdgeCue
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 0
-  sourceStart: 38
-  sourceDuration: 5
+  sourceStart: 39.666668
+  sourceDuration: 3.333332
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -1918,30 +2244,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 6
   sourceStart: 0
-  sourceDuration: 49
+  sourceDuration: 1.1750001
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: Bicycle and bell
---- !u!114 &-1979701292721557248
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
-  m_Name: AudioPlayableAsset
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
-  m_Clip: {fileID: 8300000, guid: 65d0386bbb68f3e4c8653464c70f01ae, type: 3}
-  m_Loop: 0
-  m_bufferingTime: 0.1
-  m_ClipProperties:
-    volume: 1
+  text: Bicycle
 --- !u!114 &-1621063011551683261
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -2021,7 +2330,7 @@ MonoBehaviour:
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: Aftermath
+  text: Parliament after storm
 --- !u!114 &-1238322271450415786
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -2036,7 +2345,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 4
   sourceStart: 70
-  sourceDuration: 7.65
+  sourceDuration: 7.6500015
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -2057,7 +2366,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 22
-  sourceDuration: 3.6
+  sourceDuration: 2.16
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -2077,14 +2386,14 @@ MonoBehaviour:
   m_Name: EdgeCue
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 0
-  sourceStart: 35
-  sourceDuration: 3
+  sourceStart: 131
+  sourceDuration: 2
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: Sign
+  text: Buried bell
 --- !u!114 &-1035694780409678193
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -2099,7 +2408,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 7.1
-  sourceDuration: 2.6
+  sourceDuration: 2.5000005
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -2120,13 +2429,34 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 0
   sourceStart: 8
-  sourceDuration: 3
+  sourceDuration: 2.5
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
   text: Court
+--- !u!114 &-756096931787026824
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
+  m_Name: EdgeCue
+  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
+  role: 1
+  sourceStart: 22
+  sourceDuration: 6
+  offset: {x: 0, y: 0, z: 0}
+  aimOffset: {x: 0, y: 0, z: 0}
+  lensOffset: 0
+  motion: {fileID: 0}
+  actor: 0
+  text: Evacuation
 --- !u!114 &-722261881249044642
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -2141,7 +2471,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 22
-  sourceDuration: 3.6
+  sourceDuration: 2.16
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -2170,10 +2500,10 @@ MonoBehaviour:
   m_Children: []
   m_Clips:
   - m_Version: 1
-    m_Start: 4.7
+    m_Start: 1
     m_ClipIn: 0
     m_Asset: {fileID: 5958102530794643287}
-    m_Duration: 2.3999999999999995
+    m_Duration: 2
     m_TimeScale: 1
     m_ParentTrack: {fileID: -503763233247174640}
     m_EaseInDuration: 0
@@ -2239,10 +2569,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Walk
   - m_Version: 1
-    m_Start: 22
+    m_Start: 15
     m_ClipIn: 0
     m_Asset: {fileID: 7291038395529926716}
-    m_Duration: 3.6000000000000014
+    m_Duration: 1.8000000000000007
     m_TimeScale: 1
     m_ParentTrack: {fileID: -503763233247174640}
     m_EaseInDuration: 0
@@ -2308,10 +2638,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Run to platform
   - m_Version: 1
-    m_Start: 7.1
+    m_Start: 3
     m_ClipIn: 0
     m_Asset: {fileID: 3501764091937544137}
-    m_Duration: 2.5999999999999996
+    m_Duration: 2.5
     m_TimeScale: 1
     m_ParentTrack: {fileID: -503763233247174640}
     m_EaseInDuration: 0
@@ -2420,23 +2750,6 @@ MonoBehaviour:
   motion: {fileID: 0}
   actor: 0
   text: Parliament
---- !u!114 &-39586883869028598
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
-  m_Name: AudioPlayableAsset
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
-  m_Clip: {fileID: 8300000, guid: 5575d874d0644024a86275bb8223b8e7, type: 3}
-  m_Loop: 0
-  m_bufferingTime: 0.1
-  m_ClipProperties:
-    volume: 1
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2470,7 +2783,7 @@ MonoBehaviour:
   - {fileID: -5486754925918420390}
   - {fileID: 5834358516507980383}
   - {fileID: 5824981169837480761}
-  m_FixedDuration: 120
+  m_FixedDuration: 55
   m_EditorSettings:
     m_Framerate: 30
     m_ScenePreview: 1
@@ -2496,7 +2809,7 @@ MonoBehaviour:
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: Assignment
+  text: Recovery district
 --- !u!114 &434790082341012466
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -2536,10 +2849,10 @@ MonoBehaviour:
   m_Children: []
   m_Clips:
   - m_Version: 1
-    m_Start: 9.7
+    m_Start: 5.5
     m_ClipIn: 0
     m_Asset: {fileID: 3315295038108884537}
-    m_Duration: 2.3000000000000007
+    m_Duration: 1.5
     m_TimeScale: 1
     m_ParentTrack: {fileID: 454538511985782783}
     m_EaseInDuration: 0
@@ -2606,6 +2919,27 @@ MonoBehaviour:
     m_DisplayName: Run
   m_Markers:
     m_Objects: []
+--- !u!114 &560402470610208967
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
+  m_Name: EdgeCue
+  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
+  role: 2
+  sourceStart: 99.6
+  sourceDuration: 7.2000046
+  offset: {x: 0, y: 0, z: 0}
+  aimOffset: {x: 0, y: 0, z: 0}
+  lensOffset: 0
+  motion: {fileID: 0}
+  actor: 0
+  text: Approach
 --- !u!114 &593036570445019443
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -2653,8 +2987,8 @@ MonoBehaviour:
   m_Name: EdgeCue
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 5
-  sourceStart: 21.945
-  sourceDuration: 2.265
+  sourceStart: 0
+  sourceDuration: 2.033
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -2675,13 +3009,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 7
   sourceStart: 0
-  sourceDuration: 120
+  sourceDuration: 27.05
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: Last train
+  text: Platform
 --- !u!114 &945717693449439610
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -2696,7 +3030,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 0
   sourceStart: 0
-  sourceDuration: 4.7
+  sourceDuration: 1.1750001
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -2716,14 +3050,14 @@ MonoBehaviour:
   m_Name: EdgeCue
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 5
-  sourceStart: 71.745
-  sourceDuration: 3.6650002
+  sourceStart: 0
+  sourceDuration: 2
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: We need a safe route for the families coming home.
+  text: Welcome onboard, Seven.
 --- !u!114 &1362560979998302279
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -2746,10 +3080,10 @@ MonoBehaviour:
   m_Children: []
   m_Clips:
   - m_Version: 1
-    m_Start: 4.7
+    m_Start: 1
     m_ClipIn: 0
     m_Asset: {fileID: -3112058921431308163}
-    m_Duration: 2.3999999999999995
+    m_Duration: 2
     m_TimeScale: 1
     m_ParentTrack: {fileID: 1362560979998302279}
     m_EaseInDuration: 0
@@ -2815,10 +3149,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Walk
   - m_Version: 1
-    m_Start: 22
+    m_Start: 15
     m_ClipIn: 0
     m_Asset: {fileID: 6958010970100827326}
-    m_Duration: 3.6000000000000014
+    m_Duration: 1.8000000000000007
     m_TimeScale: 1
     m_ParentTrack: {fileID: 1362560979998302279}
     m_EaseInDuration: 0
@@ -2884,10 +3218,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Run to platform
   - m_Version: 1
-    m_Start: 7.1
+    m_Start: 3
     m_ClipIn: 0
     m_Asset: {fileID: -4306888418794163219}
-    m_Duration: 2.5999999999999996
+    m_Duration: 2.5
     m_TimeScale: 1
     m_ParentTrack: {fileID: 1362560979998302279}
     m_EaseInDuration: 0
@@ -2967,35 +3301,14 @@ MonoBehaviour:
   m_Name: EdgeCue
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 0
-  sourceStart: 28
-  sourceDuration: 4
+  sourceStart: 28.9
+  sourceDuration: 2.6000004
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
   text: Bell
---- !u!114 &1576517839350236149
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
-  m_Name: EdgeCue
-  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
-  role: 5
-  sourceStart: 100.945
-  sourceDuration: 3.4150002
-  offset: {x: 0, y: 0, z: 0}
-  aimOffset: {x: 0, y: 0, z: 0}
-  lensOffset: 0
-  motion: {fileID: 0}
-  actor: 0
-  text: Find the projection table when you are ready.
 --- !u!114 &1800703269450895420
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -3009,14 +3322,35 @@ MonoBehaviour:
   m_Name: EdgeCue
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 5
-  sourceStart: 25.045
-  sourceDuration: 2.9650002
+  sourceStart: 0
+  sourceDuration: 1.8961667
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: Everyone is here. I have the register.
+  text: Everyone's here. Let's go!
+--- !u!114 &1819714937788992464
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
+  m_Name: EdgeCue
+  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
+  role: 1
+  sourceStart: 18.5
+  sourceDuration: 3.5
+  offset: {x: 0, y: 0, z: 0}
+  aimOffset: {x: 0, y: 0, z: 0}
+  lensOffset: 0
+  motion: {fileID: 0}
+  actor: 0
+  text: Warning
 --- !u!114 &1830168849625375642
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -3039,10 +3373,10 @@ MonoBehaviour:
   m_Children: []
   m_Clips:
   - m_Version: 1
-    m_Start: 9.7
+    m_Start: 5.5
     m_ClipIn: 0
     m_Asset: {fileID: 5208672261411251073}
-    m_Duration: 2.3000000000000007
+    m_Duration: 1.5
     m_TimeScale: 1
     m_ParentTrack: {fileID: 1830168849625375642}
     m_EaseInDuration: 0
@@ -3109,27 +3443,6 @@ MonoBehaviour:
     m_DisplayName: Run
   m_Markers:
     m_Objects: []
---- !u!114 &2003705510586089285
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
-  m_Name: EdgeCue
-  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
-  role: 5
-  sourceStart: 110.945
-  sourceDuration: 2.4650
-  offset: {x: 0, y: 0, z: 0}
-  aimOffset: {x: 0, y: 0, z: 0}
-  lensOffset: 0
-  motion: {fileID: 0}
-  actor: 0
-  text: Welcome onboard, Seven.
 --- !u!114 &2161318012652618029
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -3144,13 +3457,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 1
   sourceStart: 0
-  sourceDuration: 120
+  sourceDuration: 18.5
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: Storm, burial and clearing
+  text: Morning
 --- !u!114 &2202805080877632375
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -3165,13 +3478,34 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 0
-  sourceDuration: 4.7
+  sourceDuration: 1.1750001
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 7400000, guid: 93c609fd97e294c4c8ae432f560637f8, type: 2}
   actor: 0
   text: Walk
+--- !u!114 &2360112920859414747
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
+  m_Name: EdgeCue
+  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
+  role: 2
+  sourceStart: 83.4
+  sourceDuration: 3.5999985
+  offset: {x: 0, y: 0, z: 0}
+  aimOffset: {x: 0, y: 0, z: 0}
+  lensOffset: 0
+  motion: {fileID: 0}
+  actor: 0
+  text: Wheels
 --- !u!114 &2544150978106246418
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -3186,7 +3520,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 0
   sourceStart: 120
-  sourceDuration: 2.6
+  sourceDuration: 2.5999985
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: -1.05, z: 0}
   lensOffset: 3
@@ -3206,14 +3540,14 @@ MonoBehaviour:
   m_Name: EdgeCue
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 5
-  sourceStart: 57.945
-  sourceDuration: 2.99
+  sourceStart: 0
+  sourceDuration: 3.5522084
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: The hill road is clear. You can go in.
+  text: Your assignment is to clear the sand and restore the city.
 --- !u!114 &2900260661464836070
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -3228,7 +3562,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 4.7
-  sourceDuration: 2.4
+  sourceDuration: 2
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -3257,10 +3591,10 @@ MonoBehaviour:
   m_Children: []
   m_Clips:
   - m_Version: 1
-    m_Start: 4.7
+    m_Start: 1
     m_ClipIn: 0
     m_Asset: {fileID: -3390305687366547629}
-    m_Duration: 2.3999999999999995
+    m_Duration: 2
     m_TimeScale: 1
     m_ParentTrack: {fileID: 2950322264473543716}
     m_EaseInDuration: 0
@@ -3326,10 +3660,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Walk
   - m_Version: 1
-    m_Start: 22
+    m_Start: 15
     m_ClipIn: 0
     m_Asset: {fileID: -4296005073620270615}
-    m_Duration: 3.6000000000000014
+    m_Duration: 1.8000000000000007
     m_TimeScale: 1
     m_ParentTrack: {fileID: 2950322264473543716}
     m_EaseInDuration: 0
@@ -3395,10 +3729,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Run to platform
   - m_Version: 1
-    m_Start: 7.1
+    m_Start: 3
     m_ClipIn: 0
     m_Asset: {fileID: -6407986053697029786}
-    m_Duration: 2.5999999999999996
+    m_Duration: 2.5
     m_TimeScale: 1
     m_ParentTrack: {fileID: 2950322264473543716}
     m_EaseInDuration: 0
@@ -3490,7 +3824,7 @@ MonoBehaviour:
     m_Start: 0
     m_ClipIn: 0
     m_Asset: {fileID: 742635689871443828}
-    m_Duration: 120
+    m_Duration: 19.6
     m_TimeScale: 1
     m_ParentTrack: {fileID: 3016460912515792911}
     m_EaseInDuration: 0
@@ -3554,7 +3888,145 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: Last train
+    m_DisplayName: Platform
+  - m_Version: 1
+    m_Start: 19.6
+    m_ClipIn: 0
+    m_Asset: {fileID: -7987186599404643927}
+    m_Duration: 12.799999999999997
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 3016460912515792911}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Departure
+  - m_Version: 1
+    m_Start: 32.4
+    m_ClipIn: 0
+    m_Asset: {fileID: -7157292980627739923}
+    m_Duration: 22.6
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 3016460912515792911}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: After storm
   m_Markers:
     m_Objects: []
 --- !u!114 &3315295038108884537
@@ -3571,7 +4043,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 9.7
-  sourceDuration: 2.3
+  sourceDuration: 1.5
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -3592,7 +4064,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 7.1
-  sourceDuration: 2.6
+  sourceDuration: 2.5000005
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -3616,6 +4088,48 @@ MonoBehaviour:
   m_bufferingTime: 0.1
   m_ClipProperties:
     volume: 1
+--- !u!114 &3768629880155859466
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
+  m_Name: EdgeCue
+  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
+  role: 1
+  sourceStart: 78
+  sourceDuration: 42
+  offset: {x: 0, y: 0, z: 0}
+  aimOffset: {x: 0, y: 0, z: 0}
+  lensOffset: 0
+  motion: {fileID: 0}
+  actor: 0
+  text: Arrival
+--- !u!114 &3782198459684630712
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
+  m_Name: EdgeCue
+  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
+  role: 1
+  sourceStart: 50
+  sourceDuration: 28
+  offset: {x: 0, y: 0, z: 0}
+  aimOffset: {x: 0, y: 0, z: 0}
+  lensOffset: 0
+  motion: {fileID: 0}
+  actor: 0
+  text: Recovery
 --- !u!114 &4093661907475275779
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -3630,7 +4144,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 9.7
-  sourceDuration: 2.3
+  sourceDuration: 1.5
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -3662,7 +4176,7 @@ MonoBehaviour:
     m_Start: 0
     m_ClipIn: 0
     m_Asset: {fileID: 2202805080877632375}
-    m_Duration: 4.7
+    m_Duration: 1
     m_TimeScale: 1
     m_ParentTrack: {fileID: 4249079632116433574}
     m_EaseInDuration: 0
@@ -3728,10 +4242,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Walk
   - m_Version: 1
-    m_Start: 22
+    m_Start: 15
     m_ClipIn: 0
     m_Asset: {fileID: -6217921644671082228}
-    m_Duration: 3.6000000000000014
+    m_Duration: 1.8000000000000007
     m_TimeScale: 1
     m_ParentTrack: {fileID: 4249079632116433574}
     m_EaseInDuration: 0
@@ -3797,10 +4311,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Run to platform
   - m_Version: 1
-    m_Start: 7.1
+    m_Start: 3
     m_ClipIn: 0
     m_Asset: {fileID: -9189181614002522708}
-    m_Duration: 2.5999999999999996
+    m_Duration: 2.5
     m_TimeScale: 1
     m_ParentTrack: {fileID: 4249079632116433574}
     m_EaseInDuration: 0
@@ -3887,7 +4401,7 @@ MonoBehaviour:
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: Dispatch
+  text: Station aerial
 --- !u!114 &5032633572406609862
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -3923,13 +4437,34 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 9.7
-  sourceDuration: 2.3
+  sourceDuration: 1.5
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 7400000, guid: c12c049cb6f74f341b03d820171440c8, type: 2}
   actor: 8
   text: Run
+--- !u!114 &5235921501669905795
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
+  m_Name: EdgeCue
+  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
+  role: 1
+  sourceStart: 28
+  sourceDuration: 10
+  offset: {x: 0, y: 0, z: 0}
+  aimOffset: {x: 0, y: 0, z: 0}
+  lensOffset: 0
+  motion: {fileID: 0}
+  actor: 0
+  text: Front
 --- !u!114 &5448822291176155048
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -3943,14 +4478,14 @@ MonoBehaviour:
   m_Name: EdgeCue
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 5
-  sourceStart: 15.345
-  sourceDuration: 4.39
+  sourceStart: 0
+  sourceDuration: 3.5327084
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: Storm warning. All passengers proceed to the station.
+  text: Storm warning! Proceed to the station immediately!
 --- !u!114 &5611828766237860839
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -3973,10 +4508,10 @@ MonoBehaviour:
   m_Children: []
   m_Clips:
   - m_Version: 1
-    m_Start: 86
+    m_Start: 45
     m_ClipIn: 0
     m_Asset: {fileID: -5328368272665148929}
-    m_Duration: 34
+    m_Duration: 1.1428572000000017
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5611828766237860839}
     m_EaseInDuration: 0
@@ -4040,7 +4575,421 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: Tunnel to stairs
+    m_DisplayName: Tunnel
+  - m_Version: 1
+    m_Start: 46.1428572
+    m_ClipIn: 0
+    m_Asset: {fileID: 2360112920859414747}
+    m_Duration: 0.7619046999999952
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 5611828766237860839}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Wheels
+  - m_Version: 1
+    m_Start: 46.9047619
+    m_ClipIn: 0
+    m_Asset: {fileID: 8356680406730853853}
+    m_Duration: 1.1428572000000017
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 5611828766237860839}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Bend
+  - m_Version: 1
+    m_Start: 48.0476191
+    m_ClipIn: 0
+    m_Asset: {fileID: -6838033501527841859}
+    m_Duration: 1.5238094999999987
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 5611828766237860839}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Reveal
+  - m_Version: 1
+    m_Start: 49.5714286
+    m_ClipIn: 0
+    m_Asset: {fileID: 560402470610208967}
+    m_Duration: 1.5238095000000058
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 5611828766237860839}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Approach
+  - m_Version: 1
+    m_Start: 51.0952381
+    m_ClipIn: 0
+    m_Asset: {fileID: -8221019850143225670}
+    m_Duration: 1.904761899999997
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 5611828766237860839}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Brake
+  - m_Version: 1
+    m_Start: 53
+    m_ClipIn: 0
+    m_Asset: {fileID: 5923183755474822096}
+    m_Duration: 2
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 5611828766237860839}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: Parked
   m_Markers:
     m_Objects: []
 --- !u!114 &5669914909373661093
@@ -4057,7 +5006,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 0
   sourceStart: 43
-  sourceDuration: 9
+  sourceDuration: 8.990002
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -4107,10 +5056,10 @@ MonoBehaviour:
   m_Children: []
   m_Clips:
   - m_Version: 1
-    m_Start: 3.43
+    m_Start: 0.83
     m_ClipIn: 0
     m_Asset: {fileID: 3653672005177521484}
-    m_Duration: 3.815000057220459
+    m_Duration: 2.9442084
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5824981169837480761}
     m_EaseInDuration: 0
@@ -4176,10 +5125,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Radio0
   - m_Version: 1
-    m_Start: 15.23
+    m_Start: 10.83
     m_ClipIn: 0
     m_Asset: {fileID: -2116113791916097347}
-    m_Duration: 4.614999771118164
+    m_Duration: 3.5327084000000006
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5824981169837480761}
     m_EaseInDuration: 0
@@ -4245,10 +5194,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Radio1
   - m_Version: 1
-    m_Start: 21.83
+    m_Start: 14.6
     m_ClipIn: 0
     m_Asset: {fileID: 653895328373486647}
-    m_Duration: 2.490000009536743
+    m_Duration: 2.0330000000000013
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5824981169837480761}
     m_EaseInDuration: 0
@@ -4314,10 +5263,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Radio2
   - m_Version: 1
-    m_Start: 24.93
+    m_Start: 16.68
     m_ClipIn: 0
     m_Asset: {fileID: 7421050232449260516}
-    m_Duration: 3.190000057220459
+    m_Duration: 1.8961666999999984
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5824981169837480761}
     m_EaseInDuration: 0
@@ -4383,10 +5332,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Radio3
   - m_Version: 1
-    m_Start: 53.93
+    m_Start: 34.73
     m_ClipIn: 0
     m_Asset: {fileID: -5474494737335566775}
-    m_Duration: 3.3399999141693115
+    m_Duration: 2.9952499999999986
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5824981169837480761}
     m_EaseInDuration: 0
@@ -4452,10 +5401,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Radio4
   - m_Version: 1
-    m_Start: 57.83
+    m_Start: 38.73
     m_ClipIn: 0
     m_Asset: {fileID: 593036570445019443}
-    m_Duration: 3.2149999141693115
+    m_Duration: 3.552208399999998
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5824981169837480761}
     m_EaseInDuration: 0
@@ -4521,79 +5470,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Radio5
   - m_Version: 1
-    m_Start: 61.83
-    m_ClipIn: 0
-    m_Asset: {fileID: -7865366238306325748}
-    m_Duration: 3.815000057220459
-    m_TimeScale: 1
-    m_ParentTrack: {fileID: 5824981169837480761}
-    m_EaseInDuration: 0
-    m_EaseOutDuration: 0
-    m_BlendInDuration: -1
-    m_BlendOutDuration: -1
-    m_MixInCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_MixOutCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_BlendInCurveMode: 0
-    m_BlendOutCurveMode: 0
-    m_ExposedParameterNames: []
-    m_AnimationCurves: {fileID: 0}
-    m_Recordable: 0
-    m_PostExtrapolationMode: 0
-    m_PreExtrapolationMode: 0
-    m_PostExtrapolationTime: 0
-    m_PreExtrapolationTime: 0
-    m_DisplayName: Radio6
-  - m_Version: 1
-    m_Start: 66.13
+    m_Start: 43.83
     m_ClipIn: 0
     m_Asset: {fileID: -1621063011551683261}
-    m_Duration: 4.514999866485596
+    m_Duration: 6.193083299999991
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5824981169837480761}
     m_EaseInDuration: 0
@@ -4659,10 +5539,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Radio7
   - m_Version: 1
-    m_Start: 71.63
-    m_ClipIn: 0
+    m_Start: 53
+    m_ClipIn: 0.225
     m_Asset: {fileID: -2552950515145555882}
-    m_Duration: 3.890000104904175
+    m_Duration: 1.775
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5824981169837480761}
     m_EaseInDuration: 0
@@ -4727,351 +5607,6 @@ MonoBehaviour:
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
     m_DisplayName: Radio8
-  - m_Version: 1
-    m_Start: 83.53
-    m_ClipIn: 0
-    m_Asset: {fileID: 6033435868574721247}
-    m_Duration: 3.365000009536743
-    m_TimeScale: 1
-    m_ParentTrack: {fileID: 5824981169837480761}
-    m_EaseInDuration: 0
-    m_EaseOutDuration: 0
-    m_BlendInDuration: -1
-    m_BlendOutDuration: -1
-    m_MixInCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_MixOutCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_BlendInCurveMode: 0
-    m_BlendOutCurveMode: 0
-    m_ExposedParameterNames: []
-    m_AnimationCurves: {fileID: 0}
-    m_Recordable: 0
-    m_PostExtrapolationMode: 0
-    m_PreExtrapolationMode: 0
-    m_PostExtrapolationTime: 0
-    m_PreExtrapolationTime: 0
-    m_DisplayName: Radio9
-  - m_Version: 1
-    m_Start: 87.83
-    m_ClipIn: 0
-    m_Asset: {fileID: -1979701292721557248}
-    m_Duration: 2.190000057220459
-    m_TimeScale: 1
-    m_ParentTrack: {fileID: 5824981169837480761}
-    m_EaseInDuration: 0
-    m_EaseOutDuration: 0
-    m_BlendInDuration: -1
-    m_BlendOutDuration: -1
-    m_MixInCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_MixOutCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_BlendInCurveMode: 0
-    m_BlendOutCurveMode: 0
-    m_ExposedParameterNames: []
-    m_AnimationCurves: {fileID: 0}
-    m_Recordable: 0
-    m_PostExtrapolationMode: 0
-    m_PreExtrapolationMode: 0
-    m_PostExtrapolationTime: 0
-    m_PreExtrapolationTime: 0
-    m_DisplayName: Radio10
-  - m_Version: 1
-    m_Start: 95.33
-    m_ClipIn: 0
-    m_Asset: {fileID: -39586883869028598}
-    m_Duration: 3.5900
-    m_TimeScale: 1
-    m_ParentTrack: {fileID: 5824981169837480761}
-    m_EaseInDuration: 0
-    m_EaseOutDuration: 0
-    m_BlendInDuration: -1
-    m_BlendOutDuration: -1
-    m_MixInCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_MixOutCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_BlendInCurveMode: 0
-    m_BlendOutCurveMode: 0
-    m_ExposedParameterNames: []
-    m_AnimationCurves: {fileID: 0}
-    m_Recordable: 0
-    m_PostExtrapolationMode: 0
-    m_PreExtrapolationMode: 0
-    m_PostExtrapolationTime: 0
-    m_PreExtrapolationTime: 0
-    m_DisplayName: Radio11
-  - m_Version: 1
-    m_Start: 100.83
-    m_ClipIn: 0
-    m_Asset: {fileID: 6929079793639949303}
-    m_Duration: 3.640000104904175
-    m_TimeScale: 1
-    m_ParentTrack: {fileID: 5824981169837480761}
-    m_EaseInDuration: 0
-    m_EaseOutDuration: 0
-    m_BlendInDuration: -1
-    m_BlendOutDuration: -1
-    m_MixInCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_MixOutCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_BlendInCurveMode: 0
-    m_BlendOutCurveMode: 0
-    m_ExposedParameterNames: []
-    m_AnimationCurves: {fileID: 0}
-    m_Recordable: 0
-    m_PostExtrapolationMode: 0
-    m_PreExtrapolationMode: 0
-    m_PostExtrapolationTime: 0
-    m_PreExtrapolationTime: 0
-    m_DisplayName: Radio12
-  - m_Version: 1
-    m_Start: 110.83
-    m_ClipIn: 0
-    m_Asset: {fileID: -7381657258480445141}
-    m_Duration: 2.6900
-    m_TimeScale: 1
-    m_ParentTrack: {fileID: 5824981169837480761}
-    m_EaseInDuration: 0
-    m_EaseOutDuration: 0
-    m_BlendInDuration: -1
-    m_BlendOutDuration: -1
-    m_MixInCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_MixOutCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_BlendInCurveMode: 0
-    m_BlendOutCurveMode: 0
-    m_ExposedParameterNames: []
-    m_AnimationCurves: {fileID: 0}
-    m_Recordable: 0
-    m_PostExtrapolationMode: 0
-    m_PreExtrapolationMode: 0
-    m_PostExtrapolationTime: 0
-    m_PreExtrapolationTime: 0
-    m_DisplayName: Radio13
   m_Markers:
     m_Objects: []
   m_TrackProperties:
@@ -5103,7 +5638,7 @@ MonoBehaviour:
     m_Start: 0
     m_ClipIn: 0
     m_Asset: {fileID: 434790082341012466}
-    m_Duration: 120
+    m_Duration: 55
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5834358516507980383}
     m_EaseInDuration: 0
@@ -5188,7 +5723,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 0
   sourceStart: 22
-  sourceDuration: 3.6
+  sourceDuration: 2.16
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -5220,7 +5755,7 @@ MonoBehaviour:
     m_Start: 0
     m_ClipIn: 0
     m_Asset: {fileID: 945717693449439610}
-    m_Duration: 4.699999809265137
+    m_Duration: 1
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -5286,10 +5821,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Lina
   - m_Version: 1
-    m_Start: 4.699999809265137
+    m_Start: 1
     m_ClipIn: 0
     m_Asset: {fileID: 6870939355575610433}
-    m_Duration: 2.400000190734863
+    m_Duration: 2
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -5355,10 +5890,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Playground
   - m_Version: 1
-    m_Start: 9.7
+    m_Start: 5.5
     m_ClipIn: 0
     m_Asset: {fileID: -1035292975167409758}
-    m_Duration: 2.3000000000000007
+    m_Duration: 1.5
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -5424,10 +5959,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Court
   - m_Version: 1
-    m_Start: 12
+    m_Start: 7
     m_ClipIn: 0
     m_Asset: {fileID: -78386730643535472}
-    m_Duration: 3
+    m_Duration: 2
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -5493,10 +6028,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Parliament
   - m_Version: 1
-    m_Start: 15
+    m_Start: 9
     m_ClipIn: 0
     m_Asset: {fileID: -78570542047538662}
-    m_Duration: 3.5
+    m_Duration: 2
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -5562,10 +6097,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Church
   - m_Version: 1
-    m_Start: 18.5
+    m_Start: 11
     m_ClipIn: 0
     m_Asset: {fileID: -1397096907207139157}
-    m_Duration: 3.5
+    m_Duration: 4
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -5631,10 +6166,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Storm front
   - m_Version: 1
-    m_Start: 22
+    m_Start: 15
     m_ClipIn: 0
     m_Asset: {fileID: 5868533159206782765}
-    m_Duration: 3.6
+    m_Duration: 1.8000000000000007
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -5700,10 +6235,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Evacuation
   - m_Version: 1
-    m_Start: 25.6
+    m_Start: 16.8
     m_ClipIn: 0
     m_Asset: {fileID: -9105341057825164048}
-    m_Duration: 2.4
+    m_Duration: 2.8000000000000007
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -5769,10 +6304,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: All aboard
   - m_Version: 1
-    m_Start: 28
+    m_Start: 19.6
     m_ClipIn: 0
     m_Asset: {fileID: 1441663200503227439}
-    m_Duration: 4
+    m_Duration: 2.599999999999998
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -5838,10 +6373,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Bell
   - m_Version: 1
-    m_Start: 32
+    m_Start: 22.2
     m_ClipIn: 0
     m_Asset: {fileID: 5751276469343533182}
-    m_Duration: 3
+    m_Duration: 2.5
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -5907,10 +6442,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Last train
   - m_Version: 1
-    m_Start: 35
+    m_Start: 40.4
     m_ClipIn: 0
     m_Asset: {fileID: -1145949327336411721}
-    m_Duration: 3
+    m_Duration: 1.7000000000000028
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -5974,12 +6509,12 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: Sign
+    m_DisplayName: Buried bell
   - m_Version: 1
-    m_Start: 38
+    m_Start: 24.7
     m_ClipIn: 0
     m_Asset: {fileID: -2118199802073668685}
-    m_Duration: 5
+    m_Duration: 3
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -6045,10 +6580,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Parliament burial
   - m_Version: 1
-    m_Start: 43
+    m_Start: 27.7
     m_ClipIn: 0
     m_Asset: {fileID: 5669914909373661093}
-    m_Duration: 9
+    m_Duration: 4.699999999999999
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -6114,10 +6649,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Whiteout
   - m_Version: 1
-    m_Start: 52
+    m_Start: 32.4
     m_ClipIn: 0
     m_Asset: {fileID: -1377560379548724615}
-    m_Duration: 6
+    m_Duration: 3.5
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -6181,12 +6716,12 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: Aftermath
+    m_DisplayName: Parliament after storm
   - m_Version: 1
-    m_Start: 58
+    m_Start: 35.9
     m_ClipIn: 0
     m_Asset: {fileID: -2283141962627583724}
-    m_Duration: 4
+    m_Duration: 2
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -6252,10 +6787,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Steeple
   - m_Version: 1
-    m_Start: 62
+    m_Start: 37.9
     m_ClipIn: 0
     m_Asset: {fileID: 4638751489900708365}
-    m_Duration: 8
+    m_Duration: 2.5
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -6319,12 +6854,12 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: Dispatch
+    m_DisplayName: Station aerial
   - m_Version: 1
-    m_Start: 70
+    m_Start: 42.1
     m_ClipIn: 0
     m_Asset: {fileID: 388556832536370372}
-    m_Duration: 8
+    m_Duration: 1.2920000000000016
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -6388,12 +6923,12 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: Assignment
+    m_DisplayName: Recovery district
   - m_Version: 1
-    m_Start: 86
+    m_Start: 45
     m_ClipIn: 0
     m_Asset: {fileID: -2192865424308926652}
-    m_Duration: 3.1578947368421098
+    m_Duration: 3.6000000000000014
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -6457,150 +6992,12 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: Tunnel exit
+    m_DisplayName: Tunnel to bend
   - m_Version: 1
-    m_Start: 89.15789473684211
-    m_ClipIn: 0
-    m_Asset: {fileID: 8914851321603317838}
-    m_Duration: 3.1578947368420955
-    m_TimeScale: 1
-    m_ParentTrack: {fileID: 5882092536761244545}
-    m_EaseInDuration: 0
-    m_EaseOutDuration: 0
-    m_BlendInDuration: 0
-    m_BlendOutDuration: 0
-    m_MixInCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_MixOutCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_BlendInCurveMode: 0
-    m_BlendOutCurveMode: 0
-    m_ExposedParameterNames: []
-    m_AnimationCurves: {fileID: 0}
-    m_Recordable: 0
-    m_PostExtrapolationMode: 0
-    m_PreExtrapolationMode: 0
-    m_PostExtrapolationTime: 0
-    m_PreExtrapolationTime: 0
-    m_DisplayName: Side track
-  - m_Version: 1
-    m_Start: 92.3157894736842
-    m_ClipIn: 0
-    m_Asset: {fileID: -8741453223944934956}
-    m_Duration: 6.3157894736842195
-    m_TimeScale: 1
-    m_ParentTrack: {fileID: 5882092536761244545}
-    m_EaseInDuration: 0
-    m_EaseOutDuration: 0
-    m_BlendInDuration: 0
-    m_BlendOutDuration: 0
-    m_MixInCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_MixOutCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_BlendInCurveMode: 0
-    m_BlendOutCurveMode: 0
-    m_ExposedParameterNames: []
-    m_AnimationCurves: {fileID: 0}
-    m_Recordable: 0
-    m_PostExtrapolationMode: 0
-    m_PreExtrapolationMode: 0
-    m_PostExtrapolationTime: 0
-    m_PreExtrapolationTime: 0
-    m_DisplayName: Follow
-  - m_Version: 1
-    m_Start: 98.63157894736842
+    m_Start: 48.6
     m_ClipIn: 0
     m_Asset: {fileID: 6130418608493965546}
-    m_Duration: 7.105263157894726
+    m_Duration: 4.399999999999999
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -6664,150 +7061,12 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: Outpost
+    m_DisplayName: Outpost tracking
   - m_Version: 1
-    m_Start: 105.73684210526315
-    m_ClipIn: 0
-    m_Asset: {fileID: -8445568381183299236}
-    m_Duration: 5.526315789473699
-    m_TimeScale: 1
-    m_ParentTrack: {fileID: 5882092536761244545}
-    m_EaseInDuration: 0
-    m_EaseOutDuration: 0
-    m_BlendInDuration: 0
-    m_BlendOutDuration: 0
-    m_MixInCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_MixOutCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_BlendInCurveMode: 0
-    m_BlendOutCurveMode: 0
-    m_ExposedParameterNames: []
-    m_AnimationCurves: {fileID: 0}
-    m_Recordable: 0
-    m_PostExtrapolationMode: 0
-    m_PreExtrapolationMode: 0
-    m_PostExtrapolationTime: 0
-    m_PreExtrapolationTime: 0
-    m_DisplayName: Approach
-  - m_Version: 1
-    m_Start: 111.26315789473685
-    m_ClipIn: 0
-    m_Asset: {fileID: -4096495750618190127}
-    m_Duration: 4.73684210526315
-    m_TimeScale: 1
-    m_ParentTrack: {fileID: 5882092536761244545}
-    m_EaseInDuration: 0
-    m_EaseOutDuration: 0
-    m_BlendInDuration: 0
-    m_BlendOutDuration: 0
-    m_MixInCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_MixOutCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    m_BlendInCurveMode: 0
-    m_BlendOutCurveMode: 0
-    m_ExposedParameterNames: []
-    m_AnimationCurves: {fileID: 0}
-    m_Recordable: 0
-    m_PostExtrapolationMode: 0
-    m_PreExtrapolationMode: 0
-    m_PostExtrapolationTime: 0
-    m_PreExtrapolationTime: 0
-    m_DisplayName: Brake
-  - m_Version: 1
-    m_Start: 116
+    m_Start: 53
     m_ClipIn: 0
     m_Asset: {fileID: -4661814138059927378}
-    m_Duration: 4
+    m_Duration: 2
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -6873,10 +7132,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Stairs
   - m_Version: 1
-    m_Start: 7.1
+    m_Start: 3
     m_ClipIn: 0
     m_Asset: {fileID: 2544150978106246418}
-    m_Duration: 2.5999999999999996
+    m_Duration: 2.5
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -6942,10 +7201,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: School
   - m_Version: 1
-    m_Start: 78
+    m_Start: 43.392
     m_ClipIn: 0
     m_Asset: {fileID: 5032633572406609862}
-    m_Duration: 8
+    m_Duration: 1.607999999999997
     m_TimeScale: 1
     m_ParentTrack: {fileID: 5882092536761244545}
     m_EaseInDuration: 0
@@ -7012,6 +7271,27 @@ MonoBehaviour:
     m_DisplayName: School after storm
   m_Markers:
     m_Objects: []
+--- !u!114 &5923183755474822096
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
+  m_Name: EdgeCue
+  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
+  role: 2
+  sourceStart: 115.8
+  sourceDuration: 4.199997
+  offset: {x: 0, y: 0, z: 0}
+  aimOffset: {x: 0, y: 0, z: 0}
+  lensOffset: 0
+  motion: {fileID: 0}
+  actor: 0
+  text: Parked
 --- !u!114 &5958102530794643287
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -7026,30 +7306,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 4.7
-  sourceDuration: 2.4
+  sourceDuration: 2
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 7400000, guid: 08211de4dd9120e448cd5785d6852004, type: 2}
   actor: 1
   text: Walk
---- !u!114 &6033435868574721247
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
-  m_Name: AudioPlayableAsset
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
-  m_Clip: {fileID: 8300000, guid: 3953b291c4da8234eb490a1863f5f382, type: 3}
-  m_Loop: 0
-  m_bufferingTime: 0.1
-  m_ClipProperties:
-    volume: 1
 --- !u!114 &6130418608493965546
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -7064,13 +7327,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 0
   sourceStart: 94
-  sourceDuration: 9
+  sourceDuration: 22
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: Outpost
+  text: Outpost tracking
 --- !u!114 &6595894511905729611
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -7085,7 +7348,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 9.7
-  sourceDuration: 2.3
+  sourceDuration: 1.5
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -7106,30 +7369,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 0
   sourceStart: 4.7
-  sourceDuration: 3.3
+  sourceDuration: 2.6000004
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
   text: Playground
---- !u!114 &6929079793639949303
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
-  m_Name: AudioPlayableAsset
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
-  m_Clip: {fileID: 8300000, guid: dd2b06fafc2f6fb44bd4434dabf047ad, type: 3}
-  m_Loop: 0
-  m_bufferingTime: 0.1
-  m_ClipProperties:
-    volume: 1
 --- !u!114 &6958010970100827326
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -7144,34 +7390,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 22
-  sourceDuration: 3.6
+  sourceDuration: 2.16
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 7400000, guid: d8f2122f9a9f46d438b2048105da1f7f, type: 2}
   actor: 2
   text: Run to platform
---- !u!114 &7001692043845253645
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
-  m_Name: EdgeCue
-  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
-  role: 5
-  sourceStart: 83.645
-  sourceDuration: 3.14
-  offset: {x: 0, y: 0, z: 0}
-  aimOffset: {x: 0, y: 0, z: 0}
-  lensOffset: 0
-  motion: {fileID: 0}
-  actor: 0
-  text: I know that Outpost. I grew up down there.
 --- !u!114 &7066600143162898253
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -7185,14 +7410,14 @@ MonoBehaviour:
   m_Name: EdgeCue
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 5
-  sourceStart: 66.245
-  sourceDuration: 4.29
+  sourceStart: 0
+  sourceDuration: 2.76
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: Clear the sand and restore the city. Start at the Outpost.
+  text: Your vacuum gun is inside the Outpost.
 --- !u!114 &7152648559687424927
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -7215,10 +7440,10 @@ MonoBehaviour:
   m_Children: []
   m_Clips:
   - m_Version: 1
-    m_Start: 9.7
+    m_Start: 5.5
     m_ClipIn: 0
     m_Asset: {fileID: 4093661907475275779}
-    m_Duration: 2.3000000000000007
+    m_Duration: 1.5
     m_TimeScale: 1
     m_ParentTrack: {fileID: 7152648559687424927}
     m_EaseInDuration: 0
@@ -7284,10 +7509,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Run
   - m_Version: 1
-    m_Start: 22
+    m_Start: 15
     m_ClipIn: 0
     m_Asset: {fileID: -1161158648971229346}
-    m_Duration: 3.6000000000000014
+    m_Duration: 1.8000000000000007
     m_TimeScale: 1
     m_ParentTrack: {fileID: 7152648559687424927}
     m_EaseInDuration: 0
@@ -7353,10 +7578,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Run to platform
   - m_Version: 1
-    m_Start: 7.1
+    m_Start: 3
     m_ClipIn: 0
     m_Asset: {fileID: -1035694780409678193}
-    m_Duration: 2.5999999999999996
+    m_Duration: 2.5
     m_TimeScale: 1
     m_ParentTrack: {fileID: 7152648559687424927}
     m_EaseInDuration: 0
@@ -7437,7 +7662,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
   role: 3
   sourceStart: 22
-  sourceDuration: 3.6
+  sourceDuration: 2.16
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
@@ -7461,6 +7686,27 @@ MonoBehaviour:
   m_bufferingTime: 0.1
   m_ClipProperties:
     volume: 1
+--- !u!114 &7591553424049513944
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
+  m_Name: EdgeCue
+  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
+  role: 6
+  sourceStart: 28.9
+  sourceDuration: 12.8
+  offset: {x: 0, y: 0, z: 0}
+  aimOffset: {x: 0, y: 0, z: 0}
+  lensOffset: 0
+  motion: {fileID: 0}
+  actor: 0
+  text: Bell falls
 --- !u!114 &7600997250538611335
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -7483,10 +7729,10 @@ MonoBehaviour:
   m_Children: []
   m_Clips:
   - m_Version: 1
-    m_Start: 50
+    m_Start: 30.8
     m_ClipIn: 0
     m_Asset: {fileID: -1568118514247841373}
-    m_Duration: 4
+    m_Duration: 2.099999999999998
     m_TimeScale: 1
     m_ParentTrack: {fileID: 7600997250538611335}
     m_EaseInDuration: 0
@@ -7552,10 +7798,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: MONTHS LATER
   - m_Version: 1
-    m_Start: 62
+    m_Start: 37.9833333
     m_ClipIn: 0
     m_Asset: {fileID: -8846565595454118410}
-    m_Duration: 8
+    m_Duration: 2.2916667000000004
     m_TimeScale: 1
     m_ParentTrack: {fileID: 7600997250538611335}
     m_EaseInDuration: 0
@@ -7621,10 +7867,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Assigned to Edge Seven
   - m_Version: 1
-    m_Start: 70
+    m_Start: 42.15168
     m_ClipIn: 0
     m_Asset: {fileID: -1238322271450415786}
-    m_Duration: 7.650000000000006
+    m_Duration: 1.2144800000000018
     m_TimeScale: 1
     m_ParentTrack: {fileID: 7600997250538611335}
     m_EaseInDuration: 0
@@ -7691,7 +7937,7 @@ MonoBehaviour:
     m_DisplayName: First stop    /    Outpost
   m_Markers:
     m_Objects: []
---- !u!114 &8109139168384099799
+--- !u!114 &8356680406730853853
 MonoBehaviour:
   m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7703,57 +7949,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
   m_Name: EdgeCue
   m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
-  role: 5
-  sourceStart: 61.945
-  sourceDuration: 3.5900002
+  role: 2
+  sourceStart: 87
+  sourceDuration: 5.4000015
   offset: {x: 0, y: 0, z: 0}
   aimOffset: {x: 0, y: 0, z: 0}
   lensOffset: 0
   motion: {fileID: 0}
   actor: 0
-  text: Edge Mining has assigned you to city recovery.
---- !u!114 &8565207797482019551
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
-  m_Name: EdgeCue
-  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
-  role: 5
-  sourceStart: 95.445
-  sourceDuration: 3.3650
-  offset: {x: 0, y: 0, z: 0}
-  aimOffset: {x: 0, y: 0, z: 0}
-  lensOffset: 0
-  motion: {fileID: 0}
-  actor: 0
-  text: Your vacuum gun is in the cabinet inside.
---- !u!114 &8914851321603317838
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0085e8f4a4b35b64eb96be1dfb233ce1, type: 3}
-  m_Name: EdgeCue
-  m_EditorClassIdentifier: Assembly-CSharp::SandstormCleanup.EdgeCue
-  role: 0
-  sourceStart: 82
-  sourceDuration: 4
-  offset: {x: 0, y: 0, z: 0}
-  aimOffset: {x: 0, y: 0, z: 0}
-  lensOffset: 0
-  motion: {fileID: 0}
-  actor: 0
-  text: Side track
+  text: Bend
 --- !u!114 &9041352675921214842
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -7776,10 +7980,10 @@ MonoBehaviour:
   m_Children: []
   m_Clips:
   - m_Version: 1
-    m_Start: 4.7
+    m_Start: 1
     m_ClipIn: 0
     m_Asset: {fileID: 2900260661464836070}
-    m_Duration: 2.3999999999999995
+    m_Duration: 2
     m_TimeScale: 1
     m_ParentTrack: {fileID: 9041352675921214842}
     m_EaseInDuration: 0
@@ -7845,10 +8049,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Walk
   - m_Version: 1
-    m_Start: 22
+    m_Start: 15
     m_ClipIn: 0
     m_Asset: {fileID: -722261881249044642}
-    m_Duration: 3.6000000000000014
+    m_Duration: 1.8000000000000007
     m_TimeScale: 1
     m_ParentTrack: {fileID: 9041352675921214842}
     m_EaseInDuration: 0
@@ -7914,10 +8118,10 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Run to platform
   - m_Version: 1
-    m_Start: 7.1
+    m_Start: 3
     m_ClipIn: 0
     m_Asset: {fileID: -7110313363417428317}
-    m_Duration: 2.5999999999999996
+    m_Duration: 2.5
     m_TimeScale: 1
     m_ParentTrack: {fileID: 9041352675921214842}
     m_EaseInDuration: 0

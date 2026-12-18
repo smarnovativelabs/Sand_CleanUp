@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using UnityEngine;
 using System.Collections;
 
@@ -95,3 +96,5 @@ namespace TMPro.Examples
         }
     }
 }
+
+#endif
