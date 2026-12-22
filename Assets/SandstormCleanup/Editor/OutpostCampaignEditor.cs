@@ -28,7 +28,7 @@ public sealed class OutpostCampaignEditor : Editor
                 || (j.rule!=ContractSite.Rule.Sale && j.zones.Length==0))
                 throw new System.InvalidOperationException("Check ID, mesh, anchors and preceding dependencies on "+j.name);
         }
-        if(c.jobs.Sum(j=>j.reward)!=2000000)Debug.LogWarning("Contract total differs from the design plan.",c);
+        if(c.jobs.Sum(j=>j.reward)!=1630000)Debug.LogWarning("Contract total differs from the design plan.",c);
         Debug.Log($"Validated {ids.Count} contracts, {c.jobs.Sum(j=>j.zones.Length)} anchors and {c.jobs.Sum(j=>j.reward):N0} coins.",c);
     }
     int index;
@@ -63,7 +63,11 @@ public sealed class OutpostCampaignEditor : Editor
                 {
                     Toggle("world",true);Toggle("exhibits",true);Toggle("ramp",false);Toggle("route",false);
                     Show(c.city.gameObject,false);Show(c.focus.gameObject,true);
-                    Undo.RecordObject(c.focus,"Preview site");c.focus.sharedMesh=job.miniature;
+                    Undo.RecordObjects(new Object[]{c.focus,c.focus.transform,c.indicator},"Preview site");
+                    c.focus.sharedMesh=job.miniature;
+                    c.focus.transform.localRotation=Quaternion.identity;
+                    c.focus.transform.localPosition=Vector3.up*OutpostCampaign.SiteHeight;
+                    c.indicator.localPosition=job.highlight;
                     Frame(c.focus.transform,2.3f);
                 }
                 if(GUILayout.Button("Preview mission browser"))

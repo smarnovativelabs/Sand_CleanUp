@@ -27,6 +27,15 @@ namespace SandstormCleanup
             if(!Opening && MinerCamp.Active(this)) Opening=RidgeOpening.Begin(this);
         }
         string AutoVacuumKey=>saveSlot+".AutoVacuum";
+        void FaceCampStart(bool equipped)
+        {
+            var look=player.player.view.transform.parent.GetComponent<RFPSFull.SmoothMouseLook>();
+            if(!look)return;
+            look.originalRotation=Quaternion.identity;
+            look.rotationX=equipped?-170f:71.21f;
+            look.rotationY=equipped?-4f:7.1f;
+            look.transform.rotation=Quaternion.Euler(-look.rotationY,look.rotationX,0);
+        }
         System.Collections.IEnumerator Start()
         {
 #if UNITY_EDITOR
@@ -46,14 +55,7 @@ namespace SandstormCleanup
             {
                 player.Teleport(player.spawn);
                 // Match the parked shot only for a new arrival. Replays keep the player's view.
-                var look=player.player.view.transform.parent.GetComponent<RFPSFull.SmoothMouseLook>();
-                if(look)
-                {
-                    look.originalRotation=Quaternion.identity;
-                    look.rotationX=71.21f;
-                    look.rotationY=7.1f;
-                    look.transform.rotation=Quaternion.Euler(-look.rotationY,look.rotationX,0);
-                }
+                FaceCampStart(false);
             }
             while(Opening)yield return null;
             if(MinerCamp.Active(this) && burial && (persistence || arrival))
@@ -69,6 +71,12 @@ namespace SandstormCleanup
             }
             if(upgrades.locker)upgrades.locker.Restore(null,false);
             if(persistence)Load();
+            if(Tutorial)
+            {
+                bool equipped=!vacuum.AwaitingIssue;
+                if(equipped && vacuum.truck)vacuum.truck.ParkOnRoad();
+                FaceCampStart(equipped);
+            }
             loaded=true;
             InvokeRepeating(nameof(SaveInBackground),30,30);
         }
@@ -211,7 +219,10 @@ namespace SandstormCleanup
                         ? vacuum.truck.transform.position : data.truckPosition;
                     vacuum.truck.Restore(data.truckCargo,data.truckState,parking,data.truckLevel);
                 }
-                if(Tutorial)Tutorial.Restore(data.lesson,data.findMask);
+                if(Tutorial)
+                {
+                    Tutorial.Restore(data.lesson,data.findMask);
+                }
                 if(Tutorial && campaign)campaign.Restore(data.campaign);
                 if(campStart){player.Teleport(player.spawn);return;}
                 if(float.IsFinite(data.position.x)&&float.IsFinite(data.position.y)&&float.IsFinite(data.position.z)&&Mathf.Abs(data.position.x)<500&&Mathf.Abs(data.position.z)<500&&data.position.y>-5&&data.position.y<200)

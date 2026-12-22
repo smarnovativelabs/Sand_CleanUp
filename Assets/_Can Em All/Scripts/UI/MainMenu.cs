@@ -82,7 +82,8 @@ public class MainMenu : MonoBehaviour
     void CashCntrRV()
     {
         cashContainer.GetComponent<Animator>().enabled = true;
-        areaLeft.GetComponent<Animator>().enabled = true;
+        if (areaLeft && areaLeft.TryGetComponent<Animator>(out var leftAnimator))
+            leftAnimator.enabled = true;
     }
     void AnimRVBtn()
     {
@@ -90,7 +91,6 @@ public class MainMenu : MonoBehaviour
     }
     void AnimateUI()
     {
-       // areaLeft.GetComponent<Animator>().enabled = true;
         playButton.GetComponent<Animator>().enabled = true;
        
     }

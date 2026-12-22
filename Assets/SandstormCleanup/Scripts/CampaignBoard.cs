@@ -12,13 +12,14 @@ namespace SandstormCleanup
         Vector3 citySize;
         Quaternion north;
         float liftedAt;
+        public const float SiteHeight=-.25f;
         public float liftSeconds=.45f;
         internal void Hover()
         {
             if(!focus.gameObject.activeInHierarchy)return;
             float u=reducedMotion || liftSeconds<=0?1:Mathf.SmoothStep(0,1,(Time.time-liftedAt)/liftSeconds);
             float bob=reducedMotion?0:.01f*Mathf.Sin(Time.time*Mathf.PI*.5f);
-            focus.transform.localPosition=Vector3.up*(.08f+.17f*u+bob);
+            focus.transform.localPosition=Vector3.up*(Mathf.Lerp(SiteHeight-.02f,SiteHeight,u)+bob);
         }
         public MeshFilter focus;
         public Mesh overview;
@@ -45,9 +46,6 @@ namespace SandstormCleanup
             {
                 var image=button.image;
                 if(!image)continue;
-                image.sprite=Art(Glyph.Panel);
-                image.type=Image.Type.Sliced;
-                image.pixelsPerUnitMultiplier=1.6f;
                 image.color=Color.white;
                 var label=Label(button);
                 if(!label)continue;
@@ -93,6 +91,7 @@ namespace SandstormCleanup
         }
         void Update()
         {
+            SurveyFrame();
             if(Ready && board.activeSelf)LayoutBoard();
         }
         void ResetBoard()
@@ -101,22 +100,24 @@ namespace SandstormCleanup
             board.SetActive(false);receipt.SetActive(false);
             ShowTracked();
         }
-        void ShowTracked()
+        internal void ShowTracked()
         {
             city.localScale=citySize;city.localRotation=north;
-            bool show=tutorial.FirstFinished && Active;
-            if(tutorial.FirstFinished)city.gameObject.SetActive(!show);
+            bool show=tutorial.ShowAssignment && Active;
+            city.gameObject.SetActive(!show);
             focus.gameObject.SetActive(show);
             if(!show)return;
             liftedAt=Time.time;
             focus.sharedMesh=Active.miniature?Active.miniature:overview;
-            indicator.gameObject.SetActive(true);
-            focus.transform.localRotation=Quaternion.Euler(0,-25,0);
+            indicator.localPosition=Active.highlight;
+            indicator.gameObject.SetActive(false);
+            // Face the inspection camera at the west side of the table.
+            focus.transform.localRotation=Quaternion.Euler(0,OutpostTutorial.SiteAzimuth,0);
             focus.transform.localScale=Vector3.one;
         }
         internal void OpenBoard()
         {
-            if(!Ready || !tutorial.FirstFinished || !tutorial.AtTable)return;
+            if(!Ready || !tutorial.FirstFinished || !(tutorial.AtTable || tutorial.InspectingSite))return;
             board.SetActive(true);board.transform.SetAsLastSibling();
             LayoutBoard();
             Select(Active?Active:jobs[jobs.Length-1]);
@@ -141,11 +142,11 @@ namespace SandstormCleanup
                 if(item.complete)done++;
                 label.color=item==job?Amber:item.Available || item.complete?Cream:Color.gray;
             }
-            chapter.text=chapters[job.Chapter]+"     /     "+done+" of "+n+" restored";
+            chapter.text=chapters[job.Chapter]+"     /     "+done+" of "+n+" complete";
             while(n<cards.Length)cards[n++].gameObject.SetActive(false);
             title.text=job.Code+"   /   "+job.title;
             if(job.rule==ContractSite.Rule.Cleanup)job.Sample(save.burial);
-            string state=job.complete?"Restored":job==Active?"Assigned":job.Available?"Pending":"Requires";
+            string state=job.complete?"Complete":job==Active?"Assigned":job.Available?"Pending":"Requires";
             if(!job.complete && !job.Available)
                 foreach(var gate in job.requires)if(!gate.complete)state+=" "+gate.Code;
             Vector3 goal=job==Active?Target:job.zones.Length>0?job.zones[0].centre.position:save.vacuum.truck.machine.transform.position;
@@ -153,14 +154,20 @@ namespace SandstormCleanup
             status.text=$"{state}    /    {metres:N0} m    /    {(job.credited?0:job.reward):N0} coins";
             brief.text=job.complete?Story(job):job.objective;
             if(job.NeedsWalkthrough)
-                brief.text=job.Code=="C4"?"Clean the walkway, then check both ends on foot.":"Clean the station and grounds, then check the entrance and platform.";
+                brief.text=job.Code=="C3"?"Clear the bicycle parking area, then check the bikes on foot.":
+                    job.Code=="D6"?"Clean the station and grounds, then check the entrance and platform.":"Clean the walkway, then check both ends on foot.";
             if(!job.complete && job.rule==ContractSite.Rule.Cleanup)
                 brief.text+=job.NeedsWalkthrough && job.remaining==0
-                    ? $"\n{job.Inspection}   •   {job.inspections+1}/2"
+                    ? $"\n{job.Inspection}   •   {job.inspections+1}/{job.InspectionCount}"
                     : $"\n{job.Breakdown}   •   Need 100% of both";
             pin.interactable=Active && job!=Active;
-            if(job.complete)status.text=$"Restored   •   {job.reward:N0} coins claimed";
-            Label(pin).text=Active?"Current "+Active.Code:"All done";
+            if(job.complete)status.text=$"Complete   •   {job.reward:N0} coins claimed";
+            if(FreeCleaning && job==jobs[jobs.Length-1])
+            {
+                status.text=CityStatus;
+                brief.text=CityComplete?"All four sectors are clean.":"Visit each marked area in E1–E4. Get within 12 m and vacuum the remaining sand.";
+            }
+            Label(pin).text=Active?"Current "+Active.Code:CityComplete?"All done":"City cleanup";
             Label(motion).text=reducedMotion?"Motion off":"Motion on";
         }
         string Story(ContractSite job)
@@ -171,7 +178,7 @@ namespace SandstormCleanup
         {
             ShowTracked();
             tutorial.MissionTone(true);
-            message.text=$"{job.Code}   /   RESTORED     +{award:N0} coins\n{Story(job)}";
+            message.text=$"{job.Code}   /   COMPLETE     +{award:N0} coins\n{Story(job)}";
             receiptSeconds=6;
         }
 

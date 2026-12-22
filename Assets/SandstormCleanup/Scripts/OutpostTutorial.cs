@@ -26,12 +26,12 @@ namespace SandstormCleanup
         [SerializeField] string enterText="Climb the steps and enter the Outpost";
         [SerializeField] string tableText="Approach the city hologram";
         [SerializeField] string issueText="Equipment cupboard   /   Collect Gun 1";
-        [SerializeField] string artifactsText="Artifacts upstairs   /   Inspect AR01";
-        [SerializeField] string collectablesText="Collectables downstairs   /   Inspect CL07";
+        [SerializeField] string artifactsText="Artifacts   /   Inspect the Edge survey seal";
+        [SerializeField] string collectablesText="Collectables   /   Inspect the Bicycle bell";
         [SerializeField] string digText="A1   /   Vacuum the sand off the brass emblem";
         [SerializeField] string briefingText="Return to the table for your first assignment";
         [SerializeField] string returnInsideText="Return to the Outpost entrance";
-        [SerializeField] string walkwayText="Follow the upper walkway to Artifacts";
+        [SerializeField] string walkwayText="Head to Artifacts beside Collectables";
         [SerializeField] string exitText="A1   /   Exit the Outpost and follow the ramp";
         Vector3 Table=>projectionOrigin;
         Vector3 Door=>entrance.position;
@@ -50,12 +50,18 @@ namespace SandstormCleanup
             lessonHud.gameObject.SetActive(false);
             panel.gameObject.SetActive(false);
         }
-        internal int Progress=>legacy && stage<Stage.Archives?-(int)stage:(int)stage;
+        const int AcceptedAwaitingGun=15;
+        internal int Progress=>stage==Stage.Issue?AcceptedAwaitingGun:legacy && stage<Stage.Archives?-(int)stage:(int)stage;
+        internal bool ShowAssignment=>CampaignOpen || stage==Stage.Issue || touring && tourIndex==3;
         internal int Mask {get;private set;}
         internal bool CampaignOpen=>stage>=Stage.Dig;
         internal bool FirstFinished=>stage==Stage.Done;
         internal void FinishFirst(){if(stage==Stage.Dig)Advance();}
-        internal void MissionTone(bool win)=>Sound(win?discovery:confirmTone);
+        internal void MissionTone(bool win)
+        {
+            if(win && mainHud)mainHud.Refresh();
+            Sound(win?discovery:confirmTone);
+        }
         internal bool AtTable=>Inside(eye.position) && eye.position.y<=22 && Planar(eye.position,Table)<tableRange;
         internal void LeaveBoard()=>Close();
         internal bool JobActive=>stage==Stage.Dig;
@@ -63,7 +69,6 @@ namespace SandstormCleanup
         internal bool Modal=>panel && panel.gameObject.activeSelf;
         float nextTick,notifyUntil;
         string notice;
-        int pickup=-1;
         bool issued,legacy;
         internal void Initialize(SaveSystem owner)
         {
@@ -80,7 +85,6 @@ namespace SandstormCleanup
                 item.field.gameObject.SetActive(false);
                 item.display=item.slot.sharedMaterial;
             }
-            glint.gameObject.SetActive(false);
             world.gameObject.SetActive(true);
             lessonHud.gameObject.SetActive(true);
             BindUI();
@@ -94,8 +98,10 @@ namespace SandstormCleanup
             ClearMissionRadio();
             legacy=progress==0 || progress<0;
             stage=progress==0?Stage.Table:(Stage)Mathf.Clamp(Mathf.Abs(progress),1,(int)Stage.Done);
-            // Preserve old save indices while bypassing the retired acceptance step.
-            if(stage==Stage.Accept)stage=Stage.Dig;
+            // Old lesson 6 hadn't accepted A1. Lessons 7–12 already had a gun.
+            if(progress==AcceptedAwaitingGun)stage=Stage.Issue;
+            else if(stage==Stage.Issue)stage=Stage.Table;
+            else if(stage>=Stage.Archives && stage<=Stage.Accept)stage=Stage.Dig;
             Mask=mask;
             ApplyEquipment();
             RefreshShelves();
@@ -103,11 +109,22 @@ namespace SandstormCleanup
             if(stage!=Stage.Done)StageCue();
             nextTick=0;
         }
+        internal void RefreshGunRack()
+        {
+            if(!gunRack)return;
+            int equipped=issued ? save.upgrades.VacuumTier : 0;
+            for(int tier=1;tier<=3;tier++)
+            {
+                var model=gunRack.Find("Vacuum "+tier);
+                if(model)model.gameObject.SetActive(tier!=equipped);
+            }
+        }
         void ApplyEquipment()
         {
             issued=legacy || stage>=Stage.Archives;
             save.vacuum.AwaitingIssue=!issued;
             save.vacuum.original.Select(issued);
+            RefreshGunRack();
             foreach(string id in new[]{"Workshop","Auto","Tool","Tank","Truck load","Send truck"})
             {
                 var control=controls.Find(id);
@@ -117,8 +134,8 @@ namespace SandstormCleanup
         void Advance()
         {
             if(stage==Stage.Done)return;
-            stage=stage==Stage.Ramp?Stage.Dig:stage+1;
-            if(stage==Stage.Archives)ApplyEquipment();
+            stage=stage==Stage.Issue || stage==Stage.Table && legacy?Stage.Dig:stage+1;
+            if(stage==Stage.Dig)ApplyEquipment();
             Project();
             StageCue();
             save.SaveInBackground();
@@ -129,37 +146,58 @@ namespace SandstormCleanup
             notice=message;
             notifyUntil=Time.time+4;
         }
-        bool Inside(Vector3 p)=>p.x>18.8f && p.x<33.2f && p.z>251 && p.z<263 && p.y>19;
+        internal static bool Inside(Vector3 p)=>p.x>18.8f && p.x<33.2f && p.z>251 && p.z<263 && p.y>19;
         bool Facing(Vector3 target)=>Vector3.Dot(eye.forward,(target-eye.position).normalized)>Mathf.Cos(lookCone*Mathf.Deg2Rad);
         static float Planar(Vector3 p,Vector3 q)=>new Vector2(p.x-q.x,p.z-q.z).magnitude;
-        Vector2 authoredGuide;
-        float lastGuideWidth=-1;
-        void FitGuide()
+        Vector2 tutorialArea;
+        bool wasModal;
+
+        void FitTutorial()
         {
-            float width=lessonHud.rect.width;
-            if(Mathf.Approximately(lastGuideWidth,width))return;
-            if(lastGuideWidth<0)authoredGuide=guide.anchoredPosition;
-            lastGuideWidth=width;
-            // Reserve the district and action buttons at the top on narrow safe areas.
-            var position=authoredGuide;
-            float right=385;
-            if(width<450+right+guide.rect.width)
+            var area=((RectTransform)panel.parent).rect.size;
+            if(area.x<=0 || area.y<=0 || (area==tutorialArea && Modal==wasModal))return;
+            tutorialArea=area;
+            wasModal=Modal;
+            captions.anchorMin=captions.anchorMax=Modal?Bottom:Top;
+            if(Modal)
             {
-                position.y=-160;
-                right=225;
+                // Reserve a radio strip below the tallest (536 unit) briefing card.
+                float scale=Mathf.Min(1f,Mathf.Min(area.x/1240f,area.y/730f));
+                panel.localScale=Vector3.one*scale;
+                // Keep the dimmer full bleed and the cards aligned with the world-space preview.
+                panel.sizeDelta=area*(1f/scale-1f);
+                captions.localScale=Vector3.one*scale;
+                captions.anchoredPosition=new Vector2(0,48*scale);
+                return;
             }
-            position.x=(450-right)*.5f;
-            guide.localScale=Vector3.one*Mathf.Clamp((width-450-right)/guide.rect.width,.55f,1f);
-            guide.anchoredPosition=position;
+
+            // Fit between District and the top buttons, or use the second row on tablets.
+            const float left=450,topRight=385,secondRight=220;
+            bool compact=area.x-left-topRight<guide.rect.width*.8f;
+            float right=compact?secondRight:topRight;
+            bool stacked=area.x-left-right<guide.rect.width*.65f;
+            float available=stacked?area.x-320:area.x-left-right;
+            guide.localScale=Vector3.one*Mathf.Clamp01(available/guide.rect.width);
+            guide.anchoredPosition=stacked?new Vector2(-25,-168):new Vector2((left-right)*.5f,compact?-164:-67);
+
+            float radioWidth=area.x-left-secondRight;
+            bool below=compact || radioWidth<captions.rect.width*.8f;
+            captions.anchoredPosition=below?new Vector2(-25,-273):new Vector2((left-secondRight)*.5f,-164);
+            captions.localScale=Vector3.one*Mathf.Clamp01((below?area.x-380:radioWidth)/captions.rect.width);
         }
 
         void Update()
         {
             if(!save || save.Opening || Time.timeScale<=0)return;
-            FitGuide();
+            FitTutorial();
             if(Modal)
             {
-                if(Keyboard.current?.escapeKey.wasPressedThisFrame==true)Close();
+                if(touring)
+                {
+                    if(Keyboard.current?.eKey.wasPressedThisFrame==true)StepTour();
+                    else TickTour();
+                }
+                else if(Keyboard.current?.escapeKey.wasPressedThisFrame==true)Close();
                 return;
             }
             if(amount>0)return;
@@ -187,11 +225,16 @@ namespace SandstormCleanup
             else if(stage==Stage.Enter && inside && !upper)Advance();
             else if(stage==Stage.Table && inside && !upper && Planar(p,Table)<tableRange)
             {
-                if(legacy)stage=Stage.Issue;
-                Advance();
-                if(legacy)Notify("Equipment registered. Inspect the Artifacts upstairs.");
+                if(save.campaign && save.campaign.Ready && siteView)
+                {
+                    UpdateWorld(p);
+                    BeginTour();
+                    return;
+                }
+                if(!save.campaign || !siteView)Advance();
             }
             UpdateWorld(p);
+            if(TryRecoverFind(p))return;
             if(save.campaign)save.campaign.Tick(p);
             action.gameObject.SetActive(false);
             Vector3 target=Door;
@@ -216,76 +259,63 @@ namespace SandstormCleanup
             }
             else if(inside && stage>=Stage.Table && stage!=Stage.Done)
             {
-                bool up=stage==Stage.Archives;
                 bool onRamp=Mathf.Abs(p.z-253.48f)<.9f && p.x>22 && p.x<28.5f;
-                if(onRamp || up!=upper)
+                if(onRamp || upper)
                 {
-                    bool nearRamp=onRamp || Mathf.Abs(p.z-253.48f)<1.15f && (up?p.x<22.5f:p.x>27.8f);
-                    target=up
-                        ? nearRamp?stairTop.position:stairBottom.position
-                        : nearRamp?stairBottom.position:stairTop.position;
-                    task=up?"Take the inside stairs up to Artifacts":"Follow the stairs down to the ground floor";
-                    if(!up && !onRamp && p.x<28.45f && (p.z>252.68f || p.x<21.4f))
-                    {
-                        target=upperTurn.position;
-                        if(p.z<252.7f)target=upperExit.position;
-                    }
-                    if(up && !onRamp && p.x>22.5f)target=lowerTurn.position;
+                    target=onRamp || Mathf.Abs(p.z-253.48f)<1.15f && p.x>27.8f?stairBottom.position:stairTop.position;
+                    task="Follow the stairs down to the ground floor";
+                    if(!onRamp && p.x<28.45f && (p.z>252.68f || p.x<21.4f))
+                        target=p.z<252.7f?upperExit.position:upperTurn.position;
                 }
-                else if(up && p.x>21.65f)
+                else if(stage==Stage.Archives && p.x<28.75f)
                 {
-                    // Clear the railing before turning along the upper walkway.
-                    target=p.x>27.8f && p.z>252.25f?upperExit.position:upperTurn.position;
+                    target=Archives+Vector3.forward*3.24f;
                     task=walkwayText;
                 }
                 else if(stage==Stage.Keepsakes && p.x<22.5f && p.z<255.35f)
                     target=lowerTurn.position;
                 else if(stage==Stage.Dig){target=Door;task=exitText;}
             }
-            if(pickup>=0 && issued)Offer("Recover "+items[pickup].code);
-            else if(inside && stage>=Stage.Issue)
+            if(inside && stage==Stage.Issue)
             {
-                if(upper && Planar(p,Archives)<cupboardRange)Offer("Artifacts");
-                else if(!upper && Planar(p,Keepsakes)<cupboardRange)Offer("Collectables");
+                if(!upper && Planar(p,Guns)<cupboardRange)Offer("Equipment");
+            }
+            else if(inside && stage>=Stage.Dig)
+            {
+                // At the L-shaped corner the other cabinet's centre can be closer.
+                // Prefer the shelf the player is facing, including its outer bays.
+                float archiveDistance=Planar(p,Archives),collectionDistance=Planar(p,Keepsakes);
+                bool towardArchive=-eye.forward.z>Mathf.Abs(eye.forward.x);
+                bool towardCollection=eye.forward.x>Mathf.Abs(eye.forward.z);
+                bool archive=!upper && p.x>28.45f && archiveDistance<cupboardRange+(towardArchive?1.2f:0);
+                bool collection=!upper && collectionDistance<cupboardRange+(towardCollection?1.2f:0);
+                if(archive && (!collection || towardArchive || !towardCollection && archiveDistance<collectionDistance))Offer("Artifacts");
+                else if(collection)Offer("Collectables");
                 else if(!upper && Planar(p,Guns)<cupboardRange)Offer("Equipment");
-                else if(AtTable)Offer(FirstFinished?"Mission board":"City map");
+                else if(AtTable)Offer(CanInspect?"Inspect site":FirstFinished?"Mission board":"City map");
             }
             var campaign=save.campaign;
             if(campaign && campaign.HasPin && !inside)
             {
                 target=campaign.Target;
                 task=campaign.Guidance;
-                if(campaign.CanCheck && pickup<0)Offer(campaign.Action);
+                if(campaign.CanCheck)Offer(campaign.Action);
             }
             else if(inside && stage==Stage.Done && campaign && campaign.HasPin)
             {target=Door;task=campaign.PinLabel+"   /   Exit the Outpost";}
-            guide.gameObject.SetActive(task!="" || Time.time<notifyUntil);
-            // A nearby find has its own Recover button. Keep the mission bearing
-            // and arrow on the objective named in the heading.
-            if(pickup>=0 && issued && (!campaign || !campaign.HasPin))target=items[pickup].field.position;
-            PointTo(target,task!="" || pickup>=0 && issued);
+            bool surveying=campaign && campaign.FinalPending && !campaign.HasPin;
+            guide.gameObject.SetActive(surveying || task!="" || Time.time<notifyUntil);
+            PointTo(target,task!="");
             // Bearings use the horizontal plane, independent of the vertical aim.
             var local=Quaternion.Inverse(Quaternion.Euler(0,eye.eulerAngles.y,0))*(target-eye.position);
             float angle=Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
-            heading.text=Time.time<notifyUntil?notice:task;
+            heading.text=Time.time<notifyUntil?notice:surveying?"Scanning remaining city sand…":task;
             bearing.text=task==""?"":$"{(Mathf.Abs(angle)<18?"Ahead":angle>0?"Right":"Left")}   {Mathf.Abs(angle):0}°     /     {Planar(p,target):0} m";
         }
         void Interact()
         {
             if(Modal || save.Opening || save.player.player.input.Blocked)return;
             if(stage==Stage.Flag){Advance();return;}
-            if(pickup>=0 && issued)
-            {
-                int i=pickup;
-                pickup=-1;
-                Mask|=1<<i;
-                items[i].field.gameObject.SetActive(false);
-                RefreshShelves();
-                Reveal(i);
-                save.SaveInBackground();
-                nextTick=0;
-                return;
-            }
             if(save.campaign && actionLabel.text==save.campaign.Action && save.campaign.Active)
             {save.campaign.Inspect();nextTick=0;return;}
             Open(actionLabel.text);

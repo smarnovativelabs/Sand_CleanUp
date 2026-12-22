@@ -6,7 +6,8 @@ namespace SandstormCleanup {
     public TimelineAsset timeline;
     public GameObject[] actors;
     public Texture2D[] textures;
-    public Material lit,unlit,dust;
+    public Material lit,unlit,dust,bicycle;
+    public Sprite skipFrame,pauseFrame,pauseIcon;
     public Texture2D Texture(string key){
         foreach(var tex in textures)if(tex.name.Trim()==key)return tex;
         throw new System.InvalidOperationException("Opening texture missing "+key);

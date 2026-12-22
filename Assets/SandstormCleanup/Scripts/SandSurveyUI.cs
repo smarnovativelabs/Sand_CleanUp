@@ -23,10 +23,11 @@ namespace SandstormCleanup
         Bounds world;
         Texture2D mapTexture;
         RectTransform jobPin,wallPin;
-        readonly System.Collections.Generic.List<(ContractSite site,GameObject label)> landmarks=new();
+        readonly System.Collections.Generic.List<(ContractSite site,GameObject label,GameObject wallLabel)> landmarks=new();
         float nextDiscovery;
         string pinned;
-        RectTransform station,stationTruck,stationPlayer;
+        [SerializeField] SurveyStation stationPrefab;
+        RectTransform station,stationTruck,stationPlayer,stationMachine,stationPlayerTag;
         TMP_Text cleared;
         float nextStationCheck;
         int stationRevision=-1;
@@ -86,8 +87,8 @@ namespace SandstormCleanup
             mapRect.GetComponent<RawImage>().texture=mapTexture;
             if(save.burial && MinerCamp.Active(save))
             {
-                AddCampLabels();
                 BuildStation();
+                AddCampLabels();
             }
         }
 
@@ -104,7 +105,8 @@ namespace SandstormCleanup
 
         void AddCampLabels()
         {
-            SiteLabel("OUTPOST",24,257,34,68,Amber);
+            var pin=SiteLabel("OUTPOST",24,257,34,68,Amber);
+            if(stationPlayer)Instantiate(pin,stationPlayer.parent,false);
         }
 
         void AddLandmarks()
@@ -116,7 +118,8 @@ namespace SandstormCleanup
                 if(!site)return;
                 var pin=SiteLabel(text,x,z,drop,width,Color.white);
                 pin.gameObject.SetActive(false);
-                landmarks.Add((site,pin.gameObject));
+                var copy=stationPlayer?Instantiate(pin,stationPlayer.parent,false):null;
+                landmarks.Add((site,pin.gameObject,copy?copy.gameObject:null));
             }
             Label("A8","Parliament",-42,89,15,66);
             Label("B2","Court",-53,19,13,39);
@@ -137,12 +140,13 @@ namespace SandstormCleanup
             nextDiscovery=Time.unscaledTime+.5f;
             if(landmarks.Count==0)AddLandmarks();
             var player=vacuum.original.player.transform.position;
-            foreach(var (site,label) in landmarks)
+            foreach(var (site,label,wallLabel) in landmarks)
             {
                 if(!site.discovered)
                     site.discovered=site.credited || site.complete || site.Contains(player,3) ||
                         (site.baseline>0 && site.Cleared>.01f);
                 if(label.activeSelf!=site.discovered)label.SetActive(site.discovered);
+                if(wallLabel && wallLabel.activeSelf!=site.discovered)wallLabel.SetActive(site.discovered);
             }
         }
 
@@ -150,39 +154,25 @@ namespace SandstormCleanup
         {
             var house=GameObject.Find("Countainer_House");
             if(!house)return;
-            var wall=new GameObject("Outpost | Digital survey",typeof(RectTransform),typeof(Canvas));
-            station=(RectTransform)wall.transform;
+            if(!stationPrefab)return;
             var mount=house.transform.Find("Base_Container/Survey mount") ?? house.transform.Find("Survey mount");
-            station.SetParent(mount?mount:house.transform,false);
+            var display=Instantiate(stationPrefab,mount?mount:house.transform,false);
+            station=(RectTransform)display.transform;
+            display.name="Outpost | Digital survey";
             // Face the entrance from the recess between the cabinets above the ground-floor desk.
             station.localPosition=mount?Vector3.zero:new Vector3(-174.12f,3.13f,72.85f);
             station.localRotation=mount?Quaternion.identity:Quaternion.Euler(0,90,0);
-            station.localScale=Vector3.one*.004f;
-            station.sizeDelta=new Vector2(900,510);
-            wall.GetComponent<Canvas>().renderMode=RenderMode.WorldSpace;
-            Paint(station,Glyph.Panel,Color.white);
-            Paint(Box(station,"Survey sand",Center,-196,0,442,442),Glyph.Round,((Color)DeepSandBurial.SandKey).gamma);
-            var screen=Box(station,"City scan",Center,-196,0,442,442);
-            var surface=screen.gameObject.AddComponent<RawImage>();
-            surface.texture=mapTexture;surface.raycastTarget=false;
-            stationTruck=Marker("Truck",screen,Amber,13);
-            stationPlayer=Marker("Player",screen,Color.cyan,12);
-            Caption(station,"EDGE  /  07     +     LIVE",Center,225,194,350,36,23,Mint);
-            Caption(station,"CITY SURVEY",Center,225,145,356,58,46,Cream);
-            cleared=Caption(station,"SCANNING",Center,225,89,350,44,32,Amber);
-            void KeyRow(string label,int y,Color color)
-            {
-                Marker(label,station,color,18).anchoredPosition=new Vector2(122,y);
-                Caption(station,label,Center,281,y,258,36,26,Cream,TextAlignmentOptions.Left);
-            }
-            // The survey texture stores linear RGB, while UI vertex colors are sRGB.
-            KeyRow("Sand",32,((Color)DeepSandBurial.SandKey).gamma);
-            KeyRow("Partly cleared",-8,((Color)DeepSandBurial.PartialKey).gamma);
-            KeyRow("Cleared",-48,((Color)DeepSandBurial.ClearKey).gamma);
-            KeyRow("You",-88,Color.cyan);
-            Marker("Truck key",station,Amber,18).anchoredPosition=new Vector2(257,-88);
-            Caption(station,"Truck",Center,340,-88,116,36,26,Cream,TextAlignmentOptions.Left);
-            wall.SetActive(false);
+            // Fit the 16:9 artwork to the existing 3.6 m wide recess without distortion.
+            station.localScale=Vector3.one*(3.6f/station.rect.width);
+            display.coverage.texture=mapTexture;
+            stationPlayer=display.player;
+            stationPlayerTag=display.playerTag;
+            stationTruck=display.truck;
+            stationMachine=display.machine;
+            stationTruck.gameObject.SetActive(vacuum.truck);
+            stationMachine.gameObject.SetActive(vacuum.truck && vacuum.truck.machine);
+            cleared=display.progress;
+            station.gameObject.SetActive(false);
         }
 
         void UpdateStation()
@@ -195,6 +185,10 @@ namespace SandstormCleanup
             if(station.gameObject.activeSelf!=near)station.gameObject.SetActive(near);
             if(!near)return;
             Place(stationPlayer,player);
+            PositionTag(stationPlayerTag,stationPlayer,-38);
+            stationPlayer.localRotation=Quaternion.Euler(0,0,25-vacuum.original.player.view.transform.eulerAngles.y);
+            if(vacuum.truck && vacuum.truck.machine)
+                Place(stationMachine,vacuum.truck.machine.transform.position);
             if(stationRevision==save.burial.SurveyRevision)return;
             stationRevision=save.burial.SurveyRevision;
             double total=save.burial.InitialMass;
@@ -238,6 +232,7 @@ namespace SandstormCleanup
         }
         public void Highlight()
         {
+            if(save.Tutorial)save.Tutorial.PlayScanTone();
             highlightUntil=Time.time+5;
             scanTimer.enabled=true;
             SandHudArt.SetKey(scanKey,Glyph.Scan,true);
@@ -248,6 +243,7 @@ namespace SandstormCleanup
         public void ToggleMap(){if(save.player.Ladder && save.player.Ladder.IsClimbing)return;if(mapPanel.activeSelf)CloseMap();else OpenMap();}
         void OpenMap()
         {
+            if(save.Tutorial)save.Tutorial.PlayScanTone();
             wasBlocked=vacuum.original.player.input.Blocked;
             vacuum.original.player.input.Blocked=true;
             controls.SetActive(false);
@@ -276,7 +272,7 @@ namespace SandstormCleanup
             line.sizeDelta=new Vector2(delta.magnitude,line.sizeDelta.y);
             line.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(delta.y,delta.x)*Mathf.Rad2Deg);
             // Keep the leader endpoint at the exact survey coordinate when vehicles are parked together.
-            if(marker!=playerMarker)
+            if(marker!=playerMarker && marker!=stationPlayer)
             {
                 float separation=Vector2.Distance(marker.anchorMin,playerMarker.anchorMin)*mapRect.rect.width;
                 if(marker==truckMarker && machineMarker)

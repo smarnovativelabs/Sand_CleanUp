@@ -10,6 +10,59 @@ namespace SandstormCleanup
         public const float Left=-113, Right=64, StartZ=225;
         public static bool Contains(Vector3 p)=>p.z>=StartZ && p.x>=Left && p.x<=Right;
         public static bool Active(Component owner)=>owner.gameObject.scene.name=="Sand_Miner";
+        // Grass shoulders beside Roads.003, tapering into the dunes below the crest.
+        public static float VergeGrass(Vector3 p)
+        {
+            if(p.z<204 || p.z>233 || p.x<-19 || p.x>6)return 0;
+            float lateral=Mathf.Abs(p.x+6.25f);
+            if(lateral<3.95f)return 0;
+            float taper=Mathf.SmoothStep(0,1,(p.z-204)/6f);
+            float meadow=Mathf.SmoothStep(0,3.5f,(p.z-220)/8f);
+            float drift=(Mathf.PerlinNoise(8+p.x*.43f,p.z*.39f)-.5f)*1.7f;
+            float edge=4.1f+3.6f*taper+meadow+drift;
+            return taper*Mathf.Clamp01((edge-lateral)/2.7f);
+        }
+
+        // Inside edges of Sand_City / Rocky Cliff | Long Bluff.005, sampled
+        // from above in world metres (z, west, east). Keep a small seam
+        // allowance for the bluff overhang and the last row of paving.
+        static readonly Vector3[] rim={
+            new(-184,-60,-38),new(-178,-65,-36),new(-174,-66,43),
+            new(-170,-69,89),new(-162,-77,91),new(-146,-99,97),
+            new(-130,-107,103),new(-125,-109,106),new(-123,-169,107),
+            new(-110,-168,118),new(-90,-166,115),new(-64,-168,117),
+            new(-42,-165,116),new(-14,-169,116),new(-5,-164,119),
+            new(6,-160,126),new(18,-159,128),new(42,-139,135),
+            new(54,-136,135),new(62,-134,135),new(70,-117,135),
+            new(78,-115,134),new(94,-110,120),new(102,-108,118),
+            new(110,-105,92),new(118,-106,76),new(126,-105,62),
+            new(142,-103,59),new(166,-103,56),new(190,-104,56),
+            new(202,-102,31),new(205,-101,27),new(206,-67,26),
+            new(214,-62,22),new(225,-68,24)
+        };
+        static readonly Vector2[] rows=BuildRows();
+        static Vector2[] BuildRows()
+        {
+            var result=new Vector2[410];
+            int i=1;
+            for(int z=-184;z<=225;z++)
+            {
+                while(rim[i].x<z)i++;
+                var a=rim[i-1];var b=rim[i];
+                var p=Vector3.Lerp(a,b,(z-a.x)/(b.x-a.x));
+                result[z+184]=new Vector2(p.y-2,p.z+2);
+            }
+            return result;
+        }
+        internal static bool Playable(float x,float z)
+        {
+            int row=Mathf.RoundToInt(z)+184;
+            if((uint)row>=rows.Length || z>=StartZ)return false;
+            var limits=rows[row];
+            if(x<limits.x || x>limits.y)return false;
+            // Rock spur separating the two shoulders of the approach.
+            return z<195 || z>205 || x<=-76-(z-195)*1.6f || x>=-68;
+        }
     }
     /// <summary>A real, walkable heightfield above the city. Only changed height samples are saved.</summary>
     [DefaultExecutionOrder(-500)]
@@ -24,12 +77,17 @@ namespace SandstormCleanup
         [HideInInspector] public byte[] groundOffsets;
         [HideInInspector] public byte[] surveyFeatures;
         float floorNormalized,decimetre;
+        bool miner;
         int campStart=int.MaxValue,campLeft,campRight;
         float FloorAt(int x,int z)
         {
             if(z>=campStart && x>=campLeft && x<=campRight)return initial[z,x];
-            return groundOffsets!=null && groundOffsets.Length==resolution*resolution?
+            float support=groundOffsets!=null && groundOffsets.Length==resolution*resolution?
                 floorNormalized+groundOffsets[z*resolution+x]*decimetre:floorNormalized;
+            // A baked flat surface can round up by half a Unity heightmap step.
+            // Only classify the original surface, never round away the player's last stroke.
+            float baked=initial[z,x];
+            return baked>support && baked-support<=.5f/32766f?baked:support;
         }
         public float minimumBrushRadius=4;
         Terrain terrain;
@@ -90,15 +148,15 @@ namespace SandstormCleanup
             terrain.terrainData=data;GetComponent<TerrainCollider>().terrainData=data;
             resolution=data.heightmapResolution;
             RemoveRaisedPaintSamples();
-            heights=data.GetHeights(0,0,resolution,resolution);initial=(float[,])heights.Clone();
+            initial=data.GetHeights(0,0,resolution,resolution);
             stepX=data.size.x/(resolution-1);stepZ=data.size.z/(resolution-1);
-            if(MinerCamp.Active(this))
+            miner=MinerCamp.Active(this);
+            if(miner)
             {
-                Vector3 origin=transform.position;
-                campStart=Mathf.CeilToInt((MinerCamp.StartZ-origin.z)/stepZ);
-                campLeft=Mathf.CeilToInt((MinerCamp.Left-origin.x)/stepX);
-                campRight=Mathf.FloorToInt((MinerCamp.Right-origin.x)/stepX);
+                PrepareCity();
+                data.SetHeights(0,0,initial);
             }
+            heights=(float[,])initial.Clone();
             double mass=0;
             float heightScale=data.size.y;
             for(int z=0;z<resolution;z++)for(int x=0;x<resolution;x++)
@@ -123,9 +181,33 @@ namespace SandstormCleanup
                 if(h>support && h-support<=3)groundOffsets[i]=(byte)support;
             }
         }
+        void PrepareCity()
+        {
+            var origin=transform.position;
+            campStart=Mathf.CeilToInt((MinerCamp.StartZ-origin.z)/stepZ);
+            campLeft=Mathf.CeilToInt((MinerCamp.Left-origin.x)/stepX);
+            campRight=Mathf.FloorToInt((MinerCamp.Right-origin.x)/stepX);
+            for(int z=0;z<resolution;z++)
+            for(int x=0;x<resolution;x++)
+            {
+                var p=new Vector3(origin.x+x*stepX,0,origin.z+z*stepZ);
+                float grass=MinerCamp.VergeGrass(p);
+                if(grass>0)
+                {
+                    // Above the crest the camp floor follows the original terrain.
+                    // Let its grass mesh (17.2 m) show through the shallow drifts.
+                    float verge=z>=campStart ? (17.12f-origin.y)/data.size.y : FloorAt(x,z);
+                    initial[z,x]=Mathf.Lerp(initial[z,x],Mathf.Min(initial[z,x],verge),Mathf.Min(1,grass*5));
+                    continue;
+                }
+                if(MinerCamp.Contains(p) || MinerCamp.Playable(p.x,p.z))continue;
+                initial[z,x]=Mathf.Min(initial[z,x],FloorAt(x,z));
+            }
+        }
         void RecoverHeights()
         {
             initial=source.GetHeights(0,0,resolution,resolution);
+            if(miner)PrepareCity();
 #if UNITY_EDITOR
             if(reloadEdits!=null && reloadEdits.resolution==resolution)
             {
@@ -150,23 +232,26 @@ namespace SandstormCleanup
         }
         float SampleArea(int x,int z)=>stepX*stepZ*(x==0||x==resolution-1?.5f:1)*(z==0||z==resolution-1?.5f:1);
         // Check the live grid, including strokes that have not reached the terrain collider yet.
-        internal bool PitNear(Vector3 world)
+        internal bool PitNear(Vector3 world,Vector3 normal)
         {
             if(heights==null || initial==null || changes.Count==0)return false;
             var p=world-transform.position;
-            const float clearance=4.4f;
+            const float clearance=2.5f;
             int xMin=Mathf.Max(0,Mathf.CeilToInt((p.x-clearance)/stepX));
             int xMax=Mathf.Min(resolution-1,Mathf.FloorToInt((p.x+clearance)/stepX));
             int zMin=Mathf.Max(0,Mathf.CeilToInt((p.z-clearance)/stepZ));
             int zMax=Mathf.Min(resolution-1,Mathf.FloorToInt((p.z+clearance)/stepZ));
             // A fully cleared road is safe. Check for a drop within the current
             // footprint, not the depth removed since the storm.
-            float limit=1f/data.size.y, low=float.MaxValue, high=float.MinValue;
+            float limit=1.45f/data.size.y, low=float.MaxValue, high=float.MinValue;
+            var slope=normal/(normal.y*data.size.y);
             bool dug=false;
             for(int z=zMin;z<=zMax;z++)for(int x=xMin;x<=xMax;x++)
             {
                 float h=heights[z,x];
                 dug |= initial[z,x]-h>limit;
+                // Remove the grade of the road before checking for holes.
+                h+=(x*stepX-p.x)*slope.x+(z*stepZ-p.z)*slope.z;
                 low=Mathf.Min(low,h);
                 high=Mathf.Max(high,h);
                 if(dug && high-low>limit)return true;
@@ -205,6 +290,23 @@ namespace SandstormCleanup
             }
             Debug.LogError($"No sand pocket near {x}, {z}");
             return new Vector3(x,SurfaceHeight(new Vector3(x,0,z)),z);
+        }
+        internal int CellCount=>resolution*resolution;
+        internal void ConfirmEmpty()=>RemainingMass=0;
+        internal float SweepCell(int index,float budget)
+        {
+            int x=index%resolution,z=index/resolution;
+            float floor=FloorAt(x,z),old=heights[z,x];
+            if(old<=floor || budget<=0)return 0;
+            float scale=SampleArea(x,z)*kilogramsPerCubicMetre*data.size.y;
+            float next=budget>=(old-floor)*scale?floor:old-budget/scale;
+            float mass=(old-next)*scale;
+            if(mass<=0 || mass>budget+.0001f)return 0;
+            heights[z,x]=next;changes[index]=next;
+            x0=Mathf.Min(x0,x);z0=Mathf.Min(z0,z);x1=Mathf.Max(x1,x);z1=Mathf.Max(z1,z);
+            RemainingMass=Math.Max(0,RemainingMass-mass);
+            SurveyRevision++;
+            return mass;
         }
         internal float LocalMass(int index,bool original)
         {
@@ -384,7 +486,7 @@ namespace SandstormCleanup
                 int index=snapshot.indices[i];if(index<0||index>=resolution*resolution||!float.IsFinite(snapshot.heights[i]))continue;
                 int x=index%resolution,z=index/resolution;
                 float value=Mathf.Clamp(snapshot.heights[i],Mathf.Min(FloorAt(x,z),initial[z,x]),initial[z,x]);
-                RemainingMass-=(heights[z,x]-value)*data.size.y*SampleArea(x,z)*kilogramsPerCubicMetre;
+                RemainingMass=Math.Max(0,RemainingMass-(heights[z,x]-value)*data.size.y*SampleArea(x,z)*kilogramsPerCubicMetre);
                 heights[z,x]=value;changes[index]=value;
             }
             x0=z0=0;x1=z1=resolution-1;Flush();SyncLod();SurveyRevision++;

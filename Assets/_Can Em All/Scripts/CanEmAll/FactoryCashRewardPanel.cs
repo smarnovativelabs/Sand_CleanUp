@@ -8,6 +8,7 @@ namespace CanEmAll
         public GameObject panel;
         public Button watchButton, closeButton;
         public RectTransform rewardImage;
+        [SerializeField] Text rewardAmount;
         public RectTransform[] floatingCans;
         public FactorySession session;
         public MainMenu menu;
@@ -46,6 +47,11 @@ namespace CanEmAll
                 Time.timeScale = 0;
             }
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+            if (rewardAmount)
+            {
+                var store = StoreManager.Instance;
+                rewardAmount.text = store ? store.GetCashRVAmount().ToString("N0") : "";
+            }
             panel.transform.SetAsLastSibling(); panel.SetActive(true);
             SetButtons(true);
             FactoryUIAudio.Click();

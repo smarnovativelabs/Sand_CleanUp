@@ -7,19 +7,30 @@ namespace SandstormCleanup
     {
         public VacuumGun gun;
         Image icon;
-        Sprite suction;
+        [SerializeField] Sprite suctionInactive, suctionActive, dumpInactive, dumpActive;
         bool showingDump;
         int? pointer;
         void Awake()
         {
             icon=transform.GetChild(0).GetComponent<Image>();
-            suction=icon.sprite==SandHudArt.Art(Glyph.Dig)?SandHudArt.Art(Glyph.Suck):icon.sprite;
+            // Older procedurally built HUDs have no assigned state sprites.
+            if(!suctionInactive)suctionInactive=SandHudArt.Art(Glyph.Suck);
+            if(!suctionActive)suctionActive=suctionInactive;
+            if(!dumpInactive)dumpInactive=Resources.Load<Sprite>("SandUnload");
+            if(!dumpActive)dumpActive=dumpInactive;
+            icon.preserveAspect=true;
         }
         void Update()
         {
             bool dump=gun.DumpTarget;
             showingDump=dump;
-            var sprite=dump?SandHudArt.Art(Glyph.Dump):gun.UsingShovel?SandHudArt.Art(Glyph.Dig):suction;
+            Sprite sprite;
+            if(dump)
+                sprite=gun.State==VacuumGun.Mode.Dumping?dumpActive:dumpInactive;
+            else if(gun.UsingShovel)
+                sprite=SandHudArt.Art(Glyph.Dig);
+            else
+                sprite=gun.State==VacuumGun.Mode.Suction?suctionActive:suctionInactive;
             if(icon.sprite!=sprite)icon.sprite=sprite;
         }
         public void OnPointerDown(PointerEventData e)

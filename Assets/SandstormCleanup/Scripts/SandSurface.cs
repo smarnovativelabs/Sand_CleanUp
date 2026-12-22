@@ -47,14 +47,27 @@ namespace SandstormCleanup
             if(id==PavingId)InitializePaving();
             else InitializeMesh();
             var toWorld=transform.localToWorldMatrix;
-            bool crosses=protectCamp && GetComponent<Renderer>().bounds.max.z>=MinerCamp.StartZ;
+            bool entranceGrass=id=="miner-tunnel-grass";
             for(int i=0;i<count;i++)
             {
                 // Unrasterized UV islands, including narrow trim with no sample
                 // centres, have no collectible mass. Do not tint them as full.
                 if(weights[i]==0){SetSample(i,0);continue;}
-                if(crosses && weights[i]>0 && MinerCamp.Contains(toWorld.MultiplyPoint3x4(positions[i])))
-                    weights[i]=-1; // Locked samples keep their visual dust, with no collectible mass.
+                if(protectCamp)
+                {
+                    var p=toWorld.MultiplyPoint3x4(positions[i]);
+                    if(!MinerCamp.Playable(p.x,p.z))
+                    {
+                        weights[i]=-1;
+                        SetSample(i,0);
+                    }
+                    else if(entranceGrass)
+                    {
+                        // Bake the transition into the existing cleanable mask once.
+                        float grass=MinerCamp.VergeGrass(p);
+                        if(grass>0)SetSample(i,(byte)Mathf.RoundToInt(amounts[i]*(1-grass)));
+                    }
+                }
                 if(weights[i]>0)InitialMass+=weights[i]*amounts[i]/255.0;
                 if(amounts[i]==0 && weights[i]>0)ClearPadding(i);
             }
@@ -120,6 +133,9 @@ namespace SandstormCleanup
                 for(int k=row-left;k<=row+right;k++)
                     if(weights[k]==0 && amounts[k]!=0)SetSample(k,0);
         }
+        internal int SampleCount=>amounts.Length;
+        internal void ConfirmEmpty()=>RemainingMass=0;
+        internal Vector3 WorldSample(int i,Matrix4x4 matrix)=>matrix.MultiplyPoint3x4(positions[i]);
         internal float SampleMass(int index)=>weights[index]*amounts[index]/255f;
         internal Vector3 SamplePoint(int index)=>transform.TransformPoint(positions[index]);
         internal static int Revision {get;private set;}
@@ -127,7 +143,7 @@ namespace SandstormCleanup
         {
             if(amounts[i]==0 || weights[i]<=0 || budget<=0)return 0;
             float unit=weights[i]/255f;
-            int take=Mathf.Min(amounts[i],Mathf.FloorToInt(budget/unit));
+            int take=Mathf.Min((int)amounts[i],Mathf.FloorToInt(budget/unit));
             if(take<=0)return 0;
             SetSample(i,(byte)(amounts[i]-take));
             if(amounts[i]==0)ClearPadding(i);
@@ -216,7 +232,7 @@ namespace SandstormCleanup
             Initialize();var saved=Convert.FromBase64String(data);if(saved.Length!=amounts.Length)return;
             RemainingMass=0;
             for(int i=0;i<saved.Length;i++){
-                if(weights[i]<0)continue;
+                if(weights[i]<0){SetSample(i,0);continue;}
                 SetSample(i,weights[i]==0?(byte)0:saved[i]);RemainingMass+=weights[i]*saved[i]/255.0;
             }
             // Repair the edges of strokes saved before padding was cleared.

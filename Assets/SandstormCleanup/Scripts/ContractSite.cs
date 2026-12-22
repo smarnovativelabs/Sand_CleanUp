@@ -77,9 +77,12 @@ namespace SandstormCleanup
         [NonSerialized] internal int inspections;
         // Use the existing entry and exit markers, even if a wide brush
         // already cleared the entire footprint during an earlier contract.
-        internal bool NeedsWalkthrough => rule==Rule.Cleanup && !credited &&
-            (key=="chapter_03.C4" || key=="chapter_04.D6");
-        internal string Inspection => key=="chapter_03.C4"
+        internal int InspectionCount=>key=="chapter_03.C3"?1:
+            (key=="chapter_02.B5" || key=="chapter_03.C4" || key=="chapter_04.D6")?2:0;
+        internal bool NeedsWalkthrough => rule==Rule.Cleanup && !credited && InspectionCount>0;
+        internal string Inspection => key=="chapter_03.C3"?"Check bikes":key=="chapter_02.B5"
+            ? (inspections==0?"Check school path":"Check court path")
+            : key=="chapter_03.C4"
             ? (inspections==0?"Check walkway":"Open path")
             : (inspections==0?"Check entrance":"Open platform");
         [NonSerialized] internal float baseline;
@@ -122,6 +125,47 @@ namespace SandstormCleanup
                 float depth=d.x*axis.x+d.z*axis.z;
                 if(d.x*d.x+d.z*d.z+depth*depth>r2)continue;
                 taken+=e.layer.VacuumSample(e.sample,budget-taken);
+            }
+            return taken;
+        }
+        // A solid facade can block the last cells under a building. Only draw
+        // through its own footprint along the nozzle bearing, within gun range.
+        internal float ExtractInside(SandSurface wall, DeepSandBurial sand, Vector3 origin,
+            Vector3 hit, float range, float radius, float budget)
+        {
+            int n=Array.IndexOf(landmarks,wall);
+            if(n<0 || remaining<=0)return 0;
+            var box=bounds[n];
+            var direction=hit-origin;
+            direction.y=0;
+            if(direction.sqrMagnitude<.001f)return 0;
+            direction.Normalize();
+            float width=Mathf.Min(radius,3f);
+            bool InLine(Vector3 point,bool stacked=false)
+            {
+                if(Mathf.Abs(point.x-box.center.x)>box.extents.x-perimeter ||
+                   Mathf.Abs(point.z-box.center.z)>box.extents.z-perimeter)return false;
+                var d=point-hit;
+                // Match Sweep's horizontal projection for roof masks. Their HUD
+                // marker is projected down to the ground at the same X/Z.
+                if(stacked)point.y=origin.y;
+                return d.x*direction.x+d.z*direction.z>=0 &&
+                    Mathf.Abs(d.x*direction.z-d.z*direction.x)<=width &&
+                    (point-origin).sqrMagnitude<=range*range;
+            }
+            float taken=0;
+            if(groundLeft>0)
+                foreach(int index in ground)
+                {
+                    if(sand.LocalMass(index,false)>0 && InLine(sand.CellPoint(index)))
+                        taken+=sand.SweepCell(index,budget-taken);
+                    if(taken>=budget)return taken;
+                }
+            foreach(var e in dust)
+            {
+                // Shared paving and trim can also lie inside the solid shell.
+                if(InLine(e.point,true))taken+=e.layer.VacuumSample(e.sample,budget-taken);
+                if(taken>=budget)break;
             }
             return taken;
         }

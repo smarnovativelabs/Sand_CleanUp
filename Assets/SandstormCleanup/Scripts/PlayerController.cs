@@ -14,6 +14,8 @@ namespace SandstormCleanup
         public VacuumGun vacuum;
         public RescueLadder Ladder {get;private set;}
         RFPSFull.FPSRigidBodyWalker walker;
+        float normalJump,normalLimit;
+        bool wallJump;
         bool captured=true;
         void Awake()
         {
@@ -27,6 +29,17 @@ namespace SandstormCleanup
         void Update()
         {
             var input=player.input;var mouse=Mouse.current;var kb=Keyboard.current;
+            // FactoryRFPSInput consumes the queued tap later this frame.
+            if(walker && wallJump && !input.JumpQueued && walker.grounded && !walker.jumping)
+                RestoreJump();
+            if(walker && !wallJump && input.JumpQueued && !input.Blocked && walker.grounded && Ladder && Ladder.FacingLowWall())
+            {
+                normalJump=walker.jumpSpeed;
+                normalLimit=walker.verticalSpeedLimit;
+                walker.jumpSpeed=Mathf.Max(normalJump,6.5f);
+                walker.verticalSpeedLimit=Mathf.Max(normalLimit,11.5f);
+                wallJump=true;
+            }
             if(kb!=null&&kb.escapeKey.wasPressedThisFrame)captured=false;
             if(kb!=null&&kb.rKey.wasPressedThisFrame&&!input.Blocked)ReturnToCamp();
             if(mouse!=null&&mouse.leftButton.wasPressedThisFrame&&input.DesktopWorldPointer)captured=true;
@@ -37,8 +50,17 @@ namespace SandstormCleanup
             if(player.transform.position.y < -20)Teleport(spawn);
         }
         void LateUpdate(){if(!player.input.UseTouchControls){Cursor.lockState=captured&&player.input.CanLook?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=Cursor.lockState!=CursorLockMode.Locked;}}
+        void RestoreJump()
+        {
+            if(!wallJump || !walker)return;
+            walker.jumpSpeed=normalJump;
+            walker.verticalSpeedLimit=normalLimit;
+            wallJump=false;
+        }
+        void OnDisable()=>RestoreJump();
         public void Teleport(Vector3 position)
         {
+            RestoreJump();
             player.transform.position=position;var body=player.GetComponent<Rigidbody>();body.position=position;body.linearVelocity=Vector3.zero;
             player.view.GetComponent<RFPSFull.CameraControl>()?.SnapToPlayer();
         }

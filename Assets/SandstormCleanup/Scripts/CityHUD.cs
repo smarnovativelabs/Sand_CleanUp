@@ -124,6 +124,9 @@ namespace SandstormCleanup
         [SerializeField] Button replayOpening;
         [SerializeField] Image tank,progress;
         [SerializeField] Button sendTruck,autoKey,ladderKey,soundKey,musicKey;
+        [SerializeField] Sprite truckGuideFrame,truckGuideIcon;
+        [SerializeField] Sprite autoOffSprite,autoOnSprite,ladderPlaceSprite,ladderPlacedSprite;
+        RawImage mountArrows;
         [SerializeField] GameObject panel,pausePanel;
         [SerializeField] SandSurveyUI survey;
         [SerializeField] TMP_Text[] upgradeLabels=new TMP_Text[5];
@@ -148,6 +151,14 @@ namespace SandstormCleanup
             if(!FindFirstObjectByType<EventSystem>())new GameObject("City Event System",typeof(EventSystem),typeof(InputSystemUIInputModule));
             // Older sample scenes have no authored canvas.
             if(!safe)BuildLayout();
+            // Keep the two-line climbing hint above the ladder, inside the safe area.
+            ladderHint.rectTransform.anchoredPosition=new Vector2(178,375);
+            ladderHint.rectTransform.sizeDelta=new Vector2(300,52);
+            ladderHint.textWrappingMode=TextWrappingModes.Normal;
+            ladderHint.enableAutoSizing=true;
+            ladderHint.fontSizeMin=12;
+            ladderHint.fontSizeMax=16;
+            ladderHint.overflowMode=TextOverflowModes.Truncate;
             var plate=prompt.transform.parent.GetComponent<Image>();
             tankHasBadge=plate && plate.sprite && plate.sprite.name=="Gameplay_TankPanel";
             if(save && MinerCamp.Active(save))
@@ -172,15 +183,19 @@ namespace SandstormCleanup
             {
                 guideCamera=vacuum.original.player.view.GetComponent<Camera>();
                 if(!guideCamera)guideCamera=Camera.main;
-                truckGuide=Box(hud,"Full tank - dumper",Center,0,0,56,56);
+                truckGuide=Box(hud,"Full tank - dumper",Center,0,0,84,84);
                 truckGuide.gameObject.SetActive(false);
-                Paint(truckGuide,Glyph.Teal,Color.white);
-                Icon(truckGuide,Glyph.Truck,Center,0,0,36,Cream);
-                truckArrow=Box(truckGuide,"Direction",Center,0,0,110,110);
+                var frame=truckGuide.gameObject.AddComponent<Image>();
+                frame.sprite=truckGuideFrame?truckGuideFrame:Art(Glyph.Teal);
+                frame.preserveAspect=true;
+                frame.raycastTarget=false;
+                var truckIcon=Box(truckGuide,"Truck",Center,0,13,47,30).gameObject.AddComponent<Image>();
+                truckIcon.sprite=truckGuideIcon?truckGuideIcon:Art(Glyph.Truck);
+                truckIcon.preserveAspect=true;
+                truckIcon.raycastTarget=false;
+                truckArrow=Box(truckGuide,"Direction",Center,0,0,176,176);
                 truckArrow.gameObject.AddComponent<DumperArrow>().raycastTarget=false;
-                var distancePlate=Box(truckGuide,"Dumper distance",Center,-70,0,78,33);
-                Paint(distancePlate,Glyph.Round,Ink);
-                guideDistance=Caption(distancePlate,"",Center,0,0,70,30,21,Cream);
+                guideDistance=Caption(truckGuide,"",Center,0,-16,64,26,21,Color.white);
             }
             Refresh();UpdateSafeArea();
             if(GameManager.instance)GameManager.instance.EnableLoadingScreen(false);
@@ -224,7 +239,7 @@ namespace SandstormCleanup
             var joy=stick.gameObject.AddComponent<FactoryTouchArea>();joy.input=InputState;joy.isJoystick=true;joy.radius=63;
             joy.knob=Icon(stick,Glyph.Teal,Center,0,0,73,Color.white).rectTransform;
             Icon(joy.knob,Glyph.Gold,Center,0,1,43,Color.white);
-            Key(hud,"Jump",Glyph.Jump,BR,-231,91,90,InputState.Jump);
+            Key(hud,"Jump",Glyph.Jump,BR,-250,189,80,InputState.Jump);
             ladderKey=Key(hud,"Ladder",Glyph.Ladder,BL,93,294,89,UseLadder);
             ladderHint=Caption(hud,"",BL,185,366,334,40,16,Cream);
             var action=Key(hud,"Tool",Glyph.Dig,BR,-104,139,143,null,true);
@@ -265,7 +280,7 @@ namespace SandstormCleanup
             panel=Modal("Workshop panel");
             var card=Plate(panel.transform,"Equipment",Center,0,0,756,584);
             Icon(card,Glyph.Upgrade,TL,55,-51,42,Amber);
-            Caption(card,"WORKSHOP",TL,201,-52,235,46,32,Cream,TextAlignmentOptions.Left);
+            Caption(card,"UPGRADES",TL,201,-52,235,46,32,Cream,TextAlignmentOptions.Left);
             Icon(card,Glyph.Coin,TR,-261,-51,39,Color.white);
             workshopCoins=Caption(card,"",TR,-169,-51,146,34,23,Amber);
             Key(card,"Close",Glyph.Close,TR,-52,-52,65,TogglePanel);
@@ -306,19 +321,63 @@ namespace SandstormCleanup
             Key(card,"Resume",Glyph.Play,Center,167,-64,132,Resume,true);
             pausePanel.SetActive(false);
         }
-        public void ToggleAuto(){save.SetAutoVacuum(!vacuum.autoVacuum);Refresh();}
-        public void UseLadder()=>save.player.Ladder.Use();
+        public void ToggleAuto()
+        {
+            save.SetAutoVacuum(!vacuum.autoVacuum);
+            FactoryUIAudio.Switch(vacuum.autoVacuum);
+            Refresh();
+        }
+        public void UseLadder()
+        {
+            save.player.Ladder.Use();
+            RefreshLadder();
+        }
+
+        // The supplied 584 x 560 tile has down chevrons. Mirror just that inset
+        // for Mount, keeping the stairway and the metal frame upright.
+        void CreateMountArrows()
+        {
+            var tile=ladderPlacedSprite.rect;
+            var texture=ladderPlacedSprite.texture;
+            var inset=Rect.MinMaxRect(397f/584,220f/560,501f/584,360f/560);
+            var rect=Stretch(ladderKey.transform,"Mount chevrons");
+            float height=tile.height/tile.width;
+            rect.anchorMin=new Vector2(inset.xMin,.5f+(inset.yMin-.5f)*height);
+            rect.anchorMax=new Vector2(inset.xMax,.5f+(inset.yMax-.5f)*height);
+            mountArrows=rect.gameObject.AddComponent<RawImage>();
+            mountArrows.raycastTarget=false;
+            mountArrows.texture=texture;
+            mountArrows.uvRect=new Rect((tile.x+tile.width*inset.xMin)/texture.width,
+                (tile.y+tile.height*inset.yMax)/texture.height,
+                tile.width*inset.width/texture.width,-tile.height*inset.height/texture.height);
+        }
+
+        internal Vector2 AvoidLadderHint(Vector2 position)
+        {
+            if(!ladderHint.gameObject.activeInHierarchy || string.IsNullOrEmpty(ladderHint.text))return position;
+            var hint=ladderHint.rectTransform;
+            var bounds=hint.rect;
+            var center=(Vector2)hint.localPosition+bounds.center;
+            const float clearance=36;
+            if(Mathf.Abs(position.y-center.y)<bounds.height*.5f+clearance)
+                position.x=Mathf.Max(position.x,center.x+bounds.width*.5f+clearance);
+            return position;
+        }
         public void ToggleEffects()=>ToggleAudio(false);
         public void ToggleMusic()=>ToggleAudio(true);
         public void Purchase(int index)
         {
-            if(vacuum.upgrades.locker && index!=4)
+            if(vacuum.upgrades.locker)
             {
                 vacuum.upgrades.locker.AskUpgrade(index);
                 return;
             }
-            if(index==4)vacuum.truck.Upgrade();
-            else if(vacuum.upgrades.Purchase(index))save.SaveInBackground();
+            bool upgraded=index==4?vacuum.truck.Upgrade():vacuum.upgrades.Purchase(index);
+            if(upgraded)
+            {
+                if(index!=4)save.SaveInBackground();
+                FactoryUIAudio.UpgradeSucceeded();
+            }
             Refresh();
         }
         internal bool AudioOn(bool music)
@@ -333,6 +392,7 @@ namespace SandstormCleanup
             if(sound){if(music)sound.OnMusicChanged(value);else sound.OnSoundChanged(value);}
             else PlayerPrefs.SetInt(music?"Music":"Sound",value);
             if(music)GetComponent<CityMusic>().SetMusicPreference(value!=0);
+            FactoryUIAudio.Switch(value!=0);
             PlayerPrefs.Save();
             AudioIcons();
         }
@@ -375,37 +435,41 @@ namespace SandstormCleanup
             var truck=vacuum.truck;
             bool show=truck && truck.bed && guideCamera && !paused && !panel.activeSelf &&
                 !survey.MapOpen && vacuum.TankFull;
+            Vector3 targetPosition=default;
+            float distance=0f;
+            if(show)
+            {
+                var target=truck.bed.outlet ? truck.bed.outlet : truck.bed.transform;
+                targetPosition=target.position;
+                distance=Vector3.Distance(vacuum.original.player.view.transform.position,targetPosition);
+                // Allow sub-millimetre transform roundoff at the 15 m boundary.
+                show=distance>=15f-.00005f;
+            }
             if(truckGuide.gameObject.activeSelf!=show)truckGuide.gameObject.SetActive(show);
             if(!show)return;
 
-            var target=truck.bed.outlet ? truck.bed.outlet : truck.bed.transform;
-            var screen=guideCamera.WorldToScreenPoint(target.position);
+            var screen=guideCamera.WorldToScreenPoint(targetPosition);
             RectTransformUtility.ScreenPointToLocalPointInRectangle(hud,screen,null,out var p);
             var half=hud.rect.size*.5f;
             // Stay clear of the top controls, thumb areas and bottom tank panel.
-            float x=Mathf.Max(80,half.x-195), y=Mathf.Max(60,half.y-166);
-            Vector2 dir;
-            if(screen.z>0 && Mathf.Abs(p.x)<=x && Mathf.Abs(p.y)<=y)
+            float x=Mathf.Max(80,half.x-275);
+            float row=-Mathf.Min(72,half.y*.2f);
+            // Behind-camera projection mirrors left and right. Use the camera bearing instead.
+            if(screen.z<=0)
             {
-                // Offset the badge so the intake and crosshair stay unobstructed.
-                dir=p.y+82<=y ? Vector2.down : Vector2.up;
-                truckGuide.anchoredPosition=p-dir*82;
+                var delta=targetPosition-guideCamera.transform.position;
+                p=new Vector2(Vector3.Dot(delta,guideCamera.transform.right)<0 ? -half.x : half.x,row);
             }
-            else
-            {
-                // Behind-camera projection mirrors left and right. Use the camera bearing instead.
-                if(screen.z<=0)
-                {
-                    var delta=target.position-guideCamera.transform.position;
-                    p=Vector3.Dot(delta,guideCamera.transform.right)<0 ? Vector2.left : Vector2.right;
-                }
-                dir=p.normalized;
-                truckGuide.anchoredPosition=dir/Mathf.Max(Mathf.Max(Mathf.Abs(dir.x)/x,Mathf.Abs(dir.y)/y),.0001f);
-            }
+            // Keep the pointer clear of the intake, and the badge below the radio caption.
+            float side=p.x<0?-1:1;
+            float badgeX=Mathf.Clamp(p.x,-x,x);
+            if(Mathf.Abs(p.y-row)<110 && Mathf.Abs(p.x-badgeX)<112)
+                badgeX=p.x-side*112;
+            var badge=new Vector2(badgeX,row);
+            truckGuide.anchoredPosition=badge;
+            var dir=p-badge;
             truckArrow.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg);
-            // Keep the text upright on the side away from the pointer.
-            guideDistance.transform.parent.localPosition=new Vector3(dir.x<-.2f?70:-70,0,0);
-            int metres=Mathf.RoundToInt(Vector3.Distance(vacuum.original.player.view.transform.position,target.position));
+            int metres=Mathf.RoundToInt(distance);
             if(metres!=lastMetres)
             {
                 guideDistance.SetText("{0} m",metres);
@@ -440,7 +504,26 @@ namespace SandstormCleanup
             safe.anchorMin=lastSafe.position/resolution;safe.anchorMax=(lastSafe.position+lastSafe.size)/resolution;
         }
         int lastDistrict;
-        void Refresh()
+        void RefreshLadder()
+        {
+            var ladder=save.player.Ladder;
+            bool show=ladder && ladder.CanUse;
+            ladderKey.gameObject.SetActive(show);
+            ladderHint.text=show && ladder.IsPlaced?ladder.Message:"";
+            if(show)
+            {
+                if(ladderPlaceSprite && ladderPlacedSprite)
+                {
+                    ladderKey.image.sprite=ladder.IsPlaced?ladderPlacedSprite:ladderPlaceSprite;
+                    bool mounting=ladder.IsPlaced && !ladder.IsClimbing;
+                    if(mounting && !mountArrows)CreateMountArrows();
+                    if(mountArrows)mountArrows.enabled=mounting;
+                }
+                else SetKey(ladderKey,ladder.IsClimbing?Glyph.Dismount:ladder.IsPlaced?Glyph.Mount:Glyph.Ladder,ladder.IsClimbing);
+            }
+        }
+
+        internal void Refresh()
         {
             double initial=0,remaining=0,zoneInitial=0,zoneRemaining=0;
             // Losing the ray for one frame must not reset the HUD to Residential West.
@@ -453,12 +536,25 @@ namespace SandstormCleanup
             }
             if(save.burial){initial+=save.burial.InitialMass;remaining+=save.burial.RemainingMass;}
             float total=initial>0?(float)(1-remaining/initial):0,zone=zoneInitial>0?(float)(1-zoneRemaining/zoneInitial):0;
+            if(save.campaign)total=save.campaign.CityComplete?1:Mathf.Clamp(total,0,.9999f);
+            // P1 rounds the last few samples up to 100.0% before the area is clean.
+            if(zoneRemaining>0)zone=Mathf.Min(zone,.999f);
             var player=vacuum.original.player;
             bool digging=vacuum.BurialTarget && save.burial;
-            status.text=digging?"Buried City":districts[district];
-            details.text=digging?$"City {total:P2}    •    Depth {save.burial.SurfaceHeight(player.transform.position)-save.burial.excavationFloor:F1} m"
+            // The yard and hopper have no district surface to replace the last city hit.
+            bool inOutpost=(save.Tutorial && OutpostTutorial.Inside(player.view.transform.position))
+                || (vacuum.truck && MinerCamp.Active(save) && MinerCamp.Contains(player.transform.position));
+            status.text=inOutpost?"Outpost":digging?"Buried City":districts[district];
+            var active=save.campaign && save.campaign.Ready && save.campaign.HasPin?save.campaign.Active:null;
+            if(!inOutpost && !digging && active && active.rule==ContractSite.Rule.Cleanup && active.Contains(player.transform.position))
+            {
+                status.text=active.title;
+                zone=active.remaining>0?Mathf.Min(active.Cleared,.999f):active.Cleared;
+            }
+            details.text=inOutpost?$"City clearance: <color=#FFCB63>{total:P2}</color>"
+                :digging?$"City {total:P2}    •    Depth {save.burial.SurfaceHeight(player.transform.position)-save.burial.excavationFloor:F1} m"
                 :$"Area clearance: <color=#FFCB63>{zone:P1}</color>      City clearance: <color=#FFCB63>{total:P2}</color>";
-            progress.rectTransform.anchorMax=new Vector2(Mathf.Clamp01(digging?total:zone),1);
+            progress.rectTransform.anchorMax=new Vector2(Mathf.Clamp01(inOutpost || digging?total:zone),1);
             coins.text=vacuum.upgrades.Coins.ToString("N0");
             if(vacuum.upgrades.locker)vacuum.upgrades.locker.RefreshFocus();
             tank.rectTransform.anchorMax=new Vector2(Mathf.Clamp01(vacuum.Stored/vacuum.Capacity),1);
@@ -480,12 +576,10 @@ namespace SandstormCleanup
                 prompt.text=$"<size={size}%>{reading}</size><pos=87%><space={offset}em><mspace=0.6em><color=#10343B>{mode}</color></mspace>";
             }
             else prompt.text=$"{reading}    •    {mode}";
-            SetKey(autoKey,vacuum.autoVacuum?Glyph.Auto:Glyph.Manual,vacuum.autoVacuum);
-            var ladder=save.player.Ladder;
-            bool show=ladder && ladder.CanUse;
-            ladderKey.gameObject.SetActive(show);
-            ladderHint.text=show && ladder.IsPlaced?ladder.Message:"";
-            if(show)SetKey(ladderKey,ladder.IsClimbing?Glyph.Dismount:ladder.IsPlaced?Glyph.Mount:Glyph.Ladder,ladder.IsClimbing);
+            if(autoOffSprite && autoOnSprite)
+                autoKey.image.sprite=vacuum.autoVacuum?autoOnSprite:autoOffSprite;
+            else SetKey(autoKey,vacuum.autoVacuum?Glyph.Auto:Glyph.Manual,vacuum.autoVacuum);
+            RefreshLadder();
             var target=vacuum.NearestBin();
             if(target)
             {
@@ -495,7 +589,7 @@ namespace SandstormCleanup
                 string dir=local.z<0?"behind":local.x>2?"right":local.x<-2?"left":"ahead";
                 var truck=vacuum.truck;
                 string destination=truck?(target==truck.machine?"Machine":"Truck"):"Drop-off";
-                string state=truck && target==truck.bed ? (truck.NeedsClearView?"Look away to reroute":truck.Waiting?"Waiting for route":truck.Status):"";
+                string state=truck && target==truck.bed ? (truck.Waiting?"Waiting for route":truck.Status):"";
                 truckLabel.text=$"{destination} {dir}   {Mathf.RoundToInt(delta.magnitude)} m    {state}";
                 if(truck)
                 {

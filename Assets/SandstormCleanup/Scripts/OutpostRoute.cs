@@ -76,7 +76,7 @@ namespace SandstormCleanup
             surfaces[c]=allowed;
             return allowed;
         }
-        bool Support(Vector3 p,OutpostTruck truck,out float top)
+        internal bool Support(Vector3 p,OutpostTruck truck,out float top)
         {
             top = -100;
             int count = Physics.RaycastNonAlloc(new Vector3(p.x,100,p.z),Vector3.down,hits,115,
@@ -95,19 +95,34 @@ namespace SandstormCleanup
             return supported && top > -10;
         }
         public bool Ground(Vector3 p, OutpostTruck truck, out Vector3 point, bool straightDock = false)
+            => DrivePoint(p,truck,out point,out _,straightDock);
+        public bool DrivePoint(Vector3 p,OutpostTruck truck,out Vector3 point,out Vector3 normal,bool straightDock=false)
         {
+            normal=Vector3.up;
             point=p;
-            if(truck.save.burial && truck.save.burial.PitNear(p))return false;
             if(!Support(p,truck,out float y))return false;
             point.y=y;
-            // Sample the full-size chassis and leave room for the rear corners to swing.
+            // Compare opposite axle samples with the centre. A steady incline
+            // is driveable even when the total change in elevation exceeds 1 m.
+            float previous=0;
             for(int axis=0;axis<4;axis++)
             {
                 Vector3 offset=straightDock
                     ? truck.dock.right*(axis<2 ? 1.4f : -1.4f) + truck.dock.forward*(axis%2==0 ? 3.7f : -3.7f)
-                    : (axis<2 ? Vector3.right : Vector3.forward)*(axis%2==0 ? 3.7f : -3.7f);
+                    : (axis<2 ? Vector3.right : Vector3.forward)*(axis%2==0 ? 2.5f : -2.5f);
                 if(!Support(p+offset,truck,out float edge) || Mathf.Abs(edge-y)>1.45f)return false;
+                if(straightDock)continue;
+                if((axis&1)==0)previous=edge;
+                else
+                {
+                    if(Mathf.Abs((edge+previous)*.5f-y)>.75f)return false;
+                    if(axis==1)normal.x=(edge-previous)/5f;
+                    else normal.z=(edge-previous)/5f;
+                }
             }
+            normal.Normalize();
+            if(normal.y<.86f)return false;
+            if(truck.save.burial && truck.save.burial.PitNear(p,normal))return false;
             // Only the straight final approach has a fixed heading and no corner swing.
             var halfSize=straightDock ? new Vector3(1.85f,1.75f,4.4f) : new Vector3(4.4f,1.75f,4.4f);
             int n=Physics.OverlapBoxNonAlloc(point+Vector3.up*2.15f,halfSize,
@@ -135,21 +150,32 @@ namespace SandstormCleanup
             foreach (int key in blocked) if (key != start) closed.Add(key);
             points[start] = from;
             cost[start] = 0;
-            best = Distance(from,to);
+            best = Vector3.Distance(from,to);
             Push(best,start);
         }
         public void Step(OutpostTruck truck)
         {
             // The camp extends beyond the diggable map. Include the dock and room to turn.
-            float northLimit = Mathf.Max(268f, truck.dock.position.z + 4f);
-            for (int work=0;work<8 && Searching;work++)
+            // Recovery and saved parking positions can be north of the intake.
+            // Keep room to leave those positions as well as to reach the dock.
+            float northLimit = Mathf.Max(268f, Mathf.Max(truck.dock.position.z,
+                Mathf.Max(points[start].z, goal.z)) + 12f);
+            for (int work=0,pops=0;work<8 && pops<32 && Searching;pops++)
             {
                 int key = Pop();
                 if (!closed.Add(key)) continue;
+                work++;
                 var p = points[key];
                 float h = Distance(p,goal);
-                if (h < best) { best = h; closest = key; }
-                if (key == end || (truck.State != OutpostTruck.Trip.ToCamp && h <= truck.stopDistance) || closed.Count >= 3000)
+                float remaining=truck.State==OutpostTruck.Trip.Returning ? Vector3.Distance(p,goal) : h;
+                if (remaining < best) { best = remaining; closest = key; }
+                bool arrived=truck.State==OutpostTruck.Trip.Returning ? h<=truck.stopDistance && truck.WithinReturnRange(p,goal) :
+                    truck.State==OutpostTruck.Trip.Following && h<=truck.stopDistance;
+                if(arrived)closest=key;
+                // A disconnected target can exhaust the entire search budget. Drive
+                // the useful part first, then replan from the edge of the excavation.
+                bool partial=closed.Count>=300 && Distance(points[start],goal)-best>=12f;
+                if (key == end || arrived || partial || closed.Count >= 4800)
                 {
                     open.Clear();
                     break;
@@ -158,11 +184,6 @@ namespace SandstormCleanup
                 {
                     int next = key+offset;
                     if (closed.Contains(next)) continue;
-                    if(Mathf.Abs(offset)>1 && Mathf.Abs(offset)!=512)
-                    {
-                        int row=offset>0 ? 512 : -512;
-                        if(!points.ContainsKey(key+row) || !points.ContainsKey(key+offset-row))continue;
-                    }
                     if (!points.TryGetValue(next,out var q))
                     {
                         var cell = Point(next);
@@ -170,9 +191,21 @@ namespace SandstormCleanup
                         { closed.Add(next); continue; }
                         points[next] = q;
                     }
-                    if (Mathf.Abs(q.y-p.y)>1.1f) continue;
+                    bool diagonal=Mathf.Abs(offset)!=1 && Mathf.Abs(offset)!=512;
+                    if (Mathf.Abs(q.y-p.y)>(diagonal ? 1.55f : 1.15f)) continue;
                     float g = cost[key]+Vector3.Distance(p,q);
                     if (cost.TryGetValue(next,out float old) && old<=g) continue;
+                    if(diagonal)
+                    {
+                        int row=offset>0 ? 512 : -512;
+                        // The full truck footprint can fit on a diagonal ramp even if
+                        // the adjacent grid centres are not both valid parking places.
+                        if(!points.ContainsKey(key+row) || !points.ContainsKey(key+offset-row))
+                        {
+                            if(!Ground((p+q)*.5f,truck,out var mid) ||
+                                Mathf.Abs(mid.y-p.y)>.85f || Mathf.Abs(mid.y-q.y)>.85f)continue;
+                        }
+                    }
                     parent[next]=key; cost[next]=g;
                     Push(g+1.25f*Distance(q,goal),next);
                 }

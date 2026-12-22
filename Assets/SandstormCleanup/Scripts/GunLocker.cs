@@ -33,7 +33,7 @@ namespace SandstormCleanup
             new("Wide",80000,14000,30,11,.38f,"chapter_01.A8","A8 • Reopen the Parliament counter"),
             new("Disc",320000,20000,30,12,1,"chapter_03.C5","C5 • Post the passenger list")};
         [Header("Range and width, power, tank")]
-        public int[] prices={8000,16000,24000,40000,64000,96000,136000,180000};
+        public int[] prices={8000,16000,24000,40000,85000,135000,220000,320000};
         public string[] gates={"chapter_01.A2","chapter_01.A6","chapter_01.A8","chapter_01.A8","chapter_02.B5","chapter_02.B5","chapter_03.C5","chapter_03.C5"};
         [Min(1)] public float growth=1.22f;
         [Min(1)] public float basePower=300;
@@ -106,6 +106,7 @@ namespace SandstormCleanup
         void Sync()
         {
             for(int i=0;i<4;i++)Manager.levels[i]=Level(Equipped,i);
+            if(save.Tutorial)save.Tutorial.RefreshGunRack();
         }
         internal Record Capture()
         {

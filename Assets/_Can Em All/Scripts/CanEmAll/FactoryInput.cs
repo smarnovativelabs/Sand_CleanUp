@@ -17,6 +17,7 @@ namespace CanEmAll
         public Vector2 TouchMove;
         Vector2 pendingLook;
         bool jump;
+        public bool JumpQueued => jump;
         FactoryPlayer owner;
         void Awake(){owner=GetComponent<FactoryPlayer>();}
         public bool CanLook => !Blocked || LadderMounted || (owner && owner.session && owner.session.LiftLookAllowed);

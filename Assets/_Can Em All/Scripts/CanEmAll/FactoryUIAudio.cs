@@ -9,8 +9,9 @@ namespace CanEmAll
     {
         static FactoryUIAudio instance;
         AudioSource clickSource, rewardSource, shiftEndSource;
+        AudioClip switchOn, switchOff;
         float nextScan;
-        int pendingClick = -1, rewardFrame = -1;
+        int pendingClick = -1, feedbackFrame = -1;
         public int SuccessfulUpgradeSounds { get; private set; }
         public int ClickSounds { get; private set; }
         public int ShiftEndSounds { get; private set; }
@@ -27,6 +28,8 @@ namespace CanEmAll
             if (instance && instance != this) { Destroy(gameObject); return; }
             instance = this; DontDestroyOnLoad(gameObject);
             clickSource = Source("UI click audio", "FactoryAudio/UI Click", .32f);
+            switchOn = Resources.Load<AudioClip>("FactoryAudio/Switch On");
+            switchOff = Resources.Load<AudioClip>("FactoryAudio/Switch Off");
             rewardSource = Source("Upgrade achievement audio", "FactoryAudio/Upgrade Success", .45f);
             shiftEndSource = Source("Shift completion audio", "FactoryAudio/Shift Complete", .5f);
             SceneManager.sceneLoaded += SceneLoaded;
@@ -54,7 +57,7 @@ namespace CanEmAll
         void LateUpdate()
         {
             if (pendingClick < 0) return;
-            if (SoundEnabled && rewardFrame != pendingClick && clickSource.clip)
+            if (SoundEnabled && feedbackFrame != pendingClick && clickSource.clip)
             {
                 clickSource.Play(); ClickSounds++;
             }
@@ -66,10 +69,20 @@ namespace CanEmAll
             // Existing menu callbacks and generic feedback may both request this same click.
             instance.pendingClick = Time.frameCount;
         }
+        public static void Switch(bool on)
+        {
+            if (!instance || !instance.SoundEnabled) return;
+            var clip = on ? instance.switchOn : instance.switchOff;
+            if (!clip) { Click(); return; }
+            instance.feedbackFrame = Time.frameCount;
+            instance.clickSource.Stop();
+            instance.clickSource.PlayOneShot(clip);
+            instance.ClickSounds++;
+        }
         public static void UpgradeSucceeded()
         {
             if (!instance || !instance.SoundEnabled || !instance.rewardSource.clip) return;
-            instance.rewardFrame = Time.frameCount; instance.pendingClick = -1;
+            instance.feedbackFrame = Time.frameCount; instance.pendingClick = -1;
             instance.clickSource.Stop(); instance.rewardSource.Play();
             instance.SuccessfulUpgradeSounds++;
         }

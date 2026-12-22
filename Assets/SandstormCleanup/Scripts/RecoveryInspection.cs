@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
-
 namespace SandstormCleanup
 {
     public sealed class RecoveryInspection : MonoBehaviour, IDragHandler, IPointerDownHandler, IPointerUpHandler
@@ -9,6 +8,14 @@ namespace SandstormCleanup
         [Range(60,720)] public float dragDegrees=320;
         [Range(.15f,.5f)] public float screenHeight=.38f;
         float yaw,pitch,hold;
+        public void ResetSite(){pointer=int.MinValue;yaw=pitch=hold=0;}
+        internal float SiteTurn(float speed)
+        {
+            float turn=yaw;
+            yaw=0;
+            if(pointer==int.MinValue && Time.time>=hold)turn+=Time.deltaTime*speed;
+            return turn;
+        }
         int pointer=int.MinValue;
         public void OnPointerDown(PointerEventData e){pointer=e.pointerId;}
         public void OnPointerUp(PointerEventData e)

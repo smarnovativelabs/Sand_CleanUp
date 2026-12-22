@@ -114,9 +114,7 @@ internal sealed class EdgeStage {
  }
  var bike=Node("Lina bike",memory);
  // Imported frame and wheel geometry share one mobile texture.
- var finish=Paint("FFFFFF");
- finish.SetTexture("_BaseMap",Resources.Load<Texture2D>("LinaCycle/Bicycle"));
- finish.SetFloat("_Cull",0);
+ var finish=data.bicycle;
  var chassis=Node("XC",bike);
  chassis.localRotation=Quaternion.Euler(0,4.27f,0);
  Transform Model(string key,Vector3 offset){
@@ -128,9 +126,6 @@ internal sealed class EdgeStage {
  }
  Model("CycleBody",Vector3.zero);
  var rims=new[]{Model("FrontWheel",V(.57116f,.35859f,.04261f)),Model("RearWheel",V(-.57109f,.35859f,-.04260f))};
- var ribbon=Node("Lina's ribbon",chassis);ribbon.localPosition=V(.345f,.906f,-.278f);
- Part(ribbon,red,V(0,-.083f,0),V(.04f,.165f,.006f));
- var tip=Part(ribbon,red,V(0,-.217f,0),V(.037f,.106f,.006f));
  var bell=Node("Lost bell",memory);
  var slot=save.GetComponentInChildren<OutpostTutorial>(true);
  if(!slot)slot=Object.FindFirstObjectByType<OutpostTutorial>(FindObjectsInactive.Include);
@@ -155,6 +150,13 @@ internal sealed class EdgeStage {
  var bellShade=Part(early,shade,Vector3.zero,Vector3.zero,PrimitiveType.Quad);
  var gripShade=Part(early,shade,Vector3.zero,Vector3.zero,PrimitiveType.Quad);
  bellShade.localEulerAngles=gripShade.localEulerAngles=V(90,0,0);
+ // Station Plaza paving is above the terrain. Align both tyres to the mesh.
+ const float plazaY=.50535f,shadowY=plazaY+.004f;
+ var tyreShades=new Transform[rims.Length];
+ for(int i=0;i<rims.Length;i++){
+     tyreShades[i]=Part(early,shade,Vector3.zero,V(.42f,.16f,1),PrimitiveType.Quad);
+     tyreShades[i].localEulerAngles=V(90,0,0);
+ }
  var sign=Node("Sign",early);sign.position=V(32,.57f,12);Bar(sign,steel(),Vector3.zero,V(0,2.3f,0),.08f);Material steel()=>denim;
  Part(sign,blue,V(0,2,0),V(1.65f,.55f,.1f));Part(sign,white,V(0,2,-.056f),V(1,.067f,.025f));
  foreach(var side in new[]{-1,1})Part(sign,white,V(.38f,2+side*.097f,-.063f),V(.31f,.065f,.028f)).localEulerAngles=V(0,0,-side*38);
@@ -202,9 +204,9 @@ for(int i=0;i<36;i++){
      return lean+4.6f*Abs(Sin(elapsed*14))*Exp(-elapsed*7);
  }
  Vector3 BellPath(float time){
-     var start=V(30.3f+3.06f*Clamp01(time/4.7f),.526f,13.75f)+Quaternion.Euler(Tilt(Min(time,release)),0,0)*bellMount;
+     var start=V(30.3f+3.06f*Clamp01(time/4.7f),plazaY,13.75f)+Quaternion.Euler(Tilt(Min(time,release)),0,0)*bellMount;
      float flight=Clamp01((time-release)/(impact-release));
-     var p=Vector3.Lerp(start,V(33.84f,.563f,12.59f),flight);
+     var p=Vector3.Lerp(start,V(33.84f,plazaY+.037f,12.59f),flight);
      // The recorded chime marks first contact. Two smaller impacts lose energy.
      p.y+=.675f*flight*(1-flight);
      float h=Max(0,time-impact);
@@ -259,19 +261,18 @@ var edgeDust=new List<Transform>();
  if(insert){
     relic.y=floor.y+terrain.SampleHeight(relic);
     bike.SetPositionAndRotation(relic+V(-.41f,-.958f,.235f),Quaternion.Euler(-14,0,2));
-    ribbon.localEulerAngles=V(0,0,-40+Sin(t*2)*6);
-    tip.localRotation=Quaternion.identity;tip.localPosition=V(0,-.218f,0);
     bell.SetPositionAndRotation(relic+Vector3.up*.009f,Quaternion.Euler(-12,0,14));
  }
  t=sequence.bikeTime;
  if(!insert && t<49){
- bike.position=pathOffset+V(30.3f+3.06f*Clamp01(t/4.7f),.526f,13.75f);
+ bike.position=pathOffset+V(30.3f+3.06f*Clamp01(t/4.7f),plazaY,13.75f);
  bike.localEulerAngles=V(Tilt(t),0,0);
  foreach(var w in rims)w.localRotation=Quaternion.Euler(0,0,-Clamp01(t/4.7f)*489);
- ribbon.localEulerAngles=V(-9,0,15+Sin(t*9)*12+62*Ease(12,23,t));
- float bend=Sin(t*18)*22;
- tip.localRotation=Quaternion.Euler(0,0,bend);
- tip.localPosition=V(0,-.165f,0)+tip.localRotation*V(0,-.053f,0);
+ for(int i=0;i<rims.Length;i++){
+     var hub=rims[i].position;
+     tyreShades[i].position=V(hub.x,shadowY,hub.z);
+     tyreShades[i].localScale=V(.42f,.16f,1)*(1-Ease(29.27f,30.12f,t));
+ }
  float flight=Ease(release,impact,t);
  float rock=Max(0,t-impact);
  float wobble=Sin(rock*31)*Exp(-rock*5)*24;
@@ -279,10 +280,10 @@ var edgeDust=new List<Transform>();
  bell.eulerAngles=V(Tilt(Min(t,release))*(1-flight),flight*110+wobble,flight*360+wobble);
  // Screen-space dust is independent of the shadows on the ground.
  var gripEnd=chassis.TransformPoint(.344f,.902f,-.32f);
- gripShade.position=V(gripEnd.x,.532f,gripEnd.z);
+ gripShade.position=V(gripEnd.x,shadowY,gripEnd.z);
  gripShade.localScale=V(.20f,.14f,1)*Ease(30.14f,30.27f,t);
- bellShade.position=V(bell.position.x,.532f,bell.position.z);
- bellShade.localScale=V(.255f,.235f,1)*(1-Ease(.532f,.69f,bell.position.y));
+ bellShade.position=V(bell.position.x,shadowY,bell.position.z);
+ bellShade.localScale=V(.255f,.235f,1)*(1-Ease(shadowY,.69f,bell.position.y));
  sign.gameObject.SetActive(t>=4.7f);sign.eulerAngles=V(0,0,-3*Sin(t*6)*darken-82*Ease(35,37,t));
  }
  for(int i=0;i<cast.Count;i++){

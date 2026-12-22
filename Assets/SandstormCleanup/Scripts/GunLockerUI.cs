@@ -9,21 +9,33 @@ namespace SandstormCleanup
     {
         [Header("Outpost cupboard")]
         public Button action,buyOnly,focus;
+        [SerializeField] Sprite focusOffSprite,focusOnSprite;
+        [SerializeField] Image focusIcon;
+        [SerializeField] Sprite focusOffIcon,focusOnIcon;
         [Range(.3f,1)] public float focusScale=.58f;
         bool precise;
-        public float BrushRadius=>precise && Equipped==0?Mathf.Max(4,Radius(0)*focusScale):Radius(Equipped);
+        public float BrushRadius
+        {
+            get
+            {
+                float radius=Radius(Equipped);
+                return precise?Mathf.Max(4f,radius*focusScale):radius;
+            }
+        }
         internal void RefreshFocus()
         {
-            bool available=Owned(0) && Equipped==0 && !save.vacuum.AwaitingIssue && save.Tutorial;
+            bool available=Owned(Equipped) && !save.vacuum.AwaitingIssue && save.Tutorial;
             if(focus.gameObject.activeSelf!=available)focus.gameObject.SetActive(available);
         }
         void ToggleFocus()
         {
             precise=!precise;
-            focus.image.sprite=Art(precise?Glyph.Gold:Glyph.Teal);
-            var label=focus.GetComponentInChildren<TMP_Text>(true);
-            label.text=precise?"Focused":"Focus";
-            label.color=precise?Ink:Cream;
+            DrawFocus();
+        }
+        void DrawFocus()
+        {
+            focus.image.sprite=precise?focusOnSprite:focusOffSprite;
+            if(focusIcon)focusIcon.sprite=precise?focusOnIcon:focusOffIcon;
         }
         public TMP_Text actionText,description,equippedLabel,shelfTitle;
         public Button[] shelf;
@@ -42,6 +54,7 @@ namespace SandstormCleanup
         void Awake()
         {
             focus.gameObject.SetActive(false);
+            DrawFocus();
             focus.onClick.AddListener(ToggleFocus);
             upgradePanel.SetActive(false);
             question.SetActive(false);
@@ -100,6 +113,7 @@ namespace SandstormCleanup
         {
             if(!save.Tutorial.Modal || (training && slot!=0) || (!equip && Owned(slot)))return;
             bool claimed=Acquire(slot,equip,shownRevision);
+            if(claimed && !equip)CanEmAll.FactoryUIAudio.UpgradeSucceeded();
             if(equip && (claimed || training && slot==0 && Owned(0)))save.Tutorial.EquippedGun(models[slot].label);
             else save.Tutorial.RedrawShelf(slot);
         }
@@ -155,7 +169,7 @@ namespace SandstormCleanup
             while(ceiling<gates.Length && Cleared(gates[ceiling]))ceiling++;
             if(!dirty && lastCash==Manager.Coins && lastTruck==truck.Level && lastCeiling==ceiling && shownRevision==Revision)return;
             dirty=false;lastCash=Manager.Coins;lastTruck=truck.Level;lastCeiling=ceiling;shownRevision=Revision;
-            heading.text="WORKSHOP";
+            heading.text="UPGRADES";
             for(int i=0;i<3;i++)
             {
                 tabs[i].image.color=i==tab?Color.white:new Color32(140,164,180,255);
@@ -185,7 +199,18 @@ namespace SandstormCleanup
         }
         internal void AskUpgrade(int stat)
         {
-            if(!upgradePanel.activeInHierarchy || pending>=0 || !CanUpgrade(tab,stat))return;
+            if(!upgradePanel.activeInHierarchy || pending>=0)return;
+            if(stat==4)
+            {
+                var truck=save.vacuum.truck;
+                int price=truck.NextCost;
+                if(price<=0 || Manager.Coins<price)return;
+                pending=stat;quote=truck.Level;
+                proposal.text=$"Shared   /   Truck capacity   •   Lv {quote+1}\n{truck.Capacity:N0} kg   →   {truck.Capacity+truck.baseCapacity:N0} kg\n{price:N0} coins   /   Balance after   {Manager.Coins-price:N0}";
+                question.SetActive(true);question.transform.SetAsLastSibling();
+                return;
+            }
+            if(!CanUpgrade(tab,stat))return;
             pending=stat;quote=Revision;
             int cost=Price(tab,stat);
             string label=stat==3?"Shared":models[tab].label;
@@ -196,7 +221,14 @@ namespace SandstormCleanup
         void ConfirmUpgrade()
         {
             if(pending<0)return;
-            Upgrade(tab,pending,quote);
+            bool upgraded;
+            if(pending==4)
+            {
+                var truck=save.vacuum.truck;
+                upgraded=truck.Level==quote && truck.Upgrade();
+            }
+            else upgraded=Upgrade(tab,pending,quote);
+            if(upgraded)CanEmAll.FactoryUIAudio.UpgradeSucceeded();
             Dismiss();dirty=true;RefreshRows();
         }
     }

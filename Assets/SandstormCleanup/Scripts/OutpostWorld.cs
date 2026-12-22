@@ -15,8 +15,8 @@ namespace SandstormCleanup
             public MeshRenderer slot;
         }
         [SerializeField] Find[] items;
-        internal MeshRenderer BicycleBell=>System.Array.Find(items,item=>item.code=="CL07").slot;
-        [SerializeField] Transform world,projection,city,ramp,route,emblem,glint,exhibits;
+        internal MeshRenderer BicycleBell=>System.Array.Find(items,item=>item.code=="CL07").field.GetComponent<MeshRenderer>();
+        [SerializeField] Transform world,projection,city,ramp,route,emblem,exhibits;
         [SerializeField] Material ink;
         [SerializeField] float hoverHeight=.055f,hoverSpeed=1.9f,spin=14f;
         [SerializeField] Mesh cube;
@@ -39,13 +39,25 @@ namespace SandstormCleanup
         }
         void RefreshShelves()
         {
-            for(int i=0;i<items.Length;i++)items[i].slot.sharedMaterial=Found(i)?items[i].display:ink;
+            for(int i=0;i<items.Length;i++)
+            {
+                var slot=items[i].slot;
+                slot.sharedMaterial=items[i].display;
+                slot.gameObject.SetActive(Found(i));
+            }
         }
         void Project()
         {
             city.gameObject.SetActive(!JobActive);
             route.gameObject.SetActive(stage==Stage.Ramp || stage==Stage.Accept);
-            ramp.gameObject.SetActive(JobActive);
+            ramp.gameObject.SetActive(JobActive && !save.campaign);
+            if(ShowAssignment && save.campaign)
+            {
+                turnTime=0;
+                projection.localRotation=mapNorth;
+                scanner.gameObject.SetActive(false);
+                if(save.campaign.Ready)save.campaign.ShowTracked();
+            }
         }
         void LateUpdate()
         {
@@ -53,10 +65,16 @@ namespace SandstormCleanup
             PresentationFrame();
             if(world.gameObject.activeSelf==(bool)save.Opening)world.gameObject.SetActive(!save.Opening);
             if(!exhibits.gameObject.activeSelf)return;
-            if(save.campaign && FirstFinished)
+            if(save.campaign && ShowAssignment)
             {
                 projection.position=Table;
                 save.campaign.Hover();
+                if(!save.Opening && Time.timeScale>0 && save.campaign.focus.gameObject.activeInHierarchy)
+                {
+                    float speed=save.campaign.reducedMotion?0:spin;
+                    float turn=InspectingSite ? siteView.SiteTurn(speed) : speed*Time.deltaTime;
+                    if(turn!=0)save.campaign.focus.transform.Rotate(Vector3.up,turn,Space.Self);
+                }
                 return;
             }
             if(save.campaign && save.campaign.reducedMotion){projection.position=Table;return;}
@@ -74,43 +92,28 @@ namespace SandstormCleanup
                 Advance();
                 Notify($"First Return complete   /   +{reward:N0} coins");
             }
-            pickup=-1;
-            float nearest=3.15f,shine=15;
+        }
+        bool TryRecoverFind(Vector3 player)
+        {
+            if(!issued)return false;
+            float range=Mathf.Max(25f,save.vacuum.Range+save.vacuum.Radius);
             for(int i=0;i<items.Length;i++)
             {
+                if(Found(i))continue;
                 var item=items[i];
-                float d=Planar(p,item.site);
-                bool show=false;
-                if(!Found(i) && d<25)
-                {
-                    float surface=save.burial.SurfaceHeight(item.site);
-                    float depth=surface-item.site.y;
-                    show=depth<=.07f;
-                    if(show)
-                    {
-                        // The baked sand floor can sit below a kerb, road or platform collider.
-                        // Settle on the first exposed support instead of sinking through it.
-                        var pos=item.site;
-                        var origin=pos+Vector3.up*(item.depth+.15f);
-                        if(Physics.Raycast(origin,Vector3.down,out var support,origin.y-surface+.2f,
-                            save.vacuum.QueryMask,QueryTriggerInteraction.Ignore))
-                            surface=Mathf.Max(surface,support.point.y);
-                        pos.y=surface+.24f;
-                        item.field.position=pos;
-                        float distance=Vector3.Distance(p,pos);
-                        if(distance<nearest && !Physics.Linecast(p,pos,save.vacuum.QueryMask,QueryTriggerInteraction.Ignore))
-                        {pickup=i;nearest=distance;}
-                    }
-                    if(d<shine && depth<.46f)
-                    {
-                        glint.position=new Vector3(item.site.x,surface+(show?.6f:.09f),item.site.z);
-                        glint.rotation=Quaternion.Euler(45,Time.time*125,45);
-                        shine=d;
-                    }
-                }
-                if(item.field.gameObject.activeSelf!=show)item.field.gameObject.SetActive(show);
+                if(Planar(player,item.site)>range)continue;
+                // Compare against the original cover cached before loading terrain progress.
+                float remaining=save.burial.SurfaceHeight(item.site)-item.site.y;
+                if(item.depth<=0 || remaining>=item.depth*.3f)continue;
+                Mask|=1<<i;
+                item.field.gameObject.SetActive(false);
+                RefreshShelves();
+                Reveal(i);
+                save.SaveInBackground();
+                nextTick=0;
+                return true; // One review at a time when a stroke exposes multiple finds.
             }
-            if(glint.gameObject.activeSelf!=(shine<15))glint.gameObject.SetActive(shine<15);
+            return false;
         }
         Vector3 last;
         int steps;

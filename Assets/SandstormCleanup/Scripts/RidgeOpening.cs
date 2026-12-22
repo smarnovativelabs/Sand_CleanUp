@@ -15,7 +15,7 @@ namespace SandstormCleanup
         FactoryInput controls;
         Camera sceneCamera;
         int mask;
-        float previousScale, stalled, held, age;
+        float previousScale, stalled, held;
         bool blocked, mounted, listenerPaused, suspended, paused, playing, finished, failed, inputReady;
         int progress;
         PlayableDirector director;
@@ -23,11 +23,12 @@ namespace SandstormCleanup
         EdgeSchedule cues;
         readonly List<Canvas> hidden = new List<Canvas>();
         readonly List<AudioSource> muted = new List<AudioSource>();
-        Image curtain, captionPanel;
-        RectTransform skipRect;
+        Image curtain, captionPanel, pausePanel;
+        const string PauseText = "Paused    /    Tap to resume";
+        RectTransform skipRect,topControls;
         Rect lastSafeArea;
         bool skipPress;
-        GameObject card;
+        GameObject card,pauseControl;
         CanvasGroup orderFade;
         TMPro.TMP_Text hint,message,caption,order,chapter;
         SaveSystem session;
@@ -85,13 +86,25 @@ namespace SandstormCleanup
             curtain.color=Color.black;
             var trim=new Color(1,.79f,.38f);
             var bottom=new Vector2(.5f,0);
-            captionPanel=Box(transform,"Subtitle background",bottom,0,90,1200,64).gameObject.AddComponent<Image>();
-            captionPanel.sprite=Art(Glyph.Panel);
-            captionPanel.type=Image.Type.Sliced;
-            captionPanel.pixelsPerUnitMultiplier=3f;
-            captionPanel.color=new Color(.56f,.64f,.72f,.88f);
-            captionPanel.raycastTarget=false;
-            captionPanel.enabled=false;
+            var ui=Resources.Load<EdgeSequence>("EdgeIntro");
+            Image Frame(RectTransform rect, Sprite sprite)
+            {
+                var image=rect.gameObject.AddComponent<Image>();
+                image.sprite=sprite;
+                image.type=Image.Type.Sliced;
+                image.pixelsPerUnitMultiplier=1.55f;
+                image.raycastTarget=false;
+                return image;
+            }
+            Image TextBackground(RectTransform rect)
+            {
+                var panelImage=rect.gameObject.AddComponent<Image>();
+                panelImage.color=new Color(0,0,0,.70f);
+                panelImage.raycastTarget=false;
+                panelImage.enabled=false;
+                return panelImage;
+            }
+            captionPanel=TextBackground(Box(transform,"Subtitle background",bottom,0,90,1200,64));
             caption=Caption(transform,"",bottom,0,90,1150,64,34,Color.white);
             var shade=caption.gameObject.AddComponent<Shadow>();
             shade.effectColor=new Color(0,0,0,.8f);
@@ -107,17 +120,33 @@ namespace SandstormCleanup
             order=Caption(panel,"",Center,0,-55,510,45,29,Color.white,TMPro.TextAlignmentOptions.Left);
             card.SetActive(false);
             // Keep Skip accessible from the first playthrough, including on notched phones.
-            skipRect=Box(transform,"Skip opening",TR,-110,-77,154,74);
-            var face=skipRect.gameObject.AddComponent<Image>();
-            face.sprite=Art(Glyph.Panel);
-            face.color=new Color(.035f,.065f,.085f,.82f);
+            topControls=Stretch(transform,"Opening controls");
+            skipRect=Box(topControls,"Skip opening",TR,-110,-77,154,74);
+            var face=Frame(skipRect,ui.skipFrame);
+            face.raycastTarget=true;
             var button=skipRect.gameObject.AddComponent<Button>();
             button.targetGraphic=face;
             button.navigation=new Navigation { mode=Navigation.Mode.None };
             button.onClick.AddListener(Skip);
-            Caption(skipRect,"SKIP",Center,0,0,136,54,27,Color.white);
-            hint = Caption(skipRect,"Tap to pause",Center,-188,0,195,44,23,Color.white);
-            hint.gameObject.AddComponent<Shadow>();
+            hint=Caption(skipRect,"SKIP",Center,0,1,120,52,27,Ink);
+            hint.raycastTarget=false;
+            // The existing tap handler works even before the EventSystem starts.
+            var pause=Box(topControls,"Pause",TL,70,-77,74,74);
+            pauseControl=pause.gameObject;
+            var plate=pauseControl.AddComponent<Image>();
+            plate.sprite=ui.pauseFrame;
+            plate.raycastTarget=false;
+            var icon=Box(pause,"Pause icon",Center,0,0,36,36).gameObject.AddComponent<Image>();
+            icon.sprite=ui.pauseIcon;
+            icon.raycastTarget=false;
+            const int pauseFontSize=34, pauseHeight=62;
+            pausePanel=TextBackground(Box(topControls,"Pause background",Top,0,-77,0,pauseHeight));
+            var pauseLabel=Caption(pausePanel.transform,PauseText,Center,0,0,1080,pauseHeight,pauseFontSize,Color.white);
+            pauseLabel.raycastTarget=false;
+            pauseLabel.gameObject.AddComponent<Shadow>();
+            pausePanel.rectTransform.sizeDelta=new Vector2(Mathf.Ceil(pauseLabel.GetPreferredValues(PauseText).x)+40,pauseHeight);
+            pausePanel.enabled=true;
+            pausePanel.gameObject.SetActive(false);
             message = Caption(transform,"",Center,0,0,1080,190,39,Color.white);
             message.gameObject.AddComponent<Shadow>();
 
@@ -176,6 +205,12 @@ namespace SandstormCleanup
         void Present()
         {
             double now=director.time;
+            if(Closing(now) && topControls.gameObject.activeSelf)
+            {
+                skipPress=false;
+                held=0;
+                topControls.gameObject.SetActive(false);
+            }
             if(now>=director.duration-.001){finished=true;return;}
             if(now==lastTime)return;
             lastTime=now; stalled=0;
@@ -226,7 +261,6 @@ namespace SandstormCleanup
             try
             {
                 view.BuildOverlay();
-                view.skipRect.gameObject.SetActive(false);
                 view.stage=new EdgeStage();
                 view.stage.Build(save,Resources.Load<EdgeSequence>("EdgeIntro"));
                 return view;
@@ -256,6 +290,7 @@ namespace SandstormCleanup
         {
             Debug.LogException(error);
             failed=true;paused=false;stalled=0;
+            ShowPauseState();
             curtain.color=Color.black;
             card.SetActive(false);
             message.text="Edge Mining assigns you to city recovery.\nStart at the Outpost. Clear the sand and bring families home.";
@@ -267,6 +302,12 @@ namespace SandstormCleanup
             suspended = value;
             held = 0;
             SyncPlayback();
+        }
+
+        void ShowPauseState()
+        {
+            pauseControl.SetActive(!paused && !failed);
+            pausePanel.gameObject.SetActive(paused && !failed);
         }
 
         void SyncPlayback()
@@ -290,13 +331,17 @@ namespace SandstormCleanup
             try{Present();}catch(System.Exception e){Fallback(e);}
         }
 
+        const double ClosingSeconds=5;
+        bool Closing(double now)=>now>=director.duration-ClosingSeconds;
+        bool ControlsLocked=>playing && !failed && Closing(director.time);
+
         void Skip()
         {
-            if(finished || !inputReady)return;
+            if(finished || !inputReady || ControlsLocked)return;
             finished=true;
             if(director)director.Stop();
             curtain.color=Color.black;
-            skipRect.gameObject.SetActive(false);
+            topControls.gameObject.SetActive(false);
         }
 
         void Update()
@@ -316,8 +361,18 @@ namespace SandstormCleanup
             if(safe!=lastSafeArea && Screen.width>0 && Screen.height>0)
             {
                 lastSafeArea=safe;
-                skipRect.anchorMin=skipRect.anchorMax=new Vector2(safe.xMax/Screen.width,safe.yMax/Screen.height);
+                topControls.anchorMin=new Vector2(safe.xMin/Screen.width,safe.yMin/Screen.height);
+                topControls.anchorMax=new Vector2(safe.xMax/Screen.width,safe.yMax/Screen.height);
             }
+            if(!ControlsLocked)ReadOpeningInput(kb,down,dt);
+            if (finished || paused) return;
+            stalled += dt;
+            if (failed) { if (stalled > 6) finished = true; return; }
+            if(stalled>8)Fallback(new System.TimeoutException("Opening clock stalled"));
+        }
+
+        void ReadOpeningInput(Keyboard kb,bool down,float dt)
+        {
             // The opening can run before the HUD creates its EventSystem.
             var touch=Touchscreen.current?.primaryTouch;
             var mouse=Mouse.current;
@@ -335,7 +390,6 @@ namespace SandstormCleanup
                 }
                 return;
             }
-            age += dt;
             // Ignore the tap that launched a new game or a replay.
             if (!down) inputReady = true;
             if (inputReady && down) held += dt;
@@ -345,26 +399,21 @@ namespace SandstormCleanup
                 {
                     paused = !paused;
                     SyncPlayback();
-                    message.text = paused ? "Paused    /    Tap to resume" : "";
+                    ShowPauseState();
                 }
             }
             if (!down) held = 0;
-            hint.enabled = age < 4 || down || paused || failed;
             int percent = Mathf.Min(100,(int)(held*100));
             if (progress != percent)
             {
                 progress = percent;
-                hint.text = progress > 0 ? "Skip  " + progress + "%" : "Tap to pause";
+                hint.text = progress > 0 ? progress + "%" : "SKIP";
             }
             if (held >= 1)
             {
                 Skip();
                 return;
             }
-            if (paused) return;
-            stalled += dt;
-            if (failed) { if (stalled > 6) finished = true; return; }
-            if(stalled>8)Fallback(new System.TimeoutException("Opening clock stalled"));
         }
 
         void OnDisable()

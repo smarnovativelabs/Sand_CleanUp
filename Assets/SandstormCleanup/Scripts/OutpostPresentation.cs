@@ -24,6 +24,7 @@ namespace SandstormCleanup
         [SerializeField] Transform[] shots;
         [SerializeField,Range(.15f,1f)] float travel=.46f;
         [SerializeField,Range(42,85)] float lens=65;
+        [SerializeField,Range(1f,1.2f)] float equipmentZoom=1.12f;
         [SerializeField] AnimationCurve blend=AnimationCurve.EaseInOut(0,0,1,1);
         [SerializeField] AnimationCurve equipLift=AnimationCurve.EaseInOut(0,0,1,1);
         [SerializeField,Range(.25f,1.4f)] float equipTime=.68f;
@@ -46,7 +47,7 @@ namespace SandstormCleanup
         int shown=-1;
         Vector3 destinationPoint;
         bool guiding,fieldReview;
-        float pendingAt,captionWidth;
+        float pendingAt;
         int pending=-1;
         RadioCue currentLine,nextOrder,interrupted;
         readonly System.Collections.Generic.Queue<RadioCue> reports=new();
@@ -70,11 +71,6 @@ namespace SandstormCleanup
             view=save.player.player.view;
             mainHud=controls.GetComponentInParent<CityHUD>(true);
             if(!mainHud)mainHud=FindFirstObjectByType<CityHUD>();
-            foreach(Transform piece in arrow)piece.gameObject.SetActive(false);
-            var badge=Box(arrow,"Mission bearing",Center,0,0,60,60).gameObject;
-            badge.AddComponent<CanvasRenderer>();
-            var marker=badge.AddComponent<DumperArrow>();
-            marker.mission=true;marker.raycastTarget=false;marker.SetVerticesDirty();
             repeat.onClick.AddListener(()=>{if(currentLine!=null)PlayRadio(currentLine);});
             arrow.gameObject.SetActive(false);
             halo.gameObject.SetActive(false);
@@ -83,6 +79,7 @@ namespace SandstormCleanup
             cardFade.alpha=1;
         }
         bool SoundEnabled=>!mainHud || mainHud.AudioOn(false);
+        internal void PlayScanTone()=>Sound(scanTone);
         void Sound(AudioClip clip)
         {
             if(clip && SoundEnabled)foley.PlayOneShot(clip);
@@ -93,7 +90,7 @@ namespace SandstormCleanup
             {
                 if(stage==Stage.Dig)
                 {
-                    Scan();
+                    Sound(scanTone);
                     MissionLine(save.campaign.jobs[0].presentation.briefing);
                 }
                 return;
@@ -123,6 +120,7 @@ namespace SandstormCleanup
         }
         void RadioFrame()
         {
+            if(touring)return;
             bool canTalk=!save.Opening && Time.timeScale>0 && (Modal || controls.gameObject.activeInHierarchy && !save.player.player.input.Blocked);
             if(amount>0 && !destination){if(captions.gameObject.activeSelf)captions.gameObject.SetActive(false);return;}
             if(!canTalk)
@@ -149,19 +147,11 @@ namespace SandstormCleanup
             if(pending>=0 && Time.time>=pendingAt && (!speaker.isPlaying || Time.time>=subtitleEnd-.25f))Speak(pending);
             bool show=Time.time<subtitleEnd;
             if(captions.gameObject.activeSelf!=show)captions.gameObject.SetActive(show);
-            if(show && (captions.anchorMin!=(Modal?Bottom:Top) || captionWidth!=((RectTransform)captions.parent).rect.width))
-            {
-                captionWidth=((RectTransform)captions.parent).rect.width;
-                captions.anchorMin=captions.anchorMax=Modal?Bottom:Top;
-                FitGuide();
-                // Below the district panel unless the entire radio strip fits between the HUD corners.
-                float radioY=Mathf.Min(captionWidth<900+captions.rect.width?-267:-152,guide.anchoredPosition.y-guide.rect.height*.5f-captions.rect.height*.5f-6);
-                captions.anchoredPosition=Modal?new Vector2(0,55):new Vector2(0,radioY);
-                captions.localScale=Vector3.one*Mathf.Min(1,captionWidth/(Modal?1070f:1190f));
-            }
         }
         void OnDisable()
         {
+            ClearGunHighlight();
+            shown=-1;
             if(!view || !save)return;
             bool releasing=amount>0;
             if(releasing)
@@ -208,6 +198,17 @@ namespace SandstormCleanup
             controls.gameObject.SetActive(true);
             if(issued)save.vacuum.original.Select(true);
         }
+        // Stay inside the stair railing, even when the tallest model turns broadside.
+        internal const float SiteAzimuth=90f;
+        public static void SiteFrame(Bounds bounds,Vector3 table,out Vector3 position,out Quaternion rotation)
+        {
+            float h=bounds.extents.y;
+            float angle=Mathf.Lerp(36f,14f,Mathf.Clamp01(h*2));
+            rotation=Quaternion.Euler(angle,SiteAzimuth,0);
+            // Aim slightly below centre to allow for the near edge of the rotating footprint.
+            position=table+Vector3.up*(OutpostCampaign.SiteHeight-.01f+h)-rotation*Vector3.forward*2.6f;
+        }
+        float siteFov=50f;
         void AnimateCamera()
         {
             if(!destination && amount<=0)return;
@@ -215,12 +216,19 @@ namespace SandstormCleanup
             float u=blend.Evaluate(amount);
             eye.SetPositionAndRotation(Vector3.Lerp(eye.parent.TransformPoint(restEye),lastShotPosition,u),
                 Quaternion.Slerp(eye.parent.rotation*restLook,lastShotRotation,u));
-            float framed=Mathf.Max(lens,2*Mathf.Atan(.99f/Mathf.Max(1,view.aspect))*Mathf.Rad2Deg);
+            float framed=page=="Inspect site"?Mathf.Max(siteFov,2*Mathf.Atan(.61f/view.aspect)*Mathf.Rad2Deg):
+                Mathf.Max(lens,2*Mathf.Atan(.99f/Mathf.Max(1,view.aspect))*Mathf.Rad2Deg);
+            if(page=="Equipment")
+            {
+                // Limit horizontal magnification on narrower screens to keep the Disc clear of the panel.
+                float halfHeight=Mathf.Tan(lens*.5f*Mathf.Deg2Rad)/equipmentZoom;
+                framed=2*Mathf.Atan(Mathf.Max(halfHeight,1f/view.aspect))*Mathf.Rad2Deg;
+            }
             view.fieldOfView=Mathf.Lerp(restFov,framed,u);
             // Off-centre frustum keeps the cabinet vertical beside the briefing card.
             var matrix=Matrix4x4.Perspective(view.fieldOfView,view.aspect,view.nearClipPlane,view.farClipPlane);
             // The full mission card has no adjacent preview. Keep its pixels and touch targets aligned.
-            matrix.m02=page=="Mission board"?0:.505f*u;
+            matrix.m02=page=="Mission board" || page=="Inspect site" || page=="Briefing"?0:.505f*u;
             view.projectionMatrix=matrix;
             if(amount==0)
             {
@@ -263,8 +271,8 @@ namespace SandstormCleanup
             shown=index;
             var it=items[index];
             specimen.sharedMesh=it.field.GetComponent<MeshFilter>().sharedMesh;
-            specimenRenderer.sharedMaterial=it.display;
-            specimenTitle.text=fieldReview?"RECOVERED   /   "+it.code:"OUTPOST   /   "+it.code;
+            specimenRenderer.sharedMaterial=it.field.GetComponent<MeshRenderer>().sharedMaterial;
+            specimenTitle.text=(fieldReview?"RECOVERED  /  ":"OUTPOST  /  ")+it.label;
             unfold=0;
             gesture.ResetPose();
             gesture.gameObject.SetActive(true);
@@ -291,8 +299,12 @@ namespace SandstormCleanup
             float depth=Mathf.Max(view.nearClipPlane*3,.18f);
             float height=2*depth*Mathf.Tan(view.fieldOfView*Mathf.Deg2Rad*.5f);
             var tr=specimen.transform;
-            tr.localScale=Vector3.one*(height*gesture.screenHeight*Mathf.Lerp(.12f,1,ease));
-            tr.SetPositionAndRotation(view.ViewportToWorldPoint(new(.246f,.51f-.08f*(1-ease),depth)),
+            // Reserve the title and drag hint on compact displays as well as wide phones.
+            var panel=(RectTransform)gesture.transform;
+            var center=RectTransformUtility.WorldToScreenPoint(null,panel.TransformPoint(panel.rect.center));
+            float available=panel.rect.height*panel.lossyScale.y*.44f/Mathf.Max(1,view.pixelHeight);
+            tr.localScale=Vector3.one*(height*Mathf.Min(gesture.screenHeight,available)*Mathf.Lerp(.12f,1,ease));
+            tr.SetPositionAndRotation(view.ScreenToWorldPoint(new(center.x,center.y-view.pixelHeight*.08f*(1-ease),depth)),
                 eye.rotation*gesture.Turn(ease));
         }
         void GuideFrame()
@@ -321,6 +333,7 @@ namespace SandstormCleanup
                 arrow.anchoredPosition=new Vector2(dir.x*area.width*.292f,dir.y*area.height*.14f);
                 arrow.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg);
             }
+            if(mainHud)arrow.anchoredPosition=mainHud.AvoidLadderHint(arrow.anchoredPosition);
         }
         void PresentationFrame()
         {
@@ -329,6 +342,12 @@ namespace SandstormCleanup
                 save.campaign.UpdateReceipt(captions.gameObject.activeSelf || Modal || !controls.gameObject.activeInHierarchy);
             if(save.Opening || Time.timeScale<=0)return;
             if(destination){lastShotPosition=destination.position;lastShotRotation=destination.rotation;}
+            if(destination && InspectingSite && CanInspect)
+            {
+                var model=save.campaign.focus;
+                siteFov=model.sharedMesh.bounds.extents.y>.4f?54f:50f;
+                SiteFrame(model.sharedMesh.bounds,Table,out lastShotPosition,out lastShotRotation);
+            }
             AnimateCamera();
             if(Modal && cardFade.alpha<1)cardFade.alpha=Mathf.MoveTowards(cardFade.alpha,1,Time.deltaTime*5);
             ReviewFrame();

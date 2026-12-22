@@ -402,7 +402,7 @@ public class GameManager : MonoBehaviour
         soundCounter = soundCounter % 2;
         soundBtn.sprite = soundBtnSprites[soundCounter];
         SoundController.instance.OnSoundChanged(soundCounter);
-        CanEmAll.FactoryUIAudio.Click();
+        CanEmAll.FactoryUIAudio.Switch(soundCounter == 1);
         if(GamePlaySound.instance!=null)
             GamePlaySound.instance.OnChangeMusicGamePlay();
     }
@@ -414,7 +414,7 @@ public class GameManager : MonoBehaviour
         musicCounter = musicCounter % 2;
         musicBtn.sprite = musicBtnSprites[musicCounter];
         SoundController.instance.OnMusicChanged(musicCounter);
-        CanEmAll.FactoryUIAudio.Click();
+        CanEmAll.FactoryUIAudio.Switch(musicCounter == 1);
         if (GamePlaySound.instance != null)
             GamePlaySound.instance.OnChangeMusicGamePlay();
     }

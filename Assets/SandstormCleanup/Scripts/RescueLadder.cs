@@ -20,7 +20,7 @@ namespace SandstormCleanup
         Vector3 bottomMount,topMount,roofExit;
         bool onPlatform;
         float platformGrace;
-        bool nearSurface;
+        bool nearSurface,cityBounds;
         float nextSurfaceCheck;
         public bool OnPlatform=>onPlatform;
         public Vector3 TopMount=>topMount;
@@ -73,7 +73,15 @@ namespace SandstormCleanup
                     if(surface && surface.id=="miner-entry-tunnel")Exclude(surface.transform);
             }
             // The camp flag and steps are children of the imported container building.
-            if(MinerCamp.Active(this))Exclude(GameObject.Find("Countainer_House")?.transform);
+            cityBounds=MinerCamp.Active(this);
+            if(cityBounds)
+            {
+                Exclude(GameObject.Find("Countainer_House")?.transform);
+                var city=GameObject.Find("Sand_City");
+                if(city)foreach(var rock in city.GetComponentsInChildren<MeshCollider>(true))
+                    if(rock.name.StartsWith("Rocky Cliff",System.StringComparison.OrdinalIgnoreCase))
+                        blockedSupports.Add(rock);
+            }
         }
         void Update()
         {
@@ -109,6 +117,21 @@ namespace SandstormCleanup
                 Vector3.ProjectOnPlane(controller.player.view.transform.forward,Vector3.up)*2.5f);
         }
         [SerializeField] Bounds stairApproach=new Bounds(new Vector3(42.5f,3f,31.5f),new Vector3(5,6,10));
+        // Narrow courtyards can lack a supported landing for the ladder.
+        // Probe only on jump input. Keep the normal jump at stairs, cliffs and tall walls.
+        internal bool FacingLowWall()
+        {
+            if(!cityBounds || !body || IsClimbing || ByStairs() || AimingAtBlockedSurface())return false;
+            var bounds=capsule.bounds;
+            var forward=Vector3.ProjectOnPlane(controller.player.view.transform.forward,Vector3.up).normalized;
+            var feet=bounds.center-Vector3.up*bounds.extents.y;
+            if(!Physics.Raycast(feet+Vector3.up*1.25f,forward,out var wall,1.8f,mask,QueryTriggerInteraction.Ignore)
+               || Blocked(wall) || Mathf.Abs(wall.normal.y)>.2f)return false;
+            var over=feet+forward*(wall.distance+.08f)+Vector3.up*2.65f;
+            return MinerCamp.Playable(over.x,over.z)
+                && Physics.Raycast(over,Vector3.down,out var lip,1.4f,mask,QueryTriggerInteraction.Ignore)
+                && lip.collider==wall.collider && lip.normal.y>.8f;
+        }
         bool NearWallOrEdge()
         {
             if(!body || controller.player.input.Blocked || ByStairs() || AimingAtBlockedSurface())return false;
@@ -158,27 +181,43 @@ namespace SandstormCleanup
             centerOffset=bounds.center-body.position;radius=Mathf.Max(bounds.extents.x,bounds.extents.z)+.025f;
             half=Mathf.Max(0,bounds.extents.y-radius);feetOffset=body.position.y-bounds.min.y;
             start=body.position+Vector3.up*.12f;
+            // Casts do not report an initial overlap against a fence or wall.
+            // Allow a small step back before searching for a safe ladder route.
+            if(!Free(start))
+            {
+                var back=-Vector3.ProjectOnPlane(controller.player.view.transform.forward,Vector3.up).normalized;
+                var offset=start+back*.12f;
+                if(!Free(offset) || !Clear(start,offset))return false;
+                start=offset;
+            }
             var forward=Vector3.ProjectOnPlane(controller.player.view.transform.forward,Vector3.up).normalized;
             if(forward.sqrMagnitude<.5f)forward=controller.player.transform.forward;
             bool preferDown=controller.player.view.transform.forward.y<-.15f;
-            if(Search(forward,preferDown))return true;
-            return Search(forward,!preferDown);
+            // Try both heights along the line of sight before looking to
+            // either side. A ledge behind the player is never a valid target.
+            return Search(forward,preferDown) || Search(forward,!preferDown)
+                || SearchSides(forward,preferDown) || SearchSides(forward,!preferDown);
         }
         bool Search(Vector3 forward,bool down)
         {
             // Look down to prioritize lower ground; otherwise prefer the original upward rescue.
             for(int distance=2;distance<=reach;distance+=2)
                 if(Candidate(start+forward*distance,down)){Build(forward);return true;}
-            for(int distance=2;distance<=reach;distance+=2)
-                for(int direction=1;direction<12;direction++)
+            return false;
+        }
+        bool SearchSides(Vector3 forward,bool down)
+        {
+            for(int angle=30;angle<=60;angle+=30)
+                for(int sign=-1;sign<=1;sign+=2)
                 {
-                    var heading=Quaternion.AngleAxis(direction*30,Vector3.up)*forward;
-                    if(Candidate(start+heading*distance,down)){Build(heading);return true;}
+                    var heading=Quaternion.AngleAxis(sign*angle,Vector3.up)*forward;
+                    if(Search(heading,down))return true;
                 }
             return false;
         }
         bool Candidate(Vector3 point,bool down)
         {
+            if(cityBounds && !MinerCamp.Playable(point.x,point.z) && !MinerCamp.Contains(point))return false;
             // Ray hits real roof colliders as well as the deformed sand collider.
             point.y=down?start.y+.5f:start.y+maximumRise+3;
             if(!Physics.Raycast(point,Vector3.down,out var hit,maximumRise+4,mask,QueryTriggerInteraction.Ignore) || hit.normal.y<.78f || Blocked(hit))return false;
@@ -197,6 +236,11 @@ namespace SandstormCleanup
             {
                 var top=(down?start+outward*Mathf.Min(retreat,distance):landing-outward*Mathf.Min(retreat,distance))+Vector3.up*.25f;
                 if(!Free(top) || !Clear(start,top) || !Clear(top,landing))continue;
+                var heading=down?-outward:outward;
+                var bottom=down?landing:start;
+                var rails=RailOffset(bottom,top,heading);
+                var mount=top+rails+Vector3.up*.18f+heading*.35f;
+                if(!Free(mount)||!Clear(bottom,top)||!Clear(top,mount))continue;
                 Landing=landing;apex=top;IsDescent=down;Height=apex.y-(down?Landing.y:start.y)+1;return true;
             }
             return false;
@@ -219,7 +263,12 @@ namespace SandstormCleanup
             controller.burial?.Flush();Physics.SyncTransforms();
             deck.enabled=false;
             if(!Free(bottomMount)||!Free(topMount)||!Clear(bottomMount,apex)||!Clear(apex,topMount))
-            {deck.enabled=true;Message="Route changed. Place the ladder again.";return;}
+            {
+                deck.enabled=true;
+                if(!onPlatform)Stow();
+                Message=onPlatform?"Route blocked. Walk off the platform.":"Route changed. Place the ladder again.";
+                return;
+            }
             onPlatform=false;
             oldWalker=walker.enabled;oldGravity=body.useGravity;oldKinematic=body.isKinematic;oldBlocked=controller.player.input.Blocked;
             controller.vacuum.touchHeld=false;controller.player.input.ResetTouch();controller.player.input.Blocked=true;controller.player.input.LadderMounted=true;
@@ -310,6 +359,13 @@ namespace SandstormCleanup
             if(gun.visual)gun.visual.gameObject.SetActive(gun.Ready);
         }
         public void Stow(){if(IsClimbing)return;onPlatform=false;nearSurface=false;nextSurfaceCheck=0;if(visual)visual.SetActive(false);}
+        Vector3 RailOffset(Vector3 bottom,Vector3 top,Vector3 heading)
+        {
+            var normal=Vector3.ProjectOnPlane(heading,(top-bottom).normalized).normalized;
+            var offset=heading*.6f-Vector3.up*feetOffset;
+            var eye=controller.player.view.transform.position-body.position;
+            return offset+normal*(.55f-Vector3.Dot(offset-eye,normal));
+        }
         void Build(Vector3 heading)
         {
             if(!visual)
@@ -324,14 +380,12 @@ namespace SandstormCleanup
             }
             visual.SetActive(true);deck.enabled=false;vertices.Clear();triangles.Clear();mesh.Clear();
             if(IsDescent)heading=-heading;
-            Vector3 bottom=(IsDescent?Landing:start)-Vector3.up*feetOffset+heading*.6f,top=apex-Vector3.up*feetOffset+heading*.6f;
+            Vector3 bottom=IsDescent?Landing:start,top=apex;
             // Align the ladder plane to the climber's shoulders, even on sloping pit routes.
             // A foot-offset alone leaves the hands far behind a leaning ladder.
             var axis=(top-bottom).normalized;
-            var normal=Vector3.ProjectOnPlane(heading,axis).normalized;
-            var headAtStart=(IsDescent?Landing:start)+(controller.player.view.transform.position-body.position);
-            var shift=normal*(.55f-Vector3.Dot(bottom-headAtStart,normal));
-            float groundY=bottom.y;bottom+=shift;top+=shift;
+            var shift=RailOffset(bottom,top,heading);
+            float groundY=bottom.y-feetOffset;bottom+=shift;top+=shift;
             bottom+=axis*((groundY-bottom.y)/Mathf.Max(.05f,axis.y));
             ladderBottom=bottom;ladderAxis=(top-bottom).normalized;ladderLength=Vector3.Distance(bottom,top);
             ladderForward=Vector3.ProjectOnPlane(heading,ladderAxis).normalized;

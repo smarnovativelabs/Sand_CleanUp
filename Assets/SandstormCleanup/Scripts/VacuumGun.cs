@@ -31,6 +31,35 @@ namespace SandstormCleanup
         public UpgradeManager upgrades;
         public DumpsterZone[] bins;
         public OutpostTruck truck;
+        Vector3 truckAimLocal;
+
+        // The driving colliders stop short of the roof, bed lip and bottom of the tyres.
+        // Test these local volumes only for aiming, without adding physics obstacles.
+        static readonly Bounds cabAim=new(new Vector3(0,2.65f,2.25f),new Vector3(3.7f,2.3f,3.3f));
+        static readonly Bounds bedAim=new(new Vector3(0,2.65f,-1.5f),new Vector3(3.75f,2f,5.3f));
+        static readonly Bounds tyreArea=new(new Vector3(0,.82f,-.15f),new Vector3(3.3f,1.64f,6.8f));
+        bool AimAtTruck(Transform view, ref float limit)
+        {
+            var root=truck.transform;
+            if((root.position-view.position).sqrMagnitude>(limit+6f)*(limit+6f))return false;
+            var ray=new Ray(root.InverseTransformPoint(view.position),root.InverseTransformDirection(view.forward));
+            float nearest=float.PositiveInfinity;
+            if(cabAim.IntersectRay(ray,out float d))nearest=d;
+            if(bedAim.IntersectRay(ray,out d))nearest=Mathf.Min(nearest,d);
+            if(truck.wheels!=null && tyreArea.IntersectRay(ray,out d) && d<=limit && d<nearest)
+            {
+                foreach(var wheel in truck.wheels)
+                {
+                    if(!wheel)continue;
+                    var tyre=new Bounds(wheel.localPosition,new Vector3(.8f,1.62f,1.63f));
+                    if(tyre.IntersectRay(ray,out d))nearest=Mathf.Min(nearest,d);
+                }
+            }
+            if(nearest>limit)return false;
+            limit=nearest;
+            truckAimLocal=ray.GetPoint(nearest);
+            return true;
+        }
         Collider intakeTray;
         bool Accepts(DumpsterZone zone) => zone && zone.isActiveAndEnabled &&
             (!truck || zone == truck.machine || (zone == truck.bed && truck.CanLoad));
@@ -38,6 +67,7 @@ namespace SandstormCleanup
         {
             if(!truck)return zone.Contains(original.player.transform.position);
             Vector3 target=zone.outlet ? zone.outlet.position : zone.transform.position;
+            if(zone==truck.bed && DumpTarget==zone)target=truck.transform.TransformPoint(truckAimLocal);
             float reach=Range;
             return (target-original.player.view.transform.position).sqrMagnitude<=reach*reach;
         }
@@ -283,11 +313,21 @@ namespace SandstormCleanup
             var view=original.player.view.transform;
             bool hasHit=Physics.Raycast(view.position,view.forward,out var hit,Range,QueryMask,QueryTriggerInteraction.Ignore);
             var bin=hasHit ? hit.collider.GetComponentInParent<DumpsterZone>() : null;
-            if(hasHit && truck && hit.transform==truck.rearLid)bin=truck.bed;
+            float aimLimit=hasHit?hit.distance:Range;
+            if(truck && truck.isActiveAndEnabled && truck.CanLoad && (!bin || bin!=truck.machine))
+            {
+                if(hasHit && hit.collider.transform.IsChildOf(truck.transform))
+                {
+                    truckAimLocal=truck.transform.InverseTransformPoint(hit.point);
+                    bin=truck.bed;
+                }
+                else if(AimAtTruck(view,ref aimLimit))bin=truck.bed;
+            }
             if(intakeTray && truck && bin!=truck.machine && InDumpRange(truck.machine) &&
-               intakeTray.Raycast(new Ray(view.position,view.forward),out _,hasHit?hit.distance:Range))
+               intakeTray.Raycast(new Ray(view.position,view.forward),out _,aimLimit))
                 bin=truck.machine;
-            if(bin && (!Accepts(bin) || !InDumpRange(bin)))bin=null;
+            // Truck hits are already limited by gun reach, even if the bed outlet is farther away.
+            if(bin && (!Accepts(bin) || ((!truck || bin!=truck.bed) && !InDumpRange(bin))))bin=null;
             // A held SUCK must never turn into a dump when the reticle crosses a bin.
             if(bin!=DumpTarget)
             {
@@ -301,7 +341,7 @@ namespace SandstormCleanup
                 if(Stored>0 && rightHeld)Pour(bin);
                 return;
             }
-            if(hasHit && Protected(hit.point)){scoopTerrain=null;return;}
+            if(hasHit && (Protected(hit.point) || OutsideFinalArea(hit.point))){scoopTerrain=null;return;}
             if(!hasHit || hit.distance>Range)
             {
                 // The scoop can lower the ground beyond reach before the blade comes back.
@@ -320,7 +360,7 @@ namespace SandstormCleanup
             Target=hit.collider.GetComponent<SandSurface>();
             BurialTarget=hit.collider.GetComponent<DeepSandBurial>();
             if(Target && Target.VacuumOnly && UsingShovel){Target=null;return;}
-            if(!(Target||BurialTarget) && !TunnelRock(hit))return;
+            if(!(Target||BurialTarget) && !RockContact(hit))return;
             // Deposited heaps are render-only meshes. Don't preview or dig through them.
             var aim=new Ray(view.position,view.forward);
             if(PileBlocksAim(aim,hit.distance))return;
@@ -377,19 +417,22 @@ namespace SandstormCleanup
         }
         // The cliff shares the portal footprint. It has no sand component
         // of its own, but a contact there can reach the adjacent tunnel seam.
-        bool TunnelRock(RaycastHit hit)
+        bool RockContact(RaycastHit hit)
         {
             if(UsingShovel || !campaign || !campaign.HasPin || !(hit.collider is MeshCollider) || hit.rigidbody)return false;
+            if(campaign.FinalPin)return !OutsideFinalArea(hit.point);
             var site=campaign.Active;
-            return (site.Code=="D1" || site.Code=="D2") && site.Contains(hit.point,.25f);
+            return site && (site.Code=="D1" || site.Code=="D2") && site.Contains(hit.point,.25f);
         }
+        bool OutsideFinalArea(Vector3 point)=>campaign && campaign.FinalPending &&
+            !OutpostCampaign.Nearby(original.player.view.transform.position,point);
         public float CleanAt(RaycastHit hit,float budget)
         {
             if(AwaitingIssue)return 0;
             // Only collider hits in range enter here; geometry blocks suction behind walls.
             var surface=hit.collider?hit.collider.GetComponent<SandSurface>():null;
             var burial=hit.collider?hit.collider.GetComponent<DeepSandBurial>():null;
-            if((!surface&&!burial&&!TunnelRock(hit))||Protected(hit.point)||(surface && surface.VacuumOnly && UsingShovel)||
+            if((!surface&&!burial&&!RockContact(hit))||Protected(hit.point)||OutsideFinalArea(hit.point)||(surface && surface.VacuumOnly && UsingShovel)||
                Vector3.Distance(original.player.view.transform.position,hit.point)>Range+.1f){RemovedLastStroke=0;return 0;}
             float available=Mathf.Min(budget,Mathf.Max(0,Capacity-Stored));
             // The bar spans camera-right. Normalize inside the original mass budget.
@@ -402,6 +445,9 @@ namespace SandstormCleanup
             {
                 if(!burial)amount+=campaign.Terrain.Remove(hit.point,Radius,available-amount,false,axis);
                 if(amount<available)amount+=job.Sweep(hit.point,Radius,axis,available-amount);
+                if(amount<=0 && surface)
+                    amount=job.ExtractInside(surface,campaign.Terrain,original.player.view.transform.position,
+                        hit.point,Range,Radius,available);
             }
             // At a seam the first collider can be a clean curb, hiding the
             // remaining coating on the adjacent post, wall or paving. Only
@@ -418,6 +464,8 @@ namespace SandstormCleanup
                     if(amount>0)break;
                 }
             }
+            if(!UsingShovel && amount<available && campaign && campaign.FinalPin)
+                amount+=campaign.LiftResidue(original.player.view.transform.position,hit.point,Radius,available-amount);
             Stored+=amount;RemovedLastStroke=amount;return amount;
         }
         public float Unload(float budget)

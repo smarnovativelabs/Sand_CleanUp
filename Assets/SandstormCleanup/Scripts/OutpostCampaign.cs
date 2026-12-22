@@ -22,6 +22,7 @@ namespace SandstormCleanup
             public string tracked;
             public double directKg,truckKg;
             public bool reduced;
+            public bool cityRewarded;
         }
         public ContractSite[] jobs;
         public string[] chapters={"First Return","Reconnection","Rediscovery","Homecoming"};
@@ -50,9 +51,9 @@ namespace SandstormCleanup
         internal string Action {get;private set;}
         internal string Guidance {get;private set;}
         internal Vector3 Target {get;private set;}
-        internal string PinLabel=>Active?Active.Code:"";
+        internal string PinLabel=>Active?Active.Code:FinalPin?Codes[sector]:"";
         internal DeepSandBurial Terrain=>save.burial;
-        internal bool HasPin=>InCampaign && Active;
+        internal bool HasPin=>InCampaign && (Active || FinalPin);
         ContractSite Find(string key)
         {
             foreach(var job in jobs)if(job.key==key)return job;
@@ -76,7 +77,7 @@ namespace SandstormCleanup
         {
             if(!Ready)return null;
             var result=new Record{siteVersion=1,tracked=Active?Active.key:null,jobs=new Entry[jobs.Length],
-                directKg=directKg,truckKg=truckKg,reduced=reducedMotion};
+                directKg=directKg,truckKg=truckKg,reduced=reducedMotion,cityRewarded=rewarded};
             for(int i=0;i<jobs.Length;i++)
             {
                 var j=jobs[i];
@@ -87,6 +88,7 @@ namespace SandstormCleanup
         internal void Restore(Record record)
         {
             if(!Ready)return;
+            ResetSurvey(record?.cityRewarded??false);
             directKg=record?.directKg??0;
             truckKg=record?.truckKg??0;
             reducedMotion=record?.reduced??reducedMotion;
@@ -161,7 +163,7 @@ namespace SandstormCleanup
         {
             if(!InCampaign)return;
             if(!tutorial.FirstFinished && jobs[0].complete){tutorial.FinishFirst();ShowTracked();}
-            if(!Active){CanCheck=false;return;}
+            if(!Active){FinalTick(player);return;}
             RefreshTarget(player);
             if(Active.rule==ContractSite.Rule.Cleanup)
             {
@@ -212,7 +214,7 @@ namespace SandstormCleanup
                 Target=job.zones[job.inspections==0?0:job.zones.Length-1].centre.position;
                 Action=job.Inspection;
                 CanCheck=(player-Target-Vector3.up*1.5f).sqrMagnitude<=3.5f*3.5f;
-                Guidance=$"{job.Code}   /   {Action}   •   {job.inspections+1}/2";
+                Guidance=$"{job.Code}   /   {Action}   •   {job.inspections+1}/{job.InspectionCount}";
                 return;
             }
             if(job.rule!=ContractSite.Rule.Timetable)return;
@@ -227,7 +229,7 @@ namespace SandstormCleanup
             if(!InCampaign || !Active || !Active.Available || (Active.rule!=ContractSite.Rule.Timetable && !Active.NeedsWalkthrough))return;
             RefreshTarget(save.player.player.view.transform.position);
             if(!CanCheck)return;
-            if(Active.NeedsWalkthrough && Active.inspections==0)
+            if(Active.NeedsWalkthrough && Active.inspections+1<Active.InspectionCount)
             {
                 Active.inspections=1;
                 RefreshTarget(save.player.player.view.transform.position);
