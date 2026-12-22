@@ -8,6 +8,21 @@ using UnityEngine.Purchasing;
 using UnityEngine.UI;
 public class StoreManager : MonoBehaviour
 {
+    public const string AllGunsId = "com.tidy.up.sand.city.allguns";
+    const string GunKey = "SandMiner.GunOwned.";
+    public static bool PurchasedGun(int number) => PlayerPrefs.GetInt(GunKey + number) == 1;
+    public static bool AllGunsOwned => PurchasedGun(2) && PurchasedGun(3);
+    public string PendingProduct { get; private set; }
+    readonly HashSet<string> deferred = new HashSet<string>();
+    public static event Action PurchaseDeferred;
+    public bool IsPending(string id) => PendingProduct == id || deferred.Contains(id);
+
+    public void OnPurchaseDeferred(string id)
+    {
+        // Await store approval for this product without blocking unrelated purchases.
+        if (PendingProduct == id) PendingProduct = null;
+        if (deferred.Add(id)) PurchaseDeferred?.Invoke();
+    }
  
     public static StoreManager Instance { get; private set; }
 
@@ -15,6 +30,8 @@ public class StoreManager : MonoBehaviour
     public static event Action<InAppProduct> PurchaseSucceeded;
     /// <summary>Raised when a purchase or rewarded purchase fails. Subscribe from your shop UI.</summary>
     public static event Action<string> PurchaseFailed;
+    public static event Action CatalogReady;
+    bool initializing;
     static void NotifyPurchaseSuccess(InAppProduct _product) { PurchaseSucceeded?.Invoke(_product); }
     static void NotifyPurchaseFailed(string _reason) { PurchaseFailed?.Invoke(_reason); }
     Purchaser purchaserScript;
@@ -45,16 +62,11 @@ public class StoreManager : MonoBehaviour
         }
     }
 
-    private void Start()
-    {
-        
-    }
     public void InitializeStore()
     {
-        if (!Instance.isIAPInitialized)
-        {
-            purchaserScript.InitializAllProducts(inAppProducts);
-        }
+        if (Instance != this || isIAPInitialized || initializing) return;
+        initializing = true;
+        purchaserScript.InitializAllProducts(inAppProducts);
     }
     public void OnInitializationComplete(IStoreController _storeController)
     {
@@ -86,6 +98,8 @@ public class StoreManager : MonoBehaviour
             }
         }
         initializationStatus = PluginInitializationStatus.Loaded;
+        initializing = false;
+        CatalogReady?.Invoke();
     }
     public void OnUpdateRVCashPrice(int _val)
     {
@@ -105,6 +119,7 @@ public class StoreManager : MonoBehaviour
     }
     public void OnInitializationFailed()
     {
+        initializing = false;
         initializationStatus = PluginInitializationStatus.Failed;
     }
     public bool GetInitializationResponse()
@@ -144,7 +159,9 @@ public class StoreManager : MonoBehaviour
                 NotifyPurchaseFailed("Unable To Purchase Item");
                 return;
             }
-            purchaserScript.OnPurchaseItem(inAppProducts[_index].productID);
+            if (PendingProduct != null || IsPending(inAppProducts[_index].productID)) return;
+            PendingProduct = inAppProducts[_index].productID;
+            purchaserScript.OnPurchaseItem(PendingProduct);
         }
         GameManager.instance.CallFireBase("IAPBtn_" + _index.ToString());
     }
@@ -164,13 +181,15 @@ public class StoreManager : MonoBehaviour
                 NotifyPurchaseFailed("Unable To Purchase Item");
                 return;
             }
+            if (PendingProduct != null || deferred.Contains(_product.productID) || (_product.productID == AllGunsId && AllGunsOwned)) return;
+            PendingProduct = _product.productID;
             purchaserScript.OnPurchaseItem(_product.productID);
         }
         for (int i = 0; i < inAppProducts.Count; i++)
         {
             if (_product.productID == inAppProducts[i].productID)
             {
-                GameManager.instance.CallFireBase("IAPBtn_" + i.ToString());
+                if (GameManager.instance) GameManager.instance.CallFireBase("IAPBtn_" + i.ToString());
                 break;
             }
         }
@@ -181,7 +200,11 @@ public class StoreManager : MonoBehaviour
     
         if (_product != null)
         {
-            if (GameController.instance == null && !_product.rewards.TrueForAll(r => r.rewardType == RewardType.RemoveAds))
+            if (PendingProduct == _productId) PendingProduct = null;
+            deferred.Remove(_productId);
+            if (GameController.instance == null && !_product.rewards.TrueForAll(r =>
+                r.rewardType == RewardType.RemoveAds || r.rewardType == RewardType.Guns ||
+                (r.rewardType == RewardType.Currency && _productId.StartsWith("com.tidy.up.sand.city."))))
             {
                 pendingPurchasedProducts.Add(_product);
                 return false;
@@ -195,8 +218,10 @@ public class StoreManager : MonoBehaviour
     }
 
     // Failure callback when the purchase fails
-    public void OnPurchaseFailed(string message)
+    public void OnPurchaseFailed(string message, string productId = null)
     {
+        if (productId == null || PendingProduct == productId) PendingProduct = null;
+        if (productId != null) deferred.Remove(productId);
         NotifyPurchaseFailed(message);
     }
 
@@ -228,9 +253,15 @@ public class StoreManager : MonoBehaviour
             for (int j = 0; j < _product.rewards.Count; j++)
             {
                 // Check reward type and concatenate the reward text
-                if (_product.rewards[j].rewardType == RewardType.Currency)
+                if (_product.rewards[j].rewardType == RewardType.Guns)
                 {
-                    PlayerDataManager.instance.UpdateCash(_product.rewards[j].amount);
+                    // Amount is the one-based gun number. Standard is free.
+                    int number = _product.rewards[j].amount;
+                    if (number == 2 || number == 3) PlayerPrefs.SetInt(GunKey + number, 1);
+                }
+                else if (_product.rewards[j].rewardType == RewardType.Currency)
+                {
+                    PlayerDataManager.EnsureLoaded().UpdateCash(_product.rewards[j].amount);
                 }
                 else if (_product.rewards[j].rewardType == RewardType.Blitz)
                 {
@@ -243,6 +274,7 @@ public class StoreManager : MonoBehaviour
                     if (AdsMediationManager.instance != null) AdsMediationManager.instance.OnRemoveAds();
                 }
             }
+            if (_product.rewards.Exists(r => r.rewardType == RewardType.Guns)) PlayerPrefs.Save();
         }
     }
 
@@ -284,7 +316,8 @@ public enum RewardType
 {
     Blitz = 5,
     RemoveAds = 6,
-    Currency = 7
+    Currency = 7,
+    Guns = 8
 }
 [System.Serializable]
 public class RewardItem

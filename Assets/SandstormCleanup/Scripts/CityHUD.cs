@@ -120,14 +120,16 @@ namespace SandstormCleanup
         public SaveSystem save;
         [SerializeField] TMP_Text status,details,coins,prompt,ladderHint,truckLabel,workshopCoins,pauseInfo;
         [SerializeField] TMP_Text pauseCoins;
-        [SerializeField] Image effectsMuted, musicMuted;
+        float displayedPauseCoins;
+        internal bool IsPaused => paused;
         [SerializeField] Button replayOpening;
         [SerializeField] Image tank,progress;
-        [SerializeField] Button sendTruck,autoKey,ladderKey,soundKey,musicKey;
+        [SerializeField] Button sendTruck,autoKey,ladderKey;
         [SerializeField] Sprite truckGuideFrame,truckGuideIcon;
         [SerializeField] Sprite autoOffSprite,autoOnSprite,ladderPlaceSprite,ladderPlacedSprite;
         RawImage mountArrows;
         [SerializeField] GameObject panel,pausePanel;
+        [SerializeField] GameplayStore store;
         [SerializeField] SandSurveyUI survey;
         [SerializeField] TMP_Text[] upgradeLabels=new TMP_Text[5];
         [SerializeField] Button[] purchase=new Button[5];
@@ -316,8 +318,8 @@ namespace SandstormCleanup
             Caption(card,"PAUSED",Top,0,-91,430,60,44,Cream);
             pauseInfo=Caption(card,"",Top,0,-141,487,33,19,Mint);
             Key(card,"Main menu",Glyph.Camp,Center,-182,-64,90,ReturnToMainMenu);
-            soundKey=Key(card,"Effects",Glyph.Sound,Center,-73,-64,90,ToggleEffects);
-            musicKey=Key(card,"Music",Glyph.Music,Center,36,-64,90,ToggleMusic);
+            Key(card,"Store",Glyph.Coin,Center,-73,-64,90,OpenPauseStore);
+            Key(card,"Settings",Glyph.Menu,Center,36,-64,90,OpenPauseSettings);
             Key(card,"Resume",Glyph.Play,Center,167,-64,132,Resume,true);
             pausePanel.SetActive(false);
         }
@@ -363,8 +365,14 @@ namespace SandstormCleanup
                 position.x=Mathf.Max(position.x,center.x+bounds.width*.5f+clearance);
             return position;
         }
-        public void ToggleEffects()=>ToggleAudio(false);
-        public void ToggleMusic()=>ToggleAudio(true);
+        public void OpenPauseStore()
+        {
+            if(paused && store)store.Open();
+        }
+        public void OpenPauseSettings()
+        {
+            if(paused && GameManager.instance)GameManager.instance.OnPressSettings();
+        }
         public void Purchase(int index)
         {
             if(vacuum.upgrades.locker)
@@ -385,23 +393,12 @@ namespace SandstormCleanup
             var sound=SoundController.instance;
             return sound ? (music?sound.isMusicOn:sound.isSoundOn) : PlayerPrefs.GetInt(music?"Music":"Sound",1)!=0;
         }
-        void ToggleAudio(bool music)
+        void RefreshPauseInfo()
         {
-            int value=AudioOn(music)?0:1;
-            var sound=SoundController.instance;
-            if(sound){if(music)sound.OnMusicChanged(value);else sound.OnSoundChanged(value);}
-            else PlayerPrefs.SetInt(music?"Music":"Sound",value);
-            if(music)GetComponent<CityMusic>().SetMusicPreference(value!=0);
-            FactoryUIAudio.Switch(value!=0);
-            PlayerPrefs.Save();
-            AudioIcons();
-        }
-        void AudioIcons()
-        {
-            if(effectsMuted)effectsMuted.enabled=!AudioOn(false);
-            else SetKey(soundKey,AudioOn(false)?Glyph.Sound:Glyph.Muted);
-            if(musicMuted)musicMuted.enabled=!AudioOn(true);
-            else SetKey(musicKey,AudioOn(true)?Glyph.Music:Glyph.Silent);
+            displayedPauseCoins=vacuum.upgrades.Coins;
+            pauseInfo.text=$"{vacuum.Stored:N0} / {vacuum.Capacity:N0} kg";
+            if(pauseCoins)pauseCoins.text=displayedPauseCoins.ToString("N0");
+            else pauseInfo.text+=$"     •     {displayedPauseCoins:N0} coins";
         }
         public void Pause()
         {
@@ -413,10 +410,8 @@ namespace SandstormCleanup
             Time.timeScale=0;AudioListener.pause=true;
             Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
             hud.gameObject.SetActive(false);
-            pauseInfo.text=$"{vacuum.Stored:N0} / {vacuum.Capacity:N0} kg";
-            if(pauseCoins)pauseCoins.text=$"{vacuum.upgrades.Coins:N0}";
-            else pauseInfo.text+=$"     •     {vacuum.upgrades.Coins:N0} coins";
-            AudioIcons();pausePanel.SetActive(true);
+            RefreshPauseInfo();
+            pausePanel.SetActive(true);
         }
         public void Resume()
         {
@@ -486,6 +481,18 @@ namespace SandstormCleanup
 #endif
             UpdateSafeArea();
             var kb=Keyboard.current;
+            if(paused && displayedPauseCoins!=vacuum.upgrades.Coins)RefreshPauseInfo();
+            if(paused && GameManager.instance && GameManager.instance.SettingPanel.activeInHierarchy)
+            {
+                if(kb!=null && (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame))
+                    GameManager.instance.OnCloseSetting();
+                return;
+            }
+            if(store && store.gameObject.activeSelf)
+            {
+                if(kb!=null && (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame))store.Close();
+                return;
+            }
             if(save && save.Tutorial && save.Tutorial.Modal)return;
             if(kb!=null && (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame))
             {

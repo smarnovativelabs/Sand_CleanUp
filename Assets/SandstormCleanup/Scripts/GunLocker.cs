@@ -46,6 +46,24 @@ namespace SandstormCleanup
         public Model Current=>models[Equipped];
         public int Revision=>state.revision;
         public bool Owned(int id)=>state.guns[id].owned;
+        void OnEnable()=>StoreManager.PurchaseSucceeded+=OnPurchased;
+        void OnDisable()=>StoreManager.PurchaseSucceeded-=OnPurchased;
+        void OnPurchased(InAppProduct product)
+        {
+            if(product.rewards.Exists(r=>r.rewardType==RewardType.Guns) && save && Manager && Manager.wallet && ApplyPurchasedGuns())
+                Commit(0);
+        }
+        bool ApplyPurchasedGuns()
+        {
+            bool changed=false;
+            for(int id=1;id<state.guns.Length;id++)
+            {
+                if(Owned(id) || !StoreManager.PurchasedGun(id+1))continue;
+                state.guns[id].owned=true;
+                changed=true;
+            }
+            return changed;
+        }
         public int Level(int id,int stat)=>stat==3?state.movement:state.guns[id].levels[stat];
         public float Factor(int id,int stat)=>stat==3?1+movementBonus[Mathf.Clamp(state.movement,0,movementBonus.Length-1)]:Mathf.Pow(growth,Level(id,stat));
         public float Tank(int id)=>models[id].tank*Factor(id,2);
@@ -154,6 +172,7 @@ namespace SandstormCleanup
             }
             foreach(var gun in state.guns)
                 for(int i=0;i<3;i++)gun.levels[i]=Mathf.Clamp(gun.levels[i],0,prices.Length);
+            if(Manager.wallet)ApplyPurchasedGuns();
             if(!Owned(Equipped))state.equipped=0;
             state.movement=Mathf.Clamp(state.movement,0,8);
             Sync();

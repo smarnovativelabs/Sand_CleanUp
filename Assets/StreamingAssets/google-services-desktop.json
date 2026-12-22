@@ -7,20 +7,22 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:180596480860:android:fc7051b94e2f580e8dbf99",
+        "mobilesdk_app_id": "1:180596480860:ios:389772d0ae9c119f8dbf99",
         "android_client_info": {
           "package_name": "com.peri.games.monter.can.factory.simulator.game"
         }
       },
-      "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBsoYyBuPGmxQHWXrOgoaEvsOCHN7yKG8I"
+          "current_key": "AIzaSyAhFR0R4jg5j3WCrCDCF4YAuE5TEcIY5Qo"
         }
       ],
       "services": {
+        "analytics_service": {
+          "status": 0
+        },
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "status": 1
         }
       }
     }

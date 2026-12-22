@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@string/gcm_defaultSenderId,@string/google_storage_bucket,@string/project_id,@string/google_api_key,@string/google_crash_reporting_api_key,@string/google_app_id">
-  <string name="gcm_defaultSenderId" translatable="false">180596480860</string>
-  <string name="google_storage_bucket" translatable="false">monster-catch--can-simulator.firebasestorage.app</string>
-  <string name="project_id" translatable="false">monster-catch--can-simulator</string>
-  <string name="google_api_key" translatable="false">AIzaSyBsoYyBuPGmxQHWXrOgoaEvsOCHN7yKG8I</string>
-  <string name="google_crash_reporting_api_key" translatable="false">AIzaSyBsoYyBuPGmxQHWXrOgoaEvsOCHN7yKG8I</string>
-  <string name="google_app_id" translatable="false">1:180596480860:android:fc7051b94e2f580e8dbf99</string>
+  <string name="gcm_defaultSenderId" translatable="false">183485719390</string>
+  <string name="google_storage_bucket" translatable="false">tidy-up-sand-city.firebasestorage.app</string>
+  <string name="project_id" translatable="false">tidy-up-sand-city</string>
+  <string name="google_api_key" translatable="false">AIzaSyD7lBpzXRU2M1fg6QwXwuCqhDRi8wZ2uak</string>
+  <string name="google_crash_reporting_api_key" translatable="false">AIzaSyD7lBpzXRU2M1fg6QwXwuCqhDRi8wZ2uak</string>
+  <string name="google_app_id" translatable="false">1:183485719390:android:bb63d8593033cef978a5cf</string>
 </resources>

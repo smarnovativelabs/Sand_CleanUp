@@ -36,6 +36,19 @@ namespace IAPProject
         private static string kProductNameGooglePlaySubscription = "com.unity3d.subscription.original";
 
         ConfigurationBuilder iapBuilder;
+        IPurchaseService purchaseService;
+
+        void OnDestroy()
+        {
+            if (purchaseService != null)
+                purchaseService.OnPurchaseDeferred -= HandleDeferred;
+        }
+
+        void HandleDeferred(DeferredOrder order)
+        {
+            foreach (var item in order.CartOrdered.Items())
+                StoreManager.Instance.OnPurchaseDeferred(item.Product.definition.id);
+        }
 
         void Awake()
         {
@@ -209,6 +222,10 @@ namespace IAPProject
             m_StoreController = controller;
             // Store specific subsystem, for accessing device-specific store features.
             m_StoreExtensionProvider = extensions;
+            if (purchaseService != null)
+                purchaseService.OnPurchaseDeferred -= HandleDeferred;
+            purchaseService = UnityIAPServices.DefaultPurchase();
+            purchaseService.OnPurchaseDeferred += HandleDeferred;
             StoreManager.Instance.OnInitializationComplete(controller);
         }
 
@@ -249,7 +266,7 @@ namespace IAPProject
 
             var wrapper = JsonMapper.ToObject(args.purchasedProduct.receipt);  // https://gist.github.com/darktable/1411710
 
-            if (wrapper != null)
+            if (wrapper != null && TenjinManager.instance != null)
             {
 
                 var store = (string)wrapper["Store"]; // GooglePlay, AmazonAppStore, AppleAppStore, etc.
@@ -283,7 +300,7 @@ namespace IAPProject
 
             if (StoreManager.Instance.OnSuccessPurchase(args.purchasedProduct.definition.id))
             {
-                m_StoreController.ConfirmPendingPurchase(args.purchasedProduct);
+                // Returning Complete lets Unity IAP confirm this order exactly once.
                 return PurchaseProcessingResult.Complete;
             }
             return PurchaseProcessingResult.Pending;
@@ -305,7 +322,7 @@ namespace IAPProject
         {
             // A product purchase attempt did not succeed. Check failureReason for more detail. Consider sharing 
             // this reason with the user to guide their troubleshooting actions.
-            StoreManager.Instance.OnPurchaseFailed("Failed To Purchase Item");
+            StoreManager.Instance.OnPurchaseFailed("Failed To Purchase Item", product?.definition.id);
             Debug.Log(string.Format("OnPurchaseFailed: FAIL. Product: '{0}', PurchaseFailureReason: {1}", product.definition.storeSpecificId, failureReason));
         }
 

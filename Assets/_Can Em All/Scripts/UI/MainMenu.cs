@@ -30,6 +30,13 @@ public class MainMenu : MonoBehaviour
         instance = this;
 
     }
+    void OnEnable() => StoreManager.PurchaseSucceeded += OnStorePurchase;
+    void OnDisable() => StoreManager.PurchaseSucceeded -= OnStorePurchase;
+    void OnStorePurchase(InAppProduct product)
+    {
+        if (PlayerDataManager.instance) RefreshCashText();
+    }
+
     private IEnumerator Start()
     {
         if (!LaunchInternetGate.HasConnection)
