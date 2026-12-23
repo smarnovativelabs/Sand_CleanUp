@@ -35,6 +35,21 @@ namespace SandstormCleanup
         [SerializeField] Button scanKey;
         [SerializeField] GameObject controls;
         [SerializeField] Image scanTimer;
+        TMP_Text cityProgress;
+        void RefreshCityProgress()
+        {
+            if(!cityProgress)return;
+            double initial=0,remaining=0;
+            foreach(var surface in save.surfaces)
+            {
+                initial+=surface.InitialMass;
+                remaining+=surface.RemainingMass;
+            }
+            if(save.burial){initial+=save.burial.InitialMass;remaining+=save.burial.RemainingMass;}
+            float fraction=initial>0?(float)(1-remaining/initial):0;
+            if(save.campaign)fraction=save.campaign.CityComplete?1:Mathf.Clamp(fraction,0,.9999f);
+            cityProgress.text=$"CITY  {fraction:P2}";
+        }
         public bool MapOpen=>mapPanel && mapPanel.activeSelf;
         Terrain terrain;
         Material originalTerrain,highlightTerrain;
@@ -46,6 +61,12 @@ namespace SandstormCleanup
         public void Initialize(SaveSystem saveSystem,VacuumGun gun)
         {
             save=saveSystem;vacuum=gun;
+            if(!cityProgress)
+            {
+                // The authored mobile card has a wider title and compass than the fallback.
+                bool wide=((RectTransform)mapRect.parent).rect.width>950;
+                cityProgress=Caption(mapRect.parent,"",TL,wide?555:323,-55,wide?210:126,32,wide?22:16,Amber);
+            }
             mapPanel.SetActive(false);
             Shader.SetGlobalVector("_MinerCampBounds",MinerCamp.Active(save)?
                 new Vector4(MinerCamp.Left,MinerCamp.Right,MinerCamp.StartZ,1):Vector4.zero);
@@ -247,6 +268,7 @@ namespace SandstormCleanup
             wasBlocked=vacuum.original.player.input.Blocked;
             vacuum.original.player.input.Blocked=true;
             controls.SetActive(false);
+            RefreshCityProgress();
             mapPanel.SetActive(true);mapPanel.transform.SetAsLastSibling();nextMapRefresh=0;
             FitMap();
         }

@@ -47,7 +47,12 @@ namespace SandstormCleanup
             }
 #endif
             if(persistence && saveSlot=="SandMiner-v1" && !File.Exists(FilePath)) PlayOpening();
-            if(persistence && saveSlot=="SandMiner-v1")upgrades.wallet=PlayerDataManager.EnsureLoaded();
+            if(persistence && saveSlot=="SandMiner-v1")
+            {
+                upgrades.wallet=PlayerDataManager.EnsureLoaded();
+                // Direct gameplay launches can bypass the main menu.
+                CityQuality.ApplyRendering(CityQuality.Level);
+            }
             if(persistence)vacuum.autoVacuum=PlayerPrefs.GetInt(AutoVacuumKey,0)==1;
             bool arrival=Opening;
             yield return null;
@@ -100,15 +105,35 @@ namespace SandstormCleanup
             pendingSave=System.Threading.Tasks.Task.Run(()=>Write(job));
         }
         void WaitForPendingSave(){try{pendingSave?.Wait();}catch(Exception){}}
+        // The worker only reads snapshots. Reuse one until excavation changes the grid.
+        int terrainRevision=-1;
+        DeepSandBurial.Snapshot savedTerrain;
         Job Capture()
         {
             if(!persistence||!loaded)return null;
             try{
                 if(upgrades.wallet)upgrades.wallet.SavePlayerData();
-                var data=new Data{armoryVersion=upgrades.locker?1:0,armory=upgrades.locker?upgrades.locker.Capture():null,campaign=campaign?campaign.Capture():null,lesson=Tutorial?Tutorial.Progress:0,findMask=Tutorial?Tutorial.Mask:0,coins=upgrades.wallet?0:upgrades.Coins,tank=vacuum.Stored,levels=(int[])upgrades.levels.Clone(),position=player.player.transform.position,surfaces=new SurfaceRecord[surfaces.Length]};
-                var job=new Job{data=data,ids=new string[surfaces.Length],masks=new byte[surfaces.Length][],path=FilePath,sequence=++nextSequence};
-                for(int i=0;i<surfaces.Length;i++){job.ids[i]=surfaces[i].id;job.masks[i]=surfaces[i].CaptureBytes();}
-                if(burial)data.burial=burial.Capture();
+                // Dispatch and pause can happen together. Never copy/encode the whole untouched city.
+                int count=0;
+                foreach(var surface in surfaces)if(surface.HasEdits)count++;
+                var data=new Data{armoryVersion=upgrades.locker?1:0,armory=upgrades.locker?upgrades.locker.Capture():null,campaign=campaign?campaign.Capture():null,lesson=Tutorial?Tutorial.Progress:0,findMask=Tutorial?Tutorial.Mask:0,coins=upgrades.wallet?0:upgrades.Coins,tank=vacuum.Stored,levels=(int[])upgrades.levels.Clone(),position=player.player.transform.position,surfaces=new SurfaceRecord[count]};
+                var job=new Job{data=data,ids=new string[count],masks=new byte[count][],path=FilePath,sequence=++nextSequence};
+                int index=0;
+                foreach(var surface in surfaces)
+                {
+                    if(!surface.HasEdits)continue;
+                    job.ids[index]=surface.id;
+                    job.masks[index++]=surface.CaptureBytes();
+                }
+                if(burial)
+                {
+                    if(savedTerrain==null || terrainRevision!=burial.SurveyRevision)
+                    {
+                        savedTerrain=burial.Capture();
+                        terrainRevision=burial.SurveyRevision;
+                    }
+                    data.burial=savedTerrain;
+                }
                 // Bin piles are session-only. Retain the optional field solely to read legacy files.
                 data.bins=null;
                 if(vacuum.truck)
@@ -201,7 +226,16 @@ namespace SandstormCleanup
                 if(upgrades.locker && data.armoryVersion==0 && !File.Exists(FilePath+".pre-armory"))
                     File.Copy(source,FilePath+".pre-armory");
                 if(burial&&data.burial!=null)burial.Restore(data.burial);
-                if(data.surfaces!=null)foreach(var record in data.surfaces)foreach(var surface in surfaces)if(surface.id==record.id){surface.Restore(record.mask);break;}
+                if(data.surfaces!=null)
+                {
+                    var masks=new System.Collections.Generic.Dictionary<string,string>(data.surfaces.Length);
+                    foreach(var record in data.surfaces)if(record.id!=null)masks[record.id]=record.mask;
+                    foreach(var surface in surfaces)
+                    {
+                        if(surface.id!=null && masks.TryGetValue(surface.id,out var mask))surface.Restore(mask);
+                        else surface.RestoreInitialMask();
+                    }
+                }
                 if(upgrades.wallet)upgrades.wallet.ImportSandCash(data.coins);
                 else upgrades.Coins=Mathf.Max(0,data.coins);
                 for(int i=0;i<4;i++)upgrades.levels[i]=Mathf.Clamp(data.levels[i],0,upgrades.tool.maximumLevel);

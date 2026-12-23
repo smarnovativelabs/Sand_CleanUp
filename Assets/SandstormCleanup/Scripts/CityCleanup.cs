@@ -135,7 +135,9 @@ namespace SandstormCleanup
             if(!FinalPending || !scanned || !ChoosePatch(player))return;
             Target=Point(heads[patch]);
             Guidance=FinalLabel+"   /   "+(save.vacuum.TankFull?"Unload tank":
-                !Nearby(player,Target)?"Move to the marked area":
+                !Nearby(player,Target)?"Aim within 12 m near marker":
+                save.vacuum.TooClose?"Step back and aim down":
+                (save.vacuum.State==VacuumGun.Mode.Ready && Target.y<player.y-3)?"Aim down near the marker":
                 (heads[patch]>>24)==0?"Vacuum the ground":"Vacuum the surface");
         }
         // A clean wall can hide paving, terrain or trim under the brush. Only
@@ -143,29 +145,35 @@ namespace SandstormCleanup
         internal float LiftResidue(Vector3 eye,Vector3 contact,float radius,float budget)
         {
             if(!FinalPin || !Nearby(eye,contact) || budget<=0)return 0;
-            radius=Mathf.Min(radius,LocalReach);
+            // Limit contact distance, then use the upgraded brush around that contact.
+            int span=Mathf.CeilToInt(radius/LocalReach);
+            int width=span*2+1, count=width*width, remaining=288;
             int centre=Tile(contact);
             float taken=0;
-            // Nine adjacent 12 m tiles suffice. Resume long lists on the next
+            // Visit nearby tiles in turn. Resume long lists on the next
             // stroke so a dense facade cannot monopolise a mobile frame.
-            for(int n=0;n<9 && taken<budget;n++)
+            for(int n=0;n<count && remaining>0 && taken<budget;n++)
             {
-                int k=nextTile;
-                nextTile=(nextTile+1)%9;
-                int x=centre%Side+k%3-1,z=centre/Side+k/3-1;
+                int k=nextTile%count;
+                nextTile=(k+1)%count;
+                int x=centre%Side+k%width-span,z=centre/Side+k/width-span;
                 if((uint)x>=Side || (uint)z>=Side)continue;
                 int t=z*Side+x;
                 if(heads[t]==0)continue;
+                float dx=Mathf.Max(0,Mathf.Abs((x-Half+.5f)*LocalReach-contact.x)-LocalReach*.5f);
+                float dz=Mathf.Max(0,Mathf.Abs((z-Half+.5f)*LocalReach-contact.z)-LocalReach*.5f);
+                if(dx*dx+dz*dz>radius*radius)continue;
                 int node=brushCursors[t]!=0?brushCursors[t]:heads[t];
-                for(int work=0;work<32 && node!=0 && taken<budget;work++)
+                for(int work=0;work<48 && remaining>0 && node!=0 && taken<budget;work++)
                 {
+                    remaining--;
                     int l=node>>24,i=(node&Mask)-1;
                     int next=links[l][i];
                     if(Live(l,i))
                     {
                         var point=Point(node);
                         var d=point-contact;
-                        if(d.x*d.x+d.z*d.z<=radius*radius && Nearby(eye,point))
+                        if(d.x*d.x+d.z*d.z<=radius*radius)
                             taken+=l==0?Terrain.SweepCell(i,budget-taken):Layer(l).VacuumSample(i,budget-taken);
                     }
                     else if(node==heads[t])heads[t]=next;

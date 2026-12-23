@@ -23,6 +23,7 @@ namespace SandstormCleanup
             public double directKg,truckKg;
             public bool reduced;
             public bool cityRewarded;
+            public bool ladderLearned;
         }
         public ContractSite[] jobs;
         public string[] chapters={"First Return","Reconnection","Rediscovery","Homecoming"};
@@ -32,6 +33,7 @@ namespace SandstormCleanup
         OutpostTutorial tutorial;
         double directKg,truckKg;
         public ContractSite Active {get;private set;}
+        internal bool LadderLearned;
         public bool Ready=>save && tutorial;
         public bool Completed(string key)=>Find(key)?.credited==true;
         public bool WideAuthorized=>Completed("chapter_01.A8");
@@ -53,6 +55,7 @@ namespace SandstormCleanup
         internal Vector3 Target {get;private set;}
         internal string PinLabel=>Active?Active.Code:FinalPin?Codes[sector]:"";
         internal DeepSandBurial Terrain=>save.burial;
+        internal bool IsHousing(SandSurface surface)=>surface && surface==houses;
         internal bool HasPin=>InCampaign && (Active || FinalPin);
         ContractSite Find(string key)
         {
@@ -77,7 +80,7 @@ namespace SandstormCleanup
         {
             if(!Ready)return null;
             var result=new Record{siteVersion=1,tracked=Active?Active.key:null,jobs=new Entry[jobs.Length],
-                directKg=directKg,truckKg=truckKg,reduced=reducedMotion,cityRewarded=rewarded};
+                directKg=directKg,truckKg=truckKg,reduced=reducedMotion,cityRewarded=rewarded,ladderLearned=LadderLearned};
             for(int i=0;i<jobs.Length;i++)
             {
                 var j=jobs[i];
@@ -89,6 +92,7 @@ namespace SandstormCleanup
         {
             if(!Ready)return;
             ResetSurvey(record?.cityRewarded??false);
+            LadderLearned=record?.ladderLearned??false;
             directKg=record?.directKg??0;
             truckKg=record?.truckKg??0;
             reducedMotion=record?.reduced??reducedMotion;
@@ -167,6 +171,15 @@ namespace SandstormCleanup
             RefreshTarget(player);
             if(Active.rule==ContractSite.Rule.Cleanup)
             {
+                // Use the real samples and available tank capacity, including when
+                // the last normal stroke finished just before this survey tick.
+                var gun=save.vacuum;
+                if(Active.LastPatch && Active.remaining<=2 && gun.State==VacuumGun.Mode.Suction &&
+                    Active.Contains(player,gun.Range))
+                {
+                    gun.Stored+=Active.FinishTrace(save.burial,gun.Capacity-gun.Stored);
+                    Active.Sample(save.burial,player);
+                }
                 if(Active.remaining==0)
                 {
                     if(!Active.NeedsWalkthrough)Complete();
@@ -192,19 +205,36 @@ namespace SandstormCleanup
                 Target=truck?truck.machine.transform.position:tutorial.Goal;
                 if(truck && truck.Cargo>0)
                 {
-                    Guidance=truck.CanSend?"A2   /   Send truck or pour at the intake":$"A2   /   {truck.Status}   •   {truck.Cargo*save.upgrades.tool.coinsPerKg:N0} pending";
+                    Guidance=truck.CanSend?"A2   /   Send truck to sell the load":$"A2   /   {truck.Status}   •   {truck.Cargo*save.upgrades.tool.coinsPerKg:N0} pending";
                 }
                 else if(save.vacuum.Stored<=0)
                 {Target=tutorial.Goal;Guidance="A2   /   Vacuum sand beside the ramp";}
-                else Guidance="A2   /   Load the truck or pour directly at the intake";
+                else
+                {
+                    if(truck && truck.CanLoad && (player-truck.transform.position).sqrMagnitude<(player-Target).sqrMagnitude)
+                        Target=truck.bed.outlet?truck.bed.outlet.position:truck.bed.transform.position;
+                    Guidance="A2   /   Aim at truck or intake. Hold to load";
+                }
                 return;
             }
-            job.Sample(save.burial);
+            job.Sample(save.burial,job.rule==ContractSite.Rule.Cleanup && (job.Chapter>0 || job.Code=="A8")?player:(Vector3?)null);
             Target=job.zones[0].centre.position;
             if(job.remaining>0)
             {
                 Target=job.dirtyPoint;
-                Guidance=$"{job.Code}  {job.title}   /   {job.Breakdown}";
+                if(job.Code=="A8")
+                {
+                    string side=Target.z<76?"Front steps":Target.z>103?"Rear":Target.x<-42?"West side":"East side";
+                    Guidance=$"A8  {side}   /   {job.Breakdown}";
+                }
+                else if(job.Chapter>0 && job.bounds.Length>0 && job.bounds[0].size.sqrMagnitude>900)
+                {
+                    var offset=Target-job.bounds[0].center;
+                    string side=Mathf.Abs(offset.x)>Mathf.Abs(offset.z)
+                        ? (offset.x<0?"West":"East") : (offset.z<0?"South":"North");
+                    Guidance=$"{job.Code}  {side} side   /   {job.Breakdown}";
+                }
+                else Guidance=$"{job.Code}  {job.title}   /   {job.Breakdown}";
                 return;
             }
             if(job.rule==ContractSite.Rule.Emblem)
@@ -214,7 +244,8 @@ namespace SandstormCleanup
                 Target=job.zones[job.inspections==0?0:job.zones.Length-1].centre.position;
                 Action=job.Inspection;
                 CanCheck=(player-Target-Vector3.up*1.5f).sqrMagnitude<=3.5f*3.5f;
-                Guidance=$"{job.Code}   /   {Action}   •   {job.inspections+1}/{job.InspectionCount}";
+                Guidance=CanCheck?$"{job.Code}   /   Tap “{Action}”":
+                    $"{job.Code}   /   {Action}   •   {job.inspections+1}/{job.InspectionCount}";
                 return;
             }
             if(job.rule!=ContractSite.Rule.Timetable)return;

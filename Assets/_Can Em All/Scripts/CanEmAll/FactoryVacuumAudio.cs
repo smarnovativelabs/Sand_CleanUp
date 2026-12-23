@@ -8,7 +8,7 @@ namespace CanEmAll
         readonly AudioSource motor, events;
         readonly AudioClip capture, eject;
         float power;
-        bool SoundEnabled => SoundController.instance
+        public static bool SoundEnabled => SoundController.instance
             ? SoundController.instance.isSoundOn : PlayerPrefs.GetInt("Sound", 1) == 1;
 
         public FactoryVacuumAudio(Transform parent, AudioClip loop, AudioClip capture, AudioClip eject)
@@ -26,12 +26,12 @@ namespace CanEmAll
             source.ignoreListenerPause = false;
             return source;
         }
-        public void Present(bool ready, bool sucking)
+        public void Present(bool ready, bool sucking, float pitchScale = 1f)
         {
             if (!ready || !SoundEnabled || AudioListener.pause || Time.timeScale <= 0) { Stop(); return; }
             power = Mathf.MoveTowards(power, sucking ? 1 : 0, Time.deltaTime / (sucking ? .1f : .12f));
             motor.volume = power * .48f;
-            motor.pitch = Mathf.Lerp(.72f, 1, power);
+            motor.pitch = Mathf.Lerp(.72f, 1, power) * pitchScale;
             if (power > 0 && motor.clip && !motor.isPlaying) motor.Play();
             if (power == 0 && motor.isPlaying) motor.Stop();
         }

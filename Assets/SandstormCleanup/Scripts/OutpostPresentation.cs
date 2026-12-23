@@ -142,7 +142,7 @@ namespace SandstormCleanup
             if(!Modal && !speaker.isPlaying && Time.time>=subtitleEnd)
             {
                 if(reports.Count>0)PlayRadio(reports.Dequeue());
-                else if(nextOrder!=null){PlayRadio(nextOrder);nextOrder=null;}
+                else if(nextOrder!=null && (!save.campaign || !save.campaign.ShowingReward)){PlayRadio(nextOrder);nextOrder=null;}
             }
             if(pending>=0 && Time.time>=pendingAt && (!speaker.isPlaying || Time.time>=subtitleEnd-.25f))Speak(pending);
             bool show=Time.time<subtitleEnd;
@@ -307,33 +307,66 @@ namespace SandstormCleanup
             tr.SetPositionAndRotation(view.ScreenToWorldPoint(new(center.x,center.y-view.pixelHeight*.08f*(1-ease),depth)),
                 eye.rotation*gesture.Turn(ease));
         }
+        bool markerBelow;
         void GuideFrame()
         {
             if(!guiding || Modal || !controls.gameObject.activeInHierarchy)return;
-            var v=view.WorldToViewportPoint(destinationPoint);
-            var area=lessonHud.rect;
-            bool ahead=v.z>0 && v.x>.21f && v.x<.79f && v.y>.33f && v.y<.55f;
-            var local=eye.InverseTransformPoint(destinationPoint);
-            float pulse=Mathf.Sin(Time.time*4);
-            if(halo.gameObject.activeSelf!=ahead)halo.gameObject.SetActive(ahead);
-            if(ahead)
+            // Keep the destination cached while the truck takes priority, even inside
+            // the truck marker's 15 m cutoff and throughout the pour.
+            var gun=save.vacuum;
+            bool unloading=gun.truck && (gun.TankFull || gun.State==VacuumGun.Mode.Dumping);
+            bool climbing=save.player.Ladder && save.player.Ladder.IsClimbing;
+            bool show=!unloading && !climbing && (!walkingGuide || (Planar(eye.position,destinationPoint)>1.5f &&
+                !(stage==Stage.Issue && action.gameObject.activeSelf)));
+            if(arrow.gameObject.activeSelf!=show)arrow.gameObject.SetActive(show);
+            if(!show)
             {
-                halo.anchorMin=halo.anchorMax=new Vector2(v.x,v.y);
-                halo.localScale=Vector3.one*(1+.10f*pulse);
-                arrow.anchoredPosition=new Vector2(Mathf.Clamp((v.x-.5f)*area.width,-area.width*.29f,area.width*.29f),
-                    Mathf.Min(area.height*.14f,(v.y-.5f)*area.height+80+4*pulse));
-                arrow.localRotation=Quaternion.Euler(0,0,-90);
+                if(halo.gameObject.activeSelf)halo.gameObject.SetActive(false);
+                return;
+            }
+            var area=lessonHud.rect;
+            // Project every frame so a camera turn never leaves a stale turn
+            // instruction over an already visible door or cupboard.
+            var point=view.WorldToViewportPoint(destinationPoint);
+            bool inFront=point.z>view.nearClipPlane;
+            bool across=inFront && point.x>=.045f && point.x<=.855f;
+            // Keep the whole chevron below the clearance panel, radio and
+            // completion card, including while looking steeply down the ramp.
+            float ceiling=point.x<.36f || point.x>.83f || captions.gameObject.activeSelf?.65f:.80f;
+            if(save.campaign && save.campaign.receipt && save.campaign.receipt.activeSelf &&
+               point.x>.22f && point.x<.78f)ceiling=.52f;
+            bool bracket=!walkingGuide && across && point.x>.15f && point.x<.85f && point.y>.22f && point.y<ceiling-.04f;
+            if(halo.gameObject.activeSelf!=bracket)halo.gameObject.SetActive(bracket);
+            if(bracket)
+            {
+                halo.anchorMin=halo.anchorMax=new Vector2(point.x,point.y);
+                var site=save.campaign?save.campaign.Active:null;
+                float pulse=site && site.LastPatch && !save.campaign.reducedMotion ?
+                    1.18f+.17f*Mathf.Sin(Time.time*5):1;
+                halo.localScale=Vector3.one*pulse;
+            }
+            Vector2 marker;
+            if(across)
+            {
+                turnSide=0;
+                // Only move below the target if the top HUD leaves no space.
+                // Keep a margin before switching back when the camera bobs.
+                markerBelow=point.y>ceiling-(markerBelow?.16f:.09f);
+                float x=Mathf.Clamp(point.x,.035f,.965f)-.5f;
+                float y=markerBelow?Mathf.Min(point.y-.10f,ceiling):Mathf.Clamp(point.y+.10f,.23f,ceiling);
+                marker=new Vector2(x*area.width,(y-.5f)*area.height);
+                arrow.localRotation=Quaternion.Euler(0,0,markerBelow?90:-90);
             }
             else
             {
-                var dir=new Vector2(local.x,local.y);
-                if(v.z<=0)dir=new Vector2(local.x<0?-1:1,0);
-                if(dir.sqrMagnitude<.0001f)dir=Vector2.right;
-                dir.Normalize();
-                arrow.anchoredPosition=new Vector2(dir.x*area.width*.292f,dir.y*area.height*.14f);
-                arrow.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg);
+                var offset=destinationPoint-eye.position;
+                float right=Vector3.Dot(offset,eye.right);
+                if(inFront || turnSide==0 || Mathf.Abs(right)>.12f*offset.magnitude)
+                    turnSide=right<0?-1:1;
+                marker=new Vector2(turnSide*area.width*.31f,0);
+                arrow.localRotation=Quaternion.Euler(0,0,turnSide<0?180:0);
             }
-            if(mainHud)arrow.anchoredPosition=mainHud.AvoidLadderHint(arrow.anchoredPosition);
+            arrow.anchoredPosition=mainHud?mainHud.AvoidLadderHint(marker):marker;
         }
         void PresentationFrame()
         {

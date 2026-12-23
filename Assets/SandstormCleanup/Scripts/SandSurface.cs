@@ -35,6 +35,19 @@ namespace SandstormCleanup
             // The shader reads .r, which is the same value in both formats.
             colors = SystemInfo.SupportsTextureFormat(TextureFormat.R8) ? null : new Color32[count];
             positions = new Vector3[count]; weights = new float[count];
+            FillInitialMask();
+            if(id==PavingId)InitializePaving();
+            else InitializeMesh();
+            ApplyCoverage();
+            mask=new Texture2D(resolution,resolution,colors==null?TextureFormat.R8:TextureFormat.RGBA32,false,true){name="Sand mask "+id,wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+            var block=new MaterialPropertyBlock();GetComponent<Renderer>().GetPropertyBlock(block);
+            block.SetTexture(id==PavingId?"_PavingCoverage":"_SandMask",mask);
+            GetComponent<Renderer>().SetPropertyBlock(block);
+            dirty=true;Upload();
+        }
+        void FillInitialMask()
+        {
+            int count=amounts.Length;
             if(initialCoverage)
             {
                 if(initialCoverage.format!=TextureFormat.R8 || initialCoverage.width!=resolution ||
@@ -44,15 +57,18 @@ namespace SandstormCleanup
                 for(int i=0;i<count;i++)SetSample(i,coverage[i]);
             }
             else for(int i=0;i<count;i++)SetSample(i,255);
-            if(id==PavingId)InitializePaving();
-            else InitializeMesh();
+        }
+        void ApplyCoverage()
+        {
+            int count=amounts.Length;
+            InitialMass=0;
             var toWorld=transform.localToWorldMatrix;
             bool entranceGrass=id=="miner-tunnel-grass";
             for(int i=0;i<count;i++)
             {
                 // Unrasterized UV islands, including narrow trim with no sample
                 // centres, have no collectible mass. Do not tint them as full.
-                if(weights[i]==0){SetSample(i,0);continue;}
+                if(weights[i]<=0){SetSample(i,0);continue;}
                 if(protectCamp)
                 {
                     var p=toWorld.MultiplyPoint3x4(positions[i]);
@@ -72,10 +88,14 @@ namespace SandstormCleanup
                 if(amounts[i]==0 && weights[i]>0)ClearPadding(i);
             }
             RemainingMass=InitialMass;
-            mask=new Texture2D(resolution,resolution,colors==null?TextureFormat.R8:TextureFormat.RGBA32,false,true){name="Sand mask "+id,wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
-            var block=new MaterialPropertyBlock();GetComponent<Renderer>().GetPropertyBlock(block);
-            block.SetTexture(id==PavingId?"_PavingCoverage":"_SandMask",mask);
-            GetComponent<Renderer>().SetPropertyBlock(block);
+        }
+        internal bool HasEdits=>version!=0;
+        internal void RestoreInitialMask()
+        {
+            if(!HasEdits)return;
+            FillInitialMask();
+            ApplyCoverage();
+            version=0;captured=null;capturedVersion=-1;Revision++;
             dirty=true;Upload();
         }
         void InitializePaving()
@@ -230,6 +250,8 @@ namespace SandstormCleanup
         public void Restore(string data)
         {
             Initialize();var saved=Convert.FromBase64String(data);if(saved.Length!=amounts.Length)return;
+            // Old saves included every untouched atlas. Drop those on the next save.
+            if(!HasEdits && saved.AsSpan().SequenceEqual(amounts))return;
             RemainingMass=0;
             for(int i=0;i<saved.Length;i++){
                 if(weights[i]<0){SetSample(i,0);continue;}

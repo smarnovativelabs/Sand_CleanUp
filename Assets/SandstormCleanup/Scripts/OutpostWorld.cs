@@ -84,7 +84,11 @@ namespace SandstormCleanup
         void UpdateWorld(Vector3 p)
         {
             bool near=Planar(p,Table)<16;
-            if(exhibits.gameObject.activeSelf!=near)exhibits.gameObject.SetActive(near);
+            if(exhibits.gameObject.activeSelf!=near)
+            {
+                exhibits.gameObject.SetActive(near);
+                if(near && ShowAssignment && save.campaign && save.campaign.Ready)save.campaign.ShowTracked();
+            }
             float cover=save.burial.SurfaceHeight(Goal)-Goal.y;
             if(!save.campaign && JobActive && cover<=.045f)
             {

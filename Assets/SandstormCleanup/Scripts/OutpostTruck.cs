@@ -20,7 +20,91 @@ namespace SandstormCleanup
         public Transform[] wheels;
         [Min(1)] public float baseCapacity = 30000;
         [Range(20,30)] public float stopDistance = 25f;
-        public float followDistance => 2f * stopDistance;
+        // Stop within nozzle reach while working a contract, including on the return trip.
+        internal float LoadingStop => save && save.campaign && save.campaign.Active &&
+            save.vacuum
+            ? Mathf.Clamp(save.vacuum.Range-4,8,stopDistance) : stopDistance;
+        public float followDistance => 2f * LoadingStop;
+        Vector3 progressOrigin;
+        float progressTime, recoveredUntil, nextProbe;
+        int probe;
+        Vector3 trackedGoal;
+        float bestDistance, lastAdvance;
+        // Repeated replans can keep the wheels turning on the same dead end.
+        // Only treat that as a stall when the destination has stayed put.
+        bool RouteLoop()
+        {
+            if(inDockLane || State==Trip.Unloading || (State==Trip.Following && !approaching))
+            {
+                bestDistance=0;
+                return false;
+            }
+            var goal=State==Trip.ToCamp?ApproachPoint:save.player.player.transform.position;
+            float distance=(transform.position-goal).sqrMagnitude;
+            if(bestDistance==0 || (goal-trackedGoal).sqrMagnitude>64 || distance<bestDistance*.94f)
+            {
+                bestDistance=distance;
+                lastAdvance=Time.time;
+                trackedGoal=goal;
+            }
+            return Time.time-lastAdvance>=30;
+        }
+        internal bool Recovering => Time.time<recoveredUntil;
+        // A stranded truck can only park on a supported footprint in sight.
+        // The cargo stays in its bed until the normal sale at the dock.
+        void RecoverFollower()
+        {
+            if(save.vacuum.DumpTarget || save.vacuum.State==VacuumGun.Mode.Dumping ||
+               save.player.player.input.Blocked || save.vacuum.AwaitingIssue)return;
+            var eye=save.player.player.view.transform;
+            var direction=Vector3.ProjectOnPlane(eye.forward,Vector3.up).normalized;
+            if(direction.sqrMagnitude<.5f)direction=Vector3.forward;
+            direction=-direction;
+            // Spread axle and ground tests over several frames on mobile.
+            int end=probe+2;
+            for(;probe<end;probe++)
+            {
+                int i=probe;
+                float angle=((i%16+1)/2)*22.5f*(i%2==0?1:-1);
+                var offset=Quaternion.Euler(0,angle,0)*direction*(i<16?10f:7f);
+                if(!route.DrivePoint(eye.position+offset,this,out var spot,out var normal))continue;
+                if(Mathf.Abs(spot.y-eye.position.y)>5)continue;
+                if(Physics.Linecast(eye.position,spot+Vector3.up*2,save.vacuum.QueryMask,QueryTriggerInteraction.Ignore))continue;
+                transform.SetPositionAndRotation(spot,Quaternion.LookRotation(Vector3.ProjectOnPlane(offset,normal),normal));
+                Change(Trip.Following);
+                return;
+            }
+        }
+
+        void CheckRecovery()
+        {
+            bool loop=RouteLoop();
+            if(State==Trip.Unloading || (State==Trip.Following && (!save.campaign || !save.campaign.Active)) ||
+               (!loop && (((State!=Trip.ToCamp || inDockLane) && !Waiting) ||
+                          (transform.position-progressOrigin).sqrMagnitude>4)))
+            {
+                progressTime=Time.time;
+                progressOrigin=transform.position;
+                probe=0;
+                return;
+            }
+            if(!loop && Time.time-progressTime<12)return;
+            if(State!=Trip.ToCamp)
+            {
+                if(Time.time<nextProbe)return;
+                nextProbe=Time.time+.1f;
+                RecoverFollower();
+                if(probe>=32 || probe==0){probe=0;lastAdvance=progressTime=Time.time;}
+                return;
+            }
+            lastAdvance=progressTime=Time.time;
+            if(!route.Ground(ApproachPoint,this,out var spot,true) ||
+               (save.player.player.transform.position-spot).sqrMagnitude<36)return;
+            transform.SetPositionAndRotation(spot,dock.rotation);
+            Change(Trip.ToCamp);
+            inDockLane=true;
+            recoveredUntil=Time.time+3;
+        }
         float nextParkCheck;
         bool approaching;
         bool inDockLane;
@@ -75,7 +159,14 @@ namespace SandstormCleanup
 
         void Change(Trip state)
         {
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            Debug.Log($"[TruckTrip] {State} -> {state}, cargo {Cargo:F1} kg, frame {Time.frameCount}");
+#endif
             State = state;
+            bestDistance=0;
+            probe=0;
+            progressTime=Time.time;
+            progressOrigin=transform.position;
             inDockLane = false;
             approaching = false;
             timer = nextRoute = 0;
@@ -115,6 +206,7 @@ namespace SandstormCleanup
             transform.GetPositionAndRotation(out var previousPosition, out var previousRotation);
             UpdateTrip();
             RollWheels(previousPosition, previousRotation);
+            CheckRecovery();
             if (intakeSpiral && machine)
                 UpdateIntake(machine.DepositedKg, State == Trip.Unloading && timer >= .5f, Time.deltaTime);
         }
@@ -206,7 +298,7 @@ namespace SandstormCleanup
         {
             if(Time.time<nextParkCheck)return false;
             var pos=transform.position;
-            if(route.Support(pos,this,out float height) && Mathf.Abs(pos.y-height)>.03f)
+            if(route.Support(pos,this,out float height,true) && Mathf.Abs(pos.y-height)>.03f)
             {
                 if(Mathf.Abs(pos.y-height)>.35f)
                 {
@@ -223,7 +315,7 @@ namespace SandstormCleanup
 
         internal bool WithinReturnRange(Vector3 position,Vector3 player)
         {
-            float limit=stopDistance*stopDistance;
+            float limit=LoadingStop*LoadingStop;
             if((position-player).sqrMagnitude>limit)return false;
             var marker=bed.outlet?bed.outlet:bed.transform;
             var offset=marker.position-transform.position;
@@ -286,13 +378,14 @@ namespace SandstormCleanup
             Vector3 goal = hauling ? ApproachPoint : save.player.player.transform.position;
             Vector3 pos = transform.position;
             float distance = Vector2.Distance(new Vector2(pos.x,pos.z),new Vector2(goal.x,goal.z));
-            float stop = hauling ? .6f : stopDistance;
+            float stop = hauling ? .6f : LoadingStop;
             if (!hauling)
             {
                 // Keep following a moving player. Replan below when the goal has
                 // moved materially, without cancelling a search every frame.
                 if (State==Trip.Returning ? WithinReturnRange(pos,goal) : distance<=stop+.01f) approaching=false;
-                else if (State == Trip.Returning || distance >= followDistance) approaching = true;
+                else if (State == Trip.Returning || distance >= followDistance ||
+                         (save.vacuum.TankFull && distance>stop+1f)) approaching = true;
                 if (!approaching)
                 {
                     if (State == Trip.Returning) Change(Trip.Following);
@@ -346,8 +439,10 @@ namespace SandstormCleanup
             // Short samples prevent a slow frame from skipping over the lip of a pit.
             float travel = Mathf.Min(direction.magnitude, Mathf.Min(.8f,(State == Trip.Following ? 12 : 19)*Time.deltaTime));
             if (State==Trip.Following) travel = Mathf.Min(travel, distance - stop);
+            // The centre strip at the civic junction sits 32 cm above the lane.
+            // A short final step must allow the same curb as a full driving frame.
             if (!route.DrivePoint(pos + direction.normalized * travel, this, out var target, out var normal) ||
-                Mathf.Abs(target.y-pos.y) > .25f + .65f*travel)
+                Mathf.Abs(target.y-pos.y) > Mathf.Max(.35f,.25f + .65f*travel))
             {
                 route.RejectSegment();
                 nextParkCheck=0;

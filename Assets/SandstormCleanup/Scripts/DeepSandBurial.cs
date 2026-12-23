@@ -79,6 +79,7 @@ namespace SandstormCleanup
         float floorNormalized,decimetre;
         bool miner;
         int campStart=int.MaxValue,campLeft,campRight;
+        readonly Dictionary<int,byte> oldVergeSupport=new Dictionary<int,byte>();
         float FloorAt(int x,int z)
         {
             if(z>=campStart && x>=campLeft && x<=campRight)return initial[z,x];
@@ -153,6 +154,7 @@ namespace SandstormCleanup
             miner=MinerCamp.Active(this);
             if(miner)
             {
+                PrepareRampEdges();
                 PrepareCity();
                 data.SetHeights(0,0,initial);
             }
@@ -179,6 +181,29 @@ namespace SandstormCleanup
                 int along=Math.Max(groundOffsets[i-n],groundOffsets[i+n]);
                 int support=Math.Min(across,along);
                 if(h>support && h-support<=3)groundOffsets[i]=(byte)support;
+            }
+        }
+        // Roads.003 sits above Start_Point. At the lip, terrain triangles
+        // interpolate from asphalt to grass and leave a permanent sand wedge.
+        // Use the adjacent grass support on each side, retaining the road centre.
+        void PrepareRampEdges()
+        {
+            if(groundOffsets==null || groundOffsets.Length!=resolution*resolution)return;
+            Vector3 origin=transform.position;
+            int west=Mathf.RoundToInt((-14-origin.x)/stepX);
+            int east=Mathf.RoundToInt((1-origin.x)/stepX);
+            if(west<0 || east>=resolution)return;
+            int end=Mathf.Min(resolution-1,Mathf.FloorToInt((220-origin.z)/stepZ));
+            for(int z=Mathf.Max(0,Mathf.CeilToInt((176-origin.z)/stepZ));z<=end;z++)
+            for(int x=west+1;x<east;x++)
+            {
+                float lateral=origin.x+x*stepX+6.25f;
+                if(Mathf.Abs(lateral)<3.2f)continue;
+                int i=z*resolution+x;
+                byte shoulder=groundOffsets[z*resolution+(lateral<0?west:east)];
+                if(groundOffsets[i]<=shoulder || groundOffsets[i]-shoulder>12)continue;
+                oldVergeSupport[i]=groundOffsets[i];
+                groundOffsets[i]=shoulder;
             }
         }
         void PrepareCity()
@@ -423,8 +448,8 @@ namespace SandstormCleanup
         [Header("Quality settings (Low / Medium / High from the game's settings)")]
         // One ~40 ms LOD hitch per 20 s (Low) / 10 s (Medium) / 5 s (High) of digging, or after a short pause,
         // instead of every 1.5 s; dug pits may look slightly smoothed from afar until it runs.
-        public TerrainBudget low=new TerrainBudget(12,80,.2f,1.5f,20);
-        public TerrainBudget medium=new TerrainBudget(6,150,.15f,1f,10);
+        public TerrainBudget low=new TerrainBudget(16,80,.2f,1.5f,20);
+        public TerrainBudget medium=new TerrainBudget(8,150,.15f,1f,10);
         public TerrainBudget high=new TerrainBudget(3,250,.1f,.5f,5);
         /// <summary>Applied level: 1 Low, 2 Medium, 3 High (0 before the first apply).</summary>
         public int Level{get;private set;}
@@ -486,6 +511,10 @@ namespace SandstormCleanup
                 int index=snapshot.indices[i];if(index<0||index>=resolution*resolution||!float.IsFinite(snapshot.heights[i]))continue;
                 int x=index%resolution,z=index/resolution;
                 float value=Mathf.Clamp(snapshot.heights[i],Mathf.Min(FloorAt(x,z),initial[z,x]),initial[z,x]);
+                // Carry fully cleared edge samples forward from earlier saves.
+                if(oldVergeSupport.TryGetValue(index,out byte old) &&
+                   Mathf.Abs(value-(floorNormalized+old*decimetre))<.000001f)
+                    value=Mathf.Min(value,FloorAt(x,z));
                 RemainingMass=Math.Max(0,RemainingMass-(heights[z,x]-value)*data.size.y*SampleArea(x,z)*kilogramsPerCubicMetre);
                 heights[z,x]=value;changes[index]=value;
             }

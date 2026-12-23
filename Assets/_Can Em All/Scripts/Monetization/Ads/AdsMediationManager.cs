@@ -1,7 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using GoogleMobileAds.Ump.Api;
+
 using JetBrains.Annotations;
 #if UNITY_IOS
  
@@ -77,33 +77,58 @@ namespace AdsMediation
             //     instance.CheckForConsent();
             // }
         }
+        bool consentPending;
+        bool adsScheduled;
+        int retries;
+
         public void CheckForConsent()
         {
-            if (consentController.CanRequestAds)
-            {
-                StartCoroutine(InitializeAdsAfterConsentDelay());
-            }
-            else
-            {
-                InitializeGoogleMobileAdsConsent();
-            }
+            if (consentPending || adsScheduled || consentStatus == ConsentFetchStatus.Fetched || consentStatus == ConsentFetchStatus.Failed) return;
+            consentPending = true;
+            consentStatus = ConsentFetchStatus.Fetching;
+            consentController.GatherConsent(ConsentCompleted);
         }
-        // public void InitializeMediationAds(int _mediationVal)
-        // {
-        //     mediationToUse = _mediationVal;
-        //    // mediationToUse = 1;
 
-        //     CheckForConsent();
-        // }
+        void ConsentCompleted(string error)
+        {
+            if (!this || !consentPending) return;
+            consentPending = false;
+            if (error != null)
+            {
+                consentStatus = ConsentFetchStatus.Failed;
+                bool configurationError =
+                    error.IndexOf("publisher misconfiguration", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    error.IndexOf("no form(s) configured", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                if (configurationError)
+                {
+                    Debug.LogWarning("AdMob UMP: verify the App ID and publish its privacy message in AdMob. " + error);
+                    return;
+                }
+                Debug.LogWarning("AdMob UMP request failed: " + error);
+                if (!consentController.CanRequestAds)
+                {
+                    if (retries < 2)
+                    {
+                        consentStatus = ConsentFetchStatus.Fetching;
+                        Invoke(nameof(CheckForConsent), retries++ == 0 ? 5f : 15f);
+                    }
+                    return;
+                }
+            }
 
-
+            consentStatus = ConsentFetchStatus.Fetched;
+            if (!consentController.CanRequestAds || adsScheduled) return;
+            adsScheduled = true;
+            StartCoroutine(InitializeAdsAfterConsentDelay());
+        }
         public void InitializeMediationAds(int _mediationVal = 0)
         {
             try
             {
-                mediationToUse = _mediationVal;
-                if (consentStatus == ConsentFetchStatus.Waiting || consentStatus == ConsentFetchStatus.Failed)
+
+                if (consentStatus == ConsentFetchStatus.Waiting)
                 {
+                    mediationToUse = _mediationVal;
                     consentStatus = ConsentFetchStatus.Fetching;
                     CheckforTrackingTransparency();
                 }
@@ -146,9 +171,7 @@ namespace AdsMediation
             else
             {
                 hasAttConsent = false;
-                consentStatus = ConsentFetchStatus.Fetched;
-               // StartCoroutine(InitializeAds());
-               StartCoroutine(InitializeAdsAfterConsentDelay());
+                CheckForConsent();
             }
 
 #else
@@ -173,53 +196,13 @@ namespace AdsMediation
             else
             {
                 hasAttConsent = false;
-                consentStatus = ConsentFetchStatus.Fetched;
-                //StartCoroutine(InitializeAds());
-                StartCoroutine(InitializeAdsAfterConsentDelay());
+                CheckForConsent();
             }
 #endif
             yield return null;
             //yield break;
         }
 
-        private void InitializeGoogleMobileAdsConsent()
-        {
-            Debug.Log("Google Mobile Ads gathering consent.");
-
-            consentController.GatherConsent((string error) =>
-            {
-                if (error != null)
-                {
-                    Debug.LogError("Failed to gather consent with error: " +
-                        error);
-                    consentStatus = ConsentFetchStatus.Failed;//by ss
-#if UNITY_ANDROID && !UNITY_EDITOR
-                    Invoke("RetryConsentRequest", 5f); // by ss
-#endif
-                }
-                else
-                {
-                    Debug.Log("Google Mobile Ads consent updated: "
-                        + ConsentInformation.ConsentStatus);
-                }
-                consentStatus = ConsentFetchStatus.Fetched;//by ss
-                if (consentController.CanRequestAds)
-                {
-                    // print("Initializing Ads!!!!!");
-                    StartCoroutine(InitializeAdsAfterConsentDelay());
-                }
-            });
-        }
-        void RetryConsentRequest()//by ss
-        {
-            if (InternetConnectivity.instance.isInterNetAvailable())
-            {
-                CheckForConsent();
-                return;
-            }
-
-            Invoke("RetryConsentRequest", 5f);
-        }
         private IEnumerator InitializeAdsAfterConsentDelay()
         {
             yield return null;

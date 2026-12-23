@@ -27,8 +27,8 @@ namespace SandstormCleanup
         [Header("Quality settings (Low / Medium / High from the game's settings)")]
         [Tooltip("The big soft dust sprites stack over the whole screen when looking at the sky or horizon. " +
                  "On a Helio P35 / PowerVR GE8320 the authored storm (High) gives ~13.5 FPS at the sky, Medium ~26 FPS.")]
-        public DustBudget low=new DustBudget(.2f,.15f,1.5f);
-        public DustBudget medium=new DustBudget(.35f,.2f,1.35f);
+        public DustBudget low=new DustBudget(.15f,.12f,1.5f);
+        public DustBudget medium=new DustBudget(.28f,.17f,1.35f);
         public DustBudget high=new DustBudget(1,.35f,1);
         /// <summary>Applied level: 1 Low, 2 Medium, 3 High.</summary>
         public int Level{get;private set;}

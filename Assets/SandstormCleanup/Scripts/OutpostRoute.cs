@@ -9,6 +9,7 @@ namespace SandstormCleanup
         readonly RaycastHit[] hits = new RaycastHit[24];
         readonly Collider[] overlaps = new Collider[24];
         readonly Dictionary<Collider,bool> surfaces = new Dictionary<Collider,bool>();
+        readonly HashSet<Collider> buildings = new HashSet<Collider>();
         // Reuse a binary heap instead of allocating a tree node per candidate.
         readonly List<(float score,int key)> open = new List<(float,int)>(256);
         void Push(float score,int key)
@@ -71,13 +72,19 @@ namespace SandstormCleanup
         {
             if(c is TerrainCollider)return true;
             if(surfaces.TryGetValue(c,out bool known))return known;
-            bool allowed=c.name=="Terrain" || (c.TryGetComponent<SandSurface>(out var s) &&
+            c.TryGetComponent<SandSurface>(out var s);
+            bool allowed=c.name=="Terrain" || (s &&
                 (s.VacuumOnly || s.id=="miner-tunnel-grass" || s.id=="miner-Railway_Tracks"));
+            if(s && (s.id=="miner-Houses" || s.id=="miner-Parliament" || s.id=="miner-Church" ||
+                s.id=="miner-School" || s.id=="miner-Railway station"))buildings.Add(c);
             surfaces[c]=allowed;
             return allowed;
         }
-        internal bool Support(Vector3 p,OutpostTruck truck,out float top)
+        internal bool Support(Vector3 p,OutpostTruck truck,out float top,bool settling=false)
         {
+            // The four narrow rails at the station produce abrupt wheel-height
+            // spikes between grid nodes. Follow the crossing grade over them.
+            bool crossing=p.x>=-14f && p.x<=-1f && p.z>=53f && p.z<=62.5f;
             top = -100;
             int count = Physics.RaycastNonAlloc(new Vector3(p.x,100,p.z),Vector3.down,hits,115,
                 truck.save.vacuum.QueryMask,QueryTriggerInteraction.Ignore);
@@ -86,13 +93,25 @@ namespace SandstormCleanup
             for (int i=0;i<count;i++)
             {
                 var hit = hits[i];
-                if (hit.point.y <= top || hit.transform.IsChildOf(truck.transform)) continue;
+                if (hit.transform.IsChildOf(truck.transform)) continue;
                 // RFPS LeanCollider uses a different layer from the player root.
                 if (hit.transform.IsChildOf(truck.save.player.player.transform.root)) continue;
+                bool ground=RoadOrGround(hit.collider);
+                // RaycastNonAlloc is unordered. Check roofs even beneath the highest dune.
+                if(!settling && !ground && buildings.Contains(hit.collider))return false;
+                if(hit.point.y<=top || (settling && !ground && hit.point.y>p.y+.1f))continue;
+                if(crossing && hit.collider.TryGetComponent<SandSurface>(out var surface) &&
+                    surface.id=="miner-Railway_Tracks")continue;
                 top = hit.point.y;
-                supported = hit.normal.y>=.84f && RoadOrGround(hit.collider);
+                // The 11 cm bevel across the first junction has a near-vertical
+                // triangle normal. Judge road seams by the axle grade below.
+                supported = ground && (hit.normal.y>=.84f ||
+                    (hit.collider.TryGetComponent<SandSurface>(out var road) && road.id=="miner-Roads.003"));
             }
-            return supported && top > -10;
+            if(crossing && supported)
+                top=Mathf.Max(top,Mathf.Lerp(.51f,.94f,Mathf.Clamp01(Mathf.Min(p.z-53f,62.5f-p.z)/1.5f)));
+            // A slope or exposed roof can hold a stationary vehicle without being a road.
+            return (settling || supported) && top > -10;
         }
         public bool Ground(Vector3 p, OutpostTruck truck, out Vector3 point, bool straightDock = false)
             => DrivePoint(p,truck,out point,out _,straightDock);
@@ -150,8 +169,8 @@ namespace SandstormCleanup
             foreach (int key in blocked) if (key != start) closed.Add(key);
             points[start] = from;
             cost[start] = 0;
-            best = Vector3.Distance(from,to);
-            Push(best,start);
+            best = float.PositiveInfinity;
+            Push(0,start);
         }
         public void Step(OutpostTruck truck)
         {
@@ -160,18 +179,26 @@ namespace SandstormCleanup
             // Keep room to leave those positions as well as to reach the dock.
             float northLimit = Mathf.Max(268f, Mathf.Max(truck.dock.position.z,
                 Mathf.Max(points[start].z, goal.z)) + 12f);
+            double deadline=Time.realtimeSinceStartupAsDouble+.0015;
             for (int work=0,pops=0;work<8 && pops<32 && Searching;pops++)
             {
+                // Finish the current cell, then resume next frame on slow physics queries.
+                if(work>0 && Time.realtimeSinceStartupAsDouble>=deadline)return;
                 int key = Pop();
                 if (!closed.Add(key)) continue;
                 work++;
                 var p = points[key];
                 float h = Distance(p,goal);
                 float remaining=truck.State==OutpostTruck.Trip.Returning ? Vector3.Distance(p,goal) : h;
-                if (remaining < best) { best = remaining; closest = key; }
-                bool arrived=truck.State==OutpostTruck.Trip.Returning ? h<=truck.stopDistance && truck.WithinReturnRange(p,goal) :
-                    truck.State==OutpostTruck.Trip.Following && h<=truck.stopDistance;
-                if(arrived)closest=key;
+                // Don't drive back up the hill for a partial route that ends
+                // only a few metres closer across a sand wall. Still search
+                // the full graph and accept any detour that reaches the goal.
+                if (remaining < best && (key==start || truck.State==OutpostTruck.Trip.ToCamp ||
+                    cost[key]<=20f+2f*(Distance(points[start],goal)-h)))
+                { best = remaining; closest = key; }
+                bool arrived=truck.State==OutpostTruck.Trip.Returning ? h<=truck.LoadingStop && truck.WithinReturnRange(p,goal) :
+                    truck.State==OutpostTruck.Trip.Following && h<=truck.LoadingStop;
+                if(arrived || key==end)closest=key;
                 // A disconnected target can exhaust the entire search budget. Drive
                 // the useful part first, then replan from the edge of the excavation.
                 bool partial=closed.Count>=300 && Distance(points[start],goal)-best>=12f;
@@ -212,7 +239,17 @@ namespace SandstormCleanup
             }
             if (Searching) return;
             if (closest == end && start == end) path.Push(goal);
-            for (int k=closest;k!=start;k=parent[k]) path.Push(points[k]);
+            int remainingLinks=parent.Count;
+            for(int k=closest;k!=start;)
+            {
+                if(remainingLinks--<=0 || !parent.TryGetValue(k,out int previous) || !points.TryGetValue(k,out var point))
+                {
+                    path.Clear();
+                    return;
+                }
+                path.Push(point);
+                k=previous;
+            }
         }
     }
 }

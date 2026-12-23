@@ -16,12 +16,59 @@ namespace SandstormCleanup
         public float liftSeconds=.45f;
         internal void Hover()
         {
+            if(!Active && (patch!=shownPatch || (CityComplete && focus.gameObject.activeSelf)))ShowTracked();
             if(!focus.gameObject.activeInHierarchy)return;
             float u=reducedMotion || liftSeconds<=0?1:Mathf.SmoothStep(0,1,(Time.time-liftedAt)/liftSeconds);
             float bob=reducedMotion?0:.01f*Mathf.Sin(Time.time*Mathf.PI*.5f);
             focus.transform.localPosition=Vector3.up*(Mathf.Lerp(SiteHeight-.02f,SiteHeight,u)+bob);
         }
         public MeshFilter focus;
+        [SerializeField] ResidentialPreviews residences;
+        [SerializeField] SandSurface houses;
+        static readonly string[] ChapterLandmarks={"chapter_01.A8","chapter_02.B3","chapter_03.C1","chapter_04.D6"};
+        int shownPatch=-1;
+        internal string PreviewTitle {get;private set;}
+        // The model is a chapter preview. The active job still owns the goal and reward.
+        internal Mesh ChapterModel(ContractSite job)
+        {
+            PreviewTitle=null;
+            if(job && (uint)job.Chapter<ChapterLandmarks.Length)
+            {
+                var site=Find(ChapterLandmarks[job.Chapter]);
+                if(site && !site.complete && site.miniature)
+                    foreach(var wall in site.landmarks)
+                        if(wall && wall.RemainingMass>0)
+                        {
+                            PreviewTitle=site.title;
+                            return site.miniature;
+                        }
+            }
+            if(!job && !FinalPin)return null;
+            Vector3 origin=!job?Target:job.zones.Length>0?job.zones[0].centre.position:save.vacuum.truck.machine.transform.position;
+            Mesh nearest=null;
+            float best=job?90f*90f:float.PositiveInfinity;
+            if(residences && houses && houses.RemainingMass>0 && houses.resolution==residences.resolution &&
+                houses.GetComponent<MeshFilter>().sharedMesh==residences.source)
+            {
+                foreach(var home in residences.buildings)
+                {
+                    if(!home.model || (!job && Sector(Tile(home.centre))!=sector))continue;
+                    Vector3 delta=home.centre-origin;
+                    delta.y=0;
+                    float distance=delta.sqrMagnitude;
+                    if(distance>=best)continue;
+                    foreach(int i in home.samples)
+                    {
+                        if(houses.SampleMass(i)<=0)continue;
+                        nearest=home.model;
+                        best=distance;
+                        break;
+                    }
+                }
+            }
+            if(nearest)PreviewTitle="Residential building";
+            return nearest;
+        }
         public Mesh overview;
         [Header("Mission browser")]
         public GameObject board,receipt;
@@ -31,6 +78,10 @@ namespace SandstormCleanup
         public TMP_Text chapter,title,brief,status,message;
         ContractSite selected;
         float receiptSeconds;
+        internal bool ShowingReward=>receiptSeconds>0;
+        internal string ChapterResult {get;private set;}
+        internal string ChapterHeading {get;private set;}
+        internal ContractSite FinishedChapter {get;private set;}
         void Awake()
         {
             receiptSeconds=0;
@@ -103,13 +154,14 @@ namespace SandstormCleanup
         internal void ShowTracked()
         {
             city.localScale=citySize;city.localRotation=north;
-            bool show=tutorial.ShowAssignment && Active;
+            shownPatch=patch;
+            var model=tutorial.ShowAssignment?ChapterModel(Active):null;
+            bool show=model;
             city.gameObject.SetActive(!show);
             focus.gameObject.SetActive(show);
-            if(!show)return;
+            if(!show){focus.sharedMesh=overview;return;}
             liftedAt=Time.time;
-            focus.sharedMesh=Active.miniature?Active.miniature:overview;
-            indicator.localPosition=Active.highlight;
+            focus.sharedMesh=model;
             indicator.gameObject.SetActive(false);
             // Face the inspection camera at the west side of the table.
             focus.transform.localRotation=Quaternion.Euler(0,OutpostTutorial.SiteAzimuth,0);
@@ -165,7 +217,7 @@ namespace SandstormCleanup
             if(FreeCleaning && job==jobs[jobs.Length-1])
             {
                 status.text=CityStatus;
-                brief.text=CityComplete?"All four sectors are clean.":"Visit each marked area in E1–E4. Get within 12 m and vacuum the remaining sand.";
+                brief.text=CityComplete?"All four sectors are clean.":"Visit each marked area in E1–E4. Aim at ground or walls within 12 m to vacuum nearby sand.";
             }
             Label(pin).text=Active?"Current "+Active.Code:CityComplete?"All done":"City cleanup";
             Label(motion).text=reducedMotion?"Motion off":"Motion on";
@@ -179,7 +231,13 @@ namespace SandstormCleanup
             ShowTracked();
             tutorial.MissionTone(true);
             message.text=$"{job.Code}   /   COMPLETE     +{award:N0} coins\n{Story(job)}";
-            receiptSeconds=6;
+            bool finished=true;
+            foreach(var other in jobs)
+                if(other.Chapter==job.Chapter && !other.complete){finished=false;break;}
+            FinishedChapter=finished?job:null;
+            ChapterHeading=finished?$"{job.Code}   /   Chapter {(char)('A'+job.Chapter)} complete":null;
+            ChapterResult=finished ? (award>0?$"+{award:N0} coins":job.title) : null;
+            receiptSeconds=3.5f;
         }
 
         // Share the briefing area with radio subtitles. Only count visible time.

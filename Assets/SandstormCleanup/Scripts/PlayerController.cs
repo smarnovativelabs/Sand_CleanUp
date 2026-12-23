@@ -47,6 +47,13 @@ namespace SandstormCleanup
             {var d=mouse.delta.ReadValue()*.035f;input.lookX=d.x;input.lookY=d.y;}
             if(!captured&&!input.UseTouchControls){input.lookX=input.lookY=0;}
             if(walker){walker.walkSpeed=upgrades.tool.walkSpeed*upgrades.Stat(3);walker.sprintSpeed=walker.walkSpeed*1.5f;}
+            if(walker && walker.grounded && !walker.jumping && !Ladder.IsClimbing && !input.Blocked &&
+               !MinerCamp.Contains(player.transform.position))
+            {
+                lastFooting=player.transform.position;
+                footingTime=Time.time;
+                hasFooting=true;
+            }
             if(player.transform.position.y < -20)Teleport(spawn);
         }
         void LateUpdate(){if(!player.input.UseTouchControls){Cursor.lockState=captured&&player.input.CanLook?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=Cursor.lockState!=CursorLockMode.Locked;}}
@@ -61,11 +68,53 @@ namespace SandstormCleanup
         public void Teleport(Vector3 position)
         {
             RestoreJump();
+            hasFooting=false;
             player.transform.position=position;var body=player.GetComponent<Rigidbody>();body.position=position;body.linearVelocity=Vector3.zero;
             player.view.GetComponent<RFPSFull.CameraControl>()?.SnapToPlayer();
         }
+        Vector3 returnPoint,lastFooting;
+        float footingTime;
+        bool hasFooting;
+        bool RecordReturn()
+        {
+            var position=player.transform.position;
+            // Camera bob and movement over crumbling sand can leave the eye
+            // temporarily above the old 2.5 m probe. Probe over the body instead.
+            if(walker && walker.grounded)
+            {
+                returnPoint=position;
+                return true;
+            }
+            if(hasFooting && Time.time-footingTime<2 && (lastFooting-position).sqrMagnitude<100)
+            {
+                returnPoint=lastFooting;
+                return true;
+            }
+            if(!Physics.Raycast(position+Vector3.up,Vector3.down,out var hit,5f,vacuum.QueryMask,QueryTriggerInteraction.Ignore)
+                || hit.normal.y<.6f || hit.collider.GetComponentInParent<OutpostTruck>())return false;
+            returnPoint=hit.point+Vector3.up*(player.TryGetComponent<CapsuleCollider>(out var capsule)?capsule.height*.5f-capsule.center.y:1f);
+            return true;
+        }
+        bool hasReturn;
+        internal bool CanReturn => hasReturn && MinerCamp.Contains(player.transform.position) &&
+            vacuum && vacuum.truck && (vacuum.truck.transform.position-returnPoint).sqrMagnitude>36;
+        internal void ReturnToSite()
+        {
+            if(!CanReturn || player.input.Blocked || Time.timeScale<=0 || (Ladder && Ladder.IsClimbing))return;
+            hasReturn=false;
+            Teleport(returnPoint);
+        }
         public void ReturnToCamp()
         {
+            if(vacuum && vacuum.truck && !MinerCamp.Contains(player.transform.position))
+            {
+                hasReturn=false;
+                var job=vacuum.campaign ? vacuum.campaign.Active:null;
+                bool atSite=job ? job.rule==ContractSite.Rule.Cleanup || job.rule==ContractSite.Rule.Timetable
+                    : vacuum.campaign && vacuum.campaign.FinalPending;
+                if(atSite && !(Ladder && Ladder.IsClimbing))
+                    hasReturn=RecordReturn();
+            }
             if(Ladder){Ladder.StopTraversal();Ladder.Stow();}
             if(vacuum && vacuum.truck){Teleport(spawn);return;}
             var bin=vacuum?vacuum.NearestBin():null;

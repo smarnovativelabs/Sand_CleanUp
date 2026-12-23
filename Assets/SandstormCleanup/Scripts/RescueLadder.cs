@@ -23,10 +23,12 @@ namespace SandstormCleanup
         bool nearSurface,cityBounds;
         float nextSurfaceCheck;
         public bool OnPlatform=>onPlatform;
+        internal float PlacementErrorUntil {get;private set;}
+        internal bool Traversed {get;private set;}
         public Vector3 TopMount=>topMount;
         public Vector3 RoofExit=>roofExit;
         public bool CanUse=>IsClimbing || (body && (IsPlaced
-            ?Vector3.Distance(body.position,onPlatform?topMount:bottomMount)<1.25f
+            ?Vector3.Distance(body.position,onPlatform?topMount:bottomMount)<=1.5f
             :nearSurface));
         public Vector3 TraversalEnd=>IsDescent?bottomMount:topMount;
         public bool IsClimbing {get;private set;}
@@ -104,7 +106,7 @@ namespace SandstormCleanup
                     if(platformGrace<=0 && !above)Stow();
                     else Message=CanUse?"MOUNT to climb down":"Walk across the platform to leave";
                 }
-                else if((body.position-start).sqrMagnitude>9)Stow();
+                else if((body.position-start).sqrMagnitude>9 || body.position.y<start.y-1.5f)Stow();
             }
         }
         // The exterior fire escape is part of the combined Houses mesh, so
@@ -168,7 +170,12 @@ namespace SandstormCleanup
             if(controller.player.input.Blocked)return;
             if(IsPlaced){if(CanUse)BeginClimb();return;}
             if(!nearSurface)return;
-            if(!Place())Message="No safe ledge nearby. Move closer or aim elsewhere.";
+            if(!Place())
+            {
+                Message="No safe ledge nearby. Move closer or aim elsewhere.";
+                PlacementErrorUntil=Time.time+3;
+            }
+            else PlacementErrorUntil=0;
         }
         public bool Place()
         {
@@ -312,6 +319,7 @@ namespace SandstormCleanup
         }
         void FinishAtEnd(bool destination)
         {
+            if(destination)Traversed=true;
             bool atTop=destination?!IsDescent:IsDescent;
             body.position=atTop?topMount:bottomMount;
             StopTraversal();

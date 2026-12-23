@@ -91,10 +91,10 @@ namespace SandstormCleanup
             if(owned && save.vacuum.Stored>Tank(id))
                 detail+=$"\n<color=#FFCB63>{save.vacuum.Stored-Tank(id):N0} kg over capacity   •   Unload at intake</color>";
             description.text=detail;
-            equippedLabel.text=issued?$"Equipped   /   {Current.label}       •       {Manager.Coins:N0} coins":"Select Standard to begin";
+            equippedLabel.text=issued?$"Equipped   /   {Current.label}       •       {Manager.Coins:N0} coins":"Claim your free Standard vacuum";
             action.gameObject.SetActive(true);
             actionText.text=issue && id!=0?"Claim Standard first":locked?"Locked":
-                equipped?"Equipped":owned?"Equip":id==0?"Claim free":"Buy and equip";
+                equipped?"Equipped":owned?"Equip":id==0?"Claim Standard":"Buy and equip";
             action.interactable=(!issue || id==0) && !equipped && !locked && (owned || Manager.Coins>=m.price);
             bool buy=!owned && !locked && id>0 && !issue;
             buyOnly.gameObject.SetActive(buy);

@@ -13,13 +13,18 @@ namespace SandstormCleanup
         [SerializeField] TMP_Text heading,bearing,actionLabel;
         string page;
         [SerializeField] RectTransform pointer;
-        void PointTo(Vector3 target,bool visible)
+        int turnSide;
+        bool walkingGuide;
+        void PointTo(Vector3 target,bool visible,bool walking)
         {
+            if(!guiding || (target-destinationPoint).sqrMagnitude>1f)turnSide=0;
             destinationPoint=target;
             guiding=visible;
-            arrow.gameObject.SetActive(visible);
+            walkingGuide=walking;
+            if(!visible)turnSide=0;
+            if(!visible && arrow.gameObject.activeSelf)arrow.gameObject.SetActive(false);
             pointer.gameObject.SetActive(false);
-            if(!visible)halo.gameObject.SetActive(false);
+            if(!visible || walking)halo.gameObject.SetActive(false);
         }
         void Offer(string text)
         {
@@ -72,7 +77,7 @@ namespace SandstormCleanup
             nextSlide=Time.time+travel;
             autoAdvanceAt=Time.time+BriefingSeconds;
             cardFade.alpha=0;
-            if(task){Project();Sound(scanTone);}
+            if(task){Project();siteHeading.text=save.campaign.PreviewTitle??siteHeading.text;Sound(scanTone);}
         }
         void TickTour()
         {
@@ -100,7 +105,7 @@ namespace SandstormCleanup
             siteView.ResetSite();
             siteView.gameObject.SetActive(true);
             var job=save.campaign.Active;
-            siteHeading.text=job.Code+"   /   "+job.title;
+            siteHeading.text=save.campaign.PreviewTitle??(job.Code+"   /   "+job.title);
             siteBoard.gameObject.SetActive(FirstFinished);
         }
         void Open(string title)
@@ -228,7 +233,7 @@ namespace SandstormCleanup
                     return;
                 }
                 if(stage!=Stage.Issue)return;
-                Close();Advance();StartEquip();Notify("Gun 1 equipped   /   4,000 kg base tank");
+                Close();Advance();StartEquip();Notify("Standard equipped   /   4,000 kg base tank");
             });
             back.onClick.AddListener(()=>Draw());
             credit.onClick.AddListener(()=>Draw(selected,!showingCredit));

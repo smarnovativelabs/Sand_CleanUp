@@ -103,18 +103,31 @@ public class MainMenu : MonoBehaviour
     }
     public void DisplayInitialQualityPanel()
     {
-        PlayerDataManager.instance.playerData.qualityPnlDisplayed = true;
+        int recommendation = SandstormCleanup.CityQuality.Recommended;
+        int selected = SandstormCleanup.CityQuality.Level - 1;
+        string tier = SandstormCleanup.CityQuality.Pick(recommendation, "Low", "Medium", "High");
+        if (qltyInsText)
+        {
+            string hint = $"Recommended for your device: {tier}";
+            if (qltyInsText.TryGetComponent<LocalizeText>(out var label) && LocalizationManager.instance)
+                label.UpdateText(hint);
+            else
+                qltyInsText.text = hint;
+        }
         qualityPanel.SetActive(true);
-
+        // Select first so a ToggleGroup that requires a selection can release the old one.
+        qltyToggles[selected].isOn = true;
         for (int i = 0; i < qltyToggles.Length; i++)
         {
-            qltyToggles[i].isOn = (i == (PlayerDataManager.instance.playerData.selectedQualitySettings - 1));
+            qltyToggles[i].isOn = i == selected;
         }
     }
     public void OnCloseQltyPnael()
     {
         qualityPanel.SetActive(false);
-        int _qltyIndex = PlayerDataManager.instance.playerData.selectedQualitySettings;
+        var manager = PlayerDataManager.instance;
+        manager.playerData.qualityPnlDisplayed = true;
+        int _qltyIndex = SandstormCleanup.CityQuality.Level - 1;
         for (int i = 0; i < qltyToggles.Length; i++)
         {
            if(qltyToggles[i].isOn)
@@ -123,8 +136,11 @@ public class MainMenu : MonoBehaviour
                 break;
             }
         }
-        if ((_qltyIndex+1) == PlayerDataManager.instance.playerData.selectedQualitySettings)
+        if ((_qltyIndex+1) == manager.playerData.selectedQualitySettings)
+        {
+            manager.SavePlayerData();
             return;
+        }
         GameManager.instance.OnChangeQualityFromInitialPanel(_qltyIndex);
     }
     public void OnDiscordLinkPressed()

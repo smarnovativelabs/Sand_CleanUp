@@ -11,6 +11,70 @@ namespace SandstormCleanup
         static readonly Color DuneSand=new Color(.72f,.54f,.32f);
         ParticleSystem suction, discharge, dust, shovel;
         ParticleSystem tipper;
+        public bool Wide { get; set; }
+        const float HalfBar=.39f;
+        Mesh wind;
+        MeshRenderer windRenderer;
+        Material windMaterial;
+        bool blowing;
+        public void Airflow(bool active,bool outward)
+        {
+            if(!windRenderer)
+            {
+                if(!active)return;
+                BuildWind();
+            }
+            if(windRenderer.enabled!=active)windRenderer.enabled=active;
+            if(active && blowing!=outward)
+            {
+                blowing=outward;
+                windMaterial.SetFloat("_Direction",outward?-1:1);
+            }
+        }
+
+        // One static batch of curved strips, animated on the GPU in muzzle space.
+        void BuildWind()
+        {
+            const int lanes=16,steps=12;
+            var vertices=new Vector3[lanes*(steps+1)*2];
+            var uv=new Vector4[vertices.Length];
+            var indices=new int[lanes*steps*6];
+            int v=0,k=0;
+            for(int i=0;i<lanes;i++)
+            {
+                float seed=Mathf.Repeat(i*.618034f,1);
+                float x=Mathf.Lerp(-HalfBar,HalfBar,(i+.5f)/lanes);
+                bool thin=i%3==0;
+                float width=thin?.007f:.054f+seed*.035f;
+                for(int j=0;j<=steps;j++)
+                {
+                    float t=(float)j/steps;
+                    float arc=4*t*(1-t);
+                    float offset=x*(1+.9f*t)+(.04f*seed-.064f)*arc;
+                    var centre=new Vector3(offset,.025f+t*(2.6f+seed*1.65f),-arc*(.05f+.13f*seed)-.1f*t);
+                    var edge=Vector3.right*width*(.5f+t);
+                    for(int side=-1;side<=1;side+=2)
+                    {
+                        vertices[v]=centre+edge*side;
+                        uv[v++]=new Vector4(side,t,seed,thin?.66f:.23f);
+                    }
+                    if(j==0)continue;
+                    indices[k++]=v-4;indices[k++]=v-3;indices[k++]=v-2;
+                    indices[k++]=v-2;indices[k++]=v-3;indices[k++]=v-1;
+                }
+            }
+            wind=new Mesh{name="Wide airflow",vertices=vertices,triangles=indices};
+            wind.SetUVs(0,uv);
+            wind.UploadMeshData(true);
+            var go=new GameObject("Wide airflow");
+            go.transform.SetParent(nozzle,false);
+            go.AddComponent<MeshFilter>().sharedMesh=wind;
+            windRenderer=go.AddComponent<MeshRenderer>();
+            windRenderer.shadowCastingMode=ShadowCastingMode.Off;
+            windRenderer.receiveShadows=false;
+            windMaterial=new Material(Resources.Load<Shader>("WideAirflow"));
+            windRenderer.sharedMaterial=windMaterial;
+        }
         float pourRemainder;
         public void TipSand(Transform hinge,Vector3 destination)
         {
@@ -178,7 +242,7 @@ namespace SandstormCleanup
             Guide(discharge,dumpTarget,true);
             // Emit after steering so the first visible frame stays at the funnel lip.
             int count=Mathf.Min(24,Mathf.FloorToInt(dumpEmission));dumpEmission-=count;
-            for(int i=0;i<count;i++)EmitGrain(discharge,nozzle.position+Random.insideUnitSphere*.012f,1);
+            for(int i=0;i<count;i++)EmitGrain(discharge,nozzle.position+Random.insideUnitSphere*.012f+(Wide?nozzle.right*Random.Range(-.29f,.29f):Vector3.zero),1);
         }
         void Guide(ParticleSystem ps,Vector3 target,bool dumping)
         {
@@ -186,6 +250,8 @@ namespace SandstormCleanup
             for(int i=0;i<count;i++)
             {
                 Vector3 delta=target-buffer[i].position;
+                if(Wide && !dumping)
+                    delta+=nozzle.right*((buffer[i].randomSeed%1024)/511.5f-1f)*(HalfBar*nozzle.lossyScale.x);
                 float distanceSq=delta.sqrMagnitude;
                 if(distanceSq < (dumping ? .018f : .012f*.012f)){buffer[i].remainingLifetime=0;continue;}
                 float age=1-buffer[i].remainingLifetime/buffer[i].startLifetime;
@@ -200,10 +266,11 @@ namespace SandstormCleanup
         }
         public void Clear()
         {
+            if(windRenderer)windRenderer.enabled=false;
             if(shovel)shovel.Clear();
             if(suction)suction.Clear();if(discharge)discharge.Clear();if(dust)dust.Clear();dumpEmission=0;dumpDustEmission=0;
         }
         void OnDisable()=>Clear();
-        void OnDestroy(){if(material)Destroy(material);if(texture)Destroy(texture);}
+        void OnDestroy(){if(wind)Destroy(wind);if(windMaterial)Destroy(windMaterial);if(material)Destroy(material);if(texture)Destroy(texture);}
     }
 }

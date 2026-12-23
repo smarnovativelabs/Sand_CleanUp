@@ -24,6 +24,7 @@ namespace CanEmAll
         public bool TouchSuck, TouchFire;
         // Opt-in adapter for the city scene; factory cargo behaviour is unchanged.
         public bool SandMode, SandSuction;
+        public float SandMotorPitch { get; set; } = 1f;
         sealed class Cargo
         {
             public FactoryItem item;
@@ -82,7 +83,7 @@ namespace CanEmAll
                 visual.gameObject.SetActive(Ready);
                 // The city adapter draws actual sand grains and local dust instead of wind rings.
                 if (airflow) airflow.Clear();
-                gunAudio?.Present(Ready, Sucking);
+                gunAudio?.Present(Ready, Sucking, SandMotorPitch);
                 return;
             }
             if (Selected && player.TutorialEquipmentLocked) Select(false);

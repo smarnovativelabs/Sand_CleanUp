@@ -247,7 +247,8 @@ var edgeDust=new List<Transform>();
  if(burialShot)cam.backgroundColor=new Color(.72f,.51f,.33f);
  float rise=Ease(32.6f,46,t);
  terrain.transform.position=floor-Vector3.up*(1-rise)*14.7f;
- train.position=trainPos+Vector3.right*Min(165,Pow(Max(0,sequence.trainTime-27.05f),2)*1.34f);
+ // Preserve the filmed platform mark. The parked train now clears the road 13 m east.
+ train.position=trainPos+Vector3.right*(Min(165,Pow(Max(0,sequence.trainTime-27.05f),2)*1.34f)-13f);
  if(sequence.trainTime>=49) train.position=trainPos;
  float darken=Ease(11,30,t)*(1-Ease(48,56,t));
  sun.intensity=intensity*(1.04f-.69f*darken);

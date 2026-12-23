@@ -71,7 +71,8 @@ public class GameManager : MonoBehaviour
     {
       
             instance.EnableLoadingScreen(true);
-            yield return new WaitForSeconds(0.1f);
+            // Startup must keep progressing when a background transition pauses gameplay.
+            yield return new WaitForSecondsRealtime(0.1f);
 
             if (!isDataLoaded)
             {
@@ -79,32 +80,35 @@ public class GameManager : MonoBehaviour
                 PlayerDataManager.instance.LoadPlayerData();
                 isDataLoaded = true;
                 yield return null;
-                if (PlayerDataManager.instance.playerData.selectedQualitySettings < 1)
+                var data = PlayerDataManager.instance.playerData;
+                if (data.selectedQualitySettings < 1 || data.selectedQualitySettings > 3)
                 {
-                    DecideQualitySettings();
+                    data.selectedQualitySettings = SandstormCleanup.CityQuality.Recommended;
+                    PlayerDataManager.instance.SavePlayerData();
                     CallFireBase("AutoQlty_" + PlayerDataManager.instance.playerData.selectedQualitySettings.ToString());
                 }
                 SetGameQuality(PlayerDataManager.instance.playerData.selectedQualitySettings);
-                avlQualityStngs.value = (PlayerDataManager.instance.playerData.selectedQualitySettings - 1);
+                avlQualityStngs.SetValueWithoutNotify(PlayerDataManager.instance.playerData.selectedQualitySettings - 1);
                 LocalizationManager.instance.RegisterUIUpdateCallback(SetLocalizationDropdown);
                 LocalizationManager.instance.RegisterFailedCallback(OnLanguageFetchingFailed);
             }
             EnableLoadingScreen(true, "Loading Store Data");
 
             StoreManager.Instance.InitializeStore();
-        yield return new WaitForSeconds(0.75f);
+        yield return new WaitForSecondsRealtime(0.75f);
 
-        if (!AdsMediation.AdsMediationManager.instance.IsAdsInitialized())
+        var ads = AdsMediation.AdsMediationManager.instance;
+        if (ads && !ads.IsAdsInitialized())
         {
             EnableLoadingScreen(true, "Loading Game Ads..");
-            AdsMediation.AdsMediationManager.instance.InitializeMediationAds(0);
-            yield return new WaitForSeconds(1f);
+            ads.InitializeMediationAds(0);
+            yield return new WaitForSecondsRealtime(1f);
         }
-        if (!FirebaseManager.instance.isInitialized)
+        if (FirebaseManager.instance && !FirebaseManager.instance.isInitialized)
         {
             EnableLoadingScreen(true, "Connecting With Remote..");
             FirebaseManager.instance.InitializeFirebase();
-            yield return new WaitForSeconds(0.5f);
+            yield return new WaitForSecondsRealtime(0.5f);
         }
         if (!LocalizationManager.instance.IsLocalizationDataFethced())
             {
@@ -126,105 +130,23 @@ public class GameManager : MonoBehaviour
     public void OnChangeQualityFromInitialPanel(int _val)
     {
         UpdateQualitySettings(_val);
-        avlQualityStngs.value = _val;
+        avlQualityStngs.SetValueWithoutNotify(_val);
     }
     public void UpdateQualitySettings(int _val)
     {
+        if (_val < 0 || _val > 2) return;
         PlayerDataManager.instance.playerData.selectedQualitySettings = _val + 1;
         SetGameQuality(_val + 1);
+        PlayerDataManager.instance.SavePlayerData();
         CallFireBase("PlyrQlty_" + (_val + 1).ToString());
     }
-    void DecideQualitySettings()
-    {
-        // Check device performance and set quality level accordingly
-        //SystemInfo.processorFrequency < 2000 ||
-        //SystemInfo.processorFrequency < 3000 ||
-        //print("System Specifications------------------");
-        //print(SystemInfo.systemMemorySize);
-        //print(SystemInfo.graphicsMemorySize);
-#if UNITY_IPHONE
-        if (SystemInfo.systemMemorySize < 2000 || !IsGraphicsCapable())
-        {
-            PlayerDataManager.instance.playerData.selectedQualitySettings = 1;
-            // Low-end device
-        }
-        else if (SystemInfo.systemMemorySize < 2700 || !IsGraphicsCapable())
-        {
-            // Mid-range device
-            PlayerDataManager.instance.playerData.selectedQualitySettings = 2;
-        }
-        else
-        {
-            // High-end device
-            PlayerDataManager.instance.playerData.selectedQualitySettings = 3;
-        }
-        return;
-#endif
-
-
-        if ( SystemInfo.systemMemorySize < 2000 || !IsGraphicsCapable())
-        {
-            PlayerDataManager.instance.playerData.selectedQualitySettings = 1;
-            // Low-end device
-        }
-        else if ( SystemInfo.systemMemorySize < 4000 || !IsGraphicsCapable())
-        {
-            // Mid-range device
-            PlayerDataManager.instance.playerData.selectedQualitySettings = 2;
-        }
-        else
-        {
-            // High-end device
-            PlayerDataManager.instance.playerData.selectedQualitySettings = 3;
-        }
-    }
-
-    bool IsGraphicsCapable()
-    {
-        // Check if the graphics card supports necessary features (e.g., shaders, textures)
-
-#if UNITY_IPHONE
-        if (SystemInfo.graphicsMemorySize <= 512)
-        {
-            // Low GPU memory (less than 512 MB)
-            return false;
-        }
-        return true;
-
-#endif
-
-        if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.OpenGLES2)
-        {
-            // OpenGL ES 2.0 is typically used by low-end devices
-            return false;
-        }
-        if (SystemInfo.graphicsMemorySize <= 512)
-        {
-            // Low GPU memory (less than 512 MB)
-            return false;
-        }
-        //if (SystemInfo.graphicsShaderLevel < 30)
-        //{
-        //    // If the shader level is below 3.0 (directly associated with more modern GPUs)
-        //    return false;
-        //}
-
-        // If all checks pass, the graphics are considered capable
-        return true;
-    }
-
     void SetGameQuality(int _val)
     {
-        QualitySettings.SetQualityLevel(_val);  // 0 is typically the lowest quality
-        Debug.Log("Low quality settings applied.");
+        SandstormCleanup.CityQuality.ApplyRendering(_val);
         if (GameController.instance != null)
         {
             GameController.instance.UpdateGameQualitySettings(_val);
         }
-        //// Optionally, you can set specific settings for low quality
-        //QualitySettings.shadowCascades = 0;   // Disable shadows
-        //QualitySettings.masterTextureLimit = 3; // Reduce texture resolution
-        //QualitySettings.antiAliasing = 0; // Disable anti-aliasing
     }
     void InstanceCheck()
     {

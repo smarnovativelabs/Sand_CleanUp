@@ -16,7 +16,7 @@ namespace SandstormCleanup
         internal Mesh DisplayHead(int index)=>index==0?starter:index==1?wideHead:discHead;
         Vector3 starterPosition,starterLip;
         Quaternion starterRotation,starterLipRotation;
-        int equipped=-1;
+        int equipped=-1, audioTier=-1;
         const float ScoopInterval=.55f;
         float lastScoop=-1;
         public bool UsingShovel=>shovel && upgrades.VacuumTier==0;
@@ -93,6 +93,13 @@ namespace SandstormCleanup
         void Awake()=>campEnabled=MinerCamp.Active(this);
         bool Protected(Vector3 point)=>campEnabled && MinerCamp.Contains(point);
         public float RemovedLastStroke {get;private set;}
+        Material viewMaterial;
+        float blockedSince;
+        internal bool TooClose=>blockedSince>0 && Time.time-blockedSince>.75f;
+        void OnDestroy()
+        {
+            if(viewMaterial)Destroy(viewMaterial);
+        }
         SandVacuumEffects effects;
         internal void TipSand(Transform hinge,Vector3 destination)
         {
@@ -144,6 +151,16 @@ namespace SandstormCleanup
                 foreach(var c in truck.machine.GetComponentsInChildren<BoxCollider>())
                     if(c.isTrigger){intakeTray=c;break;}
             viewMesh=original.visual.GetComponent<MeshFilter>();
+            // The shelf and world props share the atlas. Only override the held mesh.
+            if(viewMesh && viewMesh.TryGetComponent<MeshRenderer>(out var renderer))
+            {
+                var shader=Resources.Load<Shader>("FirstPersonVacuum");
+                if(shader && shader.isSupported && renderer.sharedMaterial)
+                {
+                    viewMaterial=new Material(renderer.sharedMaterial){shader=shader,renderQueue=2010};
+                    renderer.sharedMaterial=viewMaterial;
+                }
+            }
             if(viewMesh && wideHead && discHead)
             {
                 starter=viewMesh.sharedMesh;
@@ -248,7 +265,7 @@ namespace SandstormCleanup
             raised=Mathf.MoveTowards(raised,target,Time.deltaTime*5f);
             float t=Mathf.SmoothStep(0,1,raised);
             var head=disc?Vector3.Lerp(new Vector3(.245f,-.32f,.92f),new Vector3(.207f,-.174f,.90f),t)
-                         :Vector3.Lerp(new Vector3(.145f,-.292f,.76f),new Vector3(.095f,-.19f,.75f),t);
+                         :Vector3.Lerp(new Vector3(.272f,-.245f,.80f),new Vector3(.21f,-.164f,.79f),t);
             var centre=disc?Vector3.down*1.15f:new Vector3(-.002f,0,1.327f);
             original.SetSandPose(head-rotation*Vector3.Scale(centre,original.visual.localScale),rotation);
         }
@@ -256,9 +273,16 @@ namespace SandstormCleanup
         {
             ShowBrush(brush.w!=0 && !original.player.input.Blocked && Time.timeScale>0 && original.visual.gameObject.activeInHierarchy);
             UpdateHead();
+            // Reuse the motor and pour loops with distinct tuning per head.
+            if(audioTier!=equipped)
+            {
+                audioTier=equipped;
+                original.SandMotorPitch=equipped==2?.89f:equipped==3?1.11f:1f;
+                if(dumpAudio)dumpAudio.pitch=equipped==2?1.09f:equipped==3?.90f:1f;
+            }
             if(dumpAudio && sandPour)
             {
-                bool pouring=State==Mode.Dumping && Time.timeScale>0;
+                bool pouring=State==Mode.Dumping && Time.timeScale>0 && !AudioListener.pause && CanEmAll.FactoryVacuumAudio.SoundEnabled;
                 if(pouring && !dumpAudio.isPlaying)dumpAudio.Play();
                 if(dumpAudio.isPlaying)
                 {
@@ -267,8 +291,10 @@ namespace SandstormCleanup
                     if(!pouring && dumpAudio.volume<=0)dumpAudio.Stop();
                 }
             }
+            effects.Wide=equipped==2;
+            effects.Airflow(effects.Wide && (State==Mode.Suction || State==Mode.Dumping),State==Mode.Dumping);
             if(!seal)return;
-            bool running=!UsingShovel && (State==Mode.Suction || State==Mode.Dumping);
+            bool running=!effects.Wide && !UsingShovel && (State==Mode.Suction || State==Mode.Dumping);
             if(running && ringsOutward!=(State==Mode.Dumping))
             {
                 // Clear the old stream before moving its local emitter.
@@ -281,6 +307,7 @@ namespace SandstormCleanup
         {
             brush=Vector4.zero;
             if(!effects)return;
+            if(Time.time>nextStroke+.15f || TankFull || original.player.input.Blocked)blockedSince=0;
             original.SandSuction=false;
             Target=null;
             BurialTarget=null;
@@ -394,6 +421,8 @@ namespace SandstormCleanup
             {
                 nextStroke=Time.time+.05f;
                 float mass=CleanAt(hit,(Locker?Locker.Power(Locker.Equipped):upgrades.tool.kilogramsPerSecond*upgrades.Stat(1))*.05f);
+                if(mass>.01f || hit.distance>1.15f)blockedSince=0;
+                else if(blockedSince==0)blockedSince=Time.time;
                 if(mass>0){effects.Collect(hit.point,hit.normal,Radius);Haptic();}
             }
             if(!TankFull&&Time.time<nextStroke&&RemovedLastStroke>0)
@@ -441,18 +470,31 @@ namespace SandstormCleanup
             // A vacuum stroke also lifts trapped sand from the same site footprint.
             // The main hit, stacked geometry and terrain share one tank and stroke budget.
             var job=campaign && campaign.HasPin?campaign.Active:null;
-            if(job && job.rule==ContractSite.Rule.Cleanup && !UsingShovel && amount<available && job.Contains(hit.point,.25f))
+            bool cleanup=job && job.rule==ContractSite.Rule.Cleanup && !UsingShovel && amount<available && job.Contains(hit.point,.25f);
+            // The exposed ramp can intercept the ray before the last strip of
+            // terrain sand. Keep both layers within the same local stroke budget.
+            bool ramp=surface && !UsingShovel && campaign && hit.point.z>=176 && hit.point.z<225 &&
+                (Mathf.Abs(hit.point.x+6.25f)<9 || (job && job.rule==ContractSite.Rule.Emblem && job.Contains(hit.point,Radius))) &&
+                (surface.id=="miner-Roads.003" || surface.id=="miner-tunnel-grass");
+            if(!burial && amount<available && (cleanup || ramp))
+                amount+=campaign.Terrain.Remove(hit.point,Radius,available-amount,false,axis);
+            if(cleanup)
             {
-                if(!burial)amount+=campaign.Terrain.Remove(hit.point,Radius,available-amount,false,axis);
                 if(amount<available)amount+=job.Sweep(hit.point,Radius,axis,available-amount);
-                if(amount<=0 && surface)
-                    amount=job.ExtractInside(surface,campaign.Terrain,original.player.view.transform.position,
-                        hit.point,Range,Radius,available);
+                if(surface && amount<available)
+                {
+                    // A thin coating can consume a fraction of every stroke while
+                    // keeping the buried plot inaccessible behind a shared wall.
+                    bool housing=job.Chapter>0 && campaign.IsHousing(surface);
+                    if(amount<=0 || (housing && job.LastPatch))
+                        amount+=job.ExtractInside(surface,campaign.Terrain,original.player.view.transform.position,
+                            hit.point,Range,Radius,available-amount,housing);
+                }
             }
             // At a seam the first collider can be a clean curb, hiding the
             // remaining coating on the adjacent post, wall or paving. Only
             // probe a small neighbourhood after the main stroke runs dry.
-            if(!UsingShovel && amount<=0 && available>0 && (surface || burial))
+            if(!UsingShovel && amount<=0 && available>0 && (surface || burial) && !(campaign && campaign.FinalPin))
             {
                 float reach=Mathf.Min(2.25f,Radius);
                 int count=Physics.OverlapSphereNonAlloc(hit.point,reach,seams,QueryMask,QueryTriggerInteraction.Ignore);
@@ -466,6 +508,8 @@ namespace SandstormCleanup
             }
             if(!UsingShovel && amount<available && campaign && campaign.FinalPin)
                 amount+=campaign.LiftResidue(original.player.view.transform.position,hit.point,Radius,available-amount);
+            if(cleanup && job.LastPatch && job.remaining<=2 && amount<available)
+                amount+=job.FinishTrace(campaign.Terrain,available-amount);
             Stored+=amount;RemovedLastStroke=amount;return amount;
         }
         public float Unload(float budget)
