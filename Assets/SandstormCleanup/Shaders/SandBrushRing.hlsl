@@ -1,10 +1,14 @@
 #ifndef SAND_BRUSH_RING_INCLUDED
 #define SAND_BRUSH_RING_INCLUDED
 float4 _MinerCampBounds;
+float4 _MinerApproachBounds;
 half DigAllowed(float3 world)
 {
-    return (_MinerCampBounds.w>0 && world.z>=_MinerCampBounds.z &&
-            world.x>=_MinerCampBounds.x && world.x<=_MinerCampBounds.y) ? 0.h : 1.h;
+    bool inCamp=_MinerCampBounds.w>0 && world.z>=_MinerCampBounds.z &&
+        world.x>=_MinerCampBounds.x && world.x<=_MinerCampBounds.y;
+    bool inApproach=_MinerApproachBounds.w>0 && world.z<_MinerApproachBounds.z &&
+        world.x>=_MinerApproachBounds.x && world.x<=_MinerApproachBounds.y;
+    return (inCamp && !inApproach) ? 0.h : 1.h;
 }
 // xyz is the brush centre. Signed squared radius, negative when full, zero when hidden.
 float4 _VacuumBrushAxis;

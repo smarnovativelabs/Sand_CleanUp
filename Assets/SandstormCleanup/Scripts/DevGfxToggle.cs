@@ -1,4 +1,4 @@
-// Development-build-only A/B switch for on-device GPU measurements. Compiled out of release builds.
+// Only the dedicated development device-test build opts into GPU measurements.
 // Write tokens into Application.persistentDataPath/dev_gfx.txt (Android: /sdcard/Android/data/<package>/files/),
 // e.g. "q=2 dust=on hdr=1". The file is polled once per second and changes apply live:
 //   q=1|2|3             sets the player's quality setting (Low/Medium/High); DustyWind follows it
@@ -11,7 +11,7 @@
 //   terrain=0|1         draws the burial terrain (collision and digging stay)
 //   city=0|1            draws the sand-surface buildings and ground (collision and digging stay)
 // Each second it also logs "[DevGfxTiming] gpu=.. cpu=.." (average ms) when the device reports frame timings.
-#if DEVELOPMENT_BUILD
+#if DEVELOPMENT_BUILD && SAND_DEVICE_TESTS
 using System.IO;
 using UnityEngine;
 using UnityEngine.Rendering;

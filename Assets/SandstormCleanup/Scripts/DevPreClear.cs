@@ -1,9 +1,9 @@
-// Development-build-only test shortcut. Compiled out of release builds (DEVELOPMENT_BUILD is not defined there).
+// Only the dedicated development device-test build opts into this shortcut.
 // Usage on device: put a file named dev_preclear.txt containing a target percent (e.g. "23") into
 // Application.persistentDataPath (Android: /sdcard/Android/data/<package>/files/), then open the city.
 // It clears Residential West's largest buried buildings (burial sand around them down to the ground, plus
 // their surface sand) until the district reaches the target, saves, and deletes the marker so it runs once.
-#if DEVELOPMENT_BUILD
+#if DEVELOPMENT_BUILD && SAND_DEVICE_TESTS
 using System.Collections;
 using System.IO;
 using System.Linq;

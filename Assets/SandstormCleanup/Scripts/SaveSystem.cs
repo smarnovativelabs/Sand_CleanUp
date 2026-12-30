@@ -7,7 +7,7 @@ namespace SandstormCleanup
     {
         [Serializable] public class SurfaceRecord {public string id,mask;}
         [Serializable] public class BinRecord {public string id;public float kilograms;}
-        [Serializable] public class Data {public int armoryVersion;public GunLocker.Record armory;public OutpostCampaign.Record campaign;public int lesson,findMask;public int version=1;public float coins,tank;public int[] levels;public Vector3 position;public SurfaceRecord[] surfaces;public DeepSandBurial.Snapshot burial;public BinRecord[] bins;public float truckCargo;public int truckState,truckLevel;public Vector3 truckPosition;}
+        [Serializable] public class Data {public OutpostTutorial.TreasureRecord treasure;public bool grassApproach;public int armoryVersion;public GunLocker.Record armory;public OutpostCampaign.Record campaign;public int lesson,findMask,toolTutorialMask;public int version=1;public float coins,tank;public int[] levels;public Vector3 position;public SurfaceRecord[] surfaces;public DeepSandBurial.Snapshot burial;public BinRecord[] bins;public float truckCargo;public int truckState,truckLevel;public Vector3 truckPosition;}
         public UnityEngine.Playables.PlayableDirector openingDirector;
         public SandSurface[] surfaces;
         public DeepSandBurial burial;
@@ -22,6 +22,14 @@ namespace SandstormCleanup
         public OutpostCampaign campaign;
         internal OutpostTutorial Tutorial {get;private set;}
         public RidgeOpening Opening { get; private set; }
+        internal int ToolTutorialMask {get;private set;}
+        internal void CompleteToolTutorial(int bit)
+        {
+            int next=ToolTutorialMask|bit;
+            if(next==ToolTutorialMask)return;
+            ToolTutorialMask=next;
+            SaveInBackground();
+        }
         public void PlayOpening()
         {
             if(!Opening && MinerCamp.Active(this)) Opening=RidgeOpening.Begin(this);
@@ -55,6 +63,15 @@ namespace SandstormCleanup
             }
             if(persistence)vacuum.autoVacuum=PlayerPrefs.GetInt(AutoVacuumKey,0)==1;
             bool arrival=Opening;
+            // Index the original terrain before the film moves it. Keep UI and gameplay
+            // disabled until the film finishes, without surveying the city on the handoff.
+            bool sitesPrepared=arrival && campaign && sceneTutorial && burial && MinerCamp.Active(this);
+            if(sitesPrepared)
+            {
+                campaign.PrepareSites(this);
+                foreach(var job in campaign.jobs)
+                    if(job.rule==ContractSite.Rule.Cleanup)job.Sample(burial);
+            }
             yield return null;
             if(arrival)
             {
@@ -68,7 +85,7 @@ namespace SandstormCleanup
                 Tutorial=sceneTutorial;
                 if(Tutorial)
                 {
-                    if(campaign)campaign.Initialize(this,Tutorial);
+                    if(campaign)campaign.Initialize(this,Tutorial,sitesPrepared);
                     Tutorial.Initialize(this);
                     if(campaign)campaign.Restore(null);
                 }
@@ -116,7 +133,8 @@ namespace SandstormCleanup
                 // Dispatch and pause can happen together. Never copy/encode the whole untouched city.
                 int count=0;
                 foreach(var surface in surfaces)if(surface.HasEdits)count++;
-                var data=new Data{armoryVersion=upgrades.locker?1:0,armory=upgrades.locker?upgrades.locker.Capture():null,campaign=campaign?campaign.Capture():null,lesson=Tutorial?Tutorial.Progress:0,findMask=Tutorial?Tutorial.Mask:0,coins=upgrades.wallet?0:upgrades.Coins,tank=vacuum.Stored,levels=(int[])upgrades.levels.Clone(),position=player.player.transform.position,surfaces=new SurfaceRecord[count]};
+                var data=new Data{grassApproach=true,armoryVersion=upgrades.locker?1:0,armory=upgrades.locker?upgrades.locker.Capture():null,campaign=campaign?campaign.Capture():null,lesson=Tutorial?Tutorial.Progress:0,findMask=Tutorial?Tutorial.Mask:0,toolTutorialMask=ToolTutorialMask,coins=upgrades.wallet?0:upgrades.Coins,tank=vacuum.Stored,levels=(int[])upgrades.levels.Clone(),position=player.player.transform.position,surfaces=new SurfaceRecord[count]};
+                if(Tutorial)data.treasure=Tutorial.TreasureState;
                 var job=new Job{data=data,ids=new string[count],masks=new byte[count][],path=FilePath,sequence=++nextSequence};
                 int index=0;
                 foreach(var surface in surfaces)
@@ -232,7 +250,7 @@ namespace SandstormCleanup
                     foreach(var record in data.surfaces)if(record.id!=null)masks[record.id]=record.mask;
                     foreach(var surface in surfaces)
                     {
-                        if(surface.id!=null && masks.TryGetValue(surface.id,out var mask))surface.Restore(mask);
+                        if(surface.id!=null && masks.TryGetValue(surface.id,out var mask))surface.Restore(mask,!data.grassApproach);
                         else surface.RestoreInitialMask();
                     }
                 }
@@ -255,8 +273,10 @@ namespace SandstormCleanup
                 }
                 if(Tutorial)
                 {
+                    Tutorial.RestoreTreasures(data.treasure);
                     Tutorial.Restore(data.lesson,data.findMask);
                 }
+                ToolTutorialMask=data.toolTutorialMask;
                 if(Tutorial && campaign)campaign.Restore(data.campaign);
                 if(campStart){player.Teleport(player.spawn);return;}
                 if(float.IsFinite(data.position.x)&&float.IsFinite(data.position.y)&&float.IsFinite(data.position.z)&&Mathf.Abs(data.position.x)<500&&Mathf.Abs(data.position.z)<500&&data.position.y>-5&&data.position.y<200)

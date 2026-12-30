@@ -203,7 +203,7 @@ namespace SandstormCleanup
                 foreach(var gate in job.requires)if(!gate.complete)state+=" "+gate.Code;
             Vector3 goal=job==Active?Target:job.zones.Length>0?job.zones[0].centre.position:save.vacuum.truck.machine.transform.position;
             float metres=Vector3.Distance(save.player.player.transform.position,goal);
-            status.text=$"{state}    /    {metres:N0} m    /    {(job.credited?0:job.reward):N0} coins";
+            status.text=$"{state}    /    {metres:N0} m    /    {(job.credited?0:RemainingAward(job)):N0} coins";
             brief.text=job.complete?Story(job):job.objective;
             if(job.NeedsWalkthrough)
                 brief.text=job.Code=="C3"?"Clear the bicycle parking area, then check the bikes on foot.":

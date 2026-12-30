@@ -78,6 +78,19 @@
  half3 sand=_SandColor.rgb*SAMPLE_TEXTURE2D(_DuneMap,sampler_DuneMap,TRANSFORM_TEX(sandPos,_DuneMap)).rgb;
  #endif
  half3 clean=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb*_BaseColor.rgb;
+ #if defined(_DUNE_SURFACE)
+ // The meadow atlas contains ochre marks even at zero coverage. Recover
+ // grass from the green channel, keeping the atlas grain and pale flowers.
+ // Fade the original marks with the live mask. Keep the authored atlas
+ // behind the outpost, outside the scanner and vacuum boundary.
+ half excess=max(0.0h,clean.r-.57h*clean.g);
+ half ochre=saturate(excess*24.0h)*saturate((clean.g-clean.b)*10.0h);
+ half grassLight=clean.g+.19h*excess;
+ half allowed=DigAllowed(i.positionWS);
+ amount*=allowed;
+ half cleared=allowed*saturate(1.0h-amount*4.0h);
+ clean=lerp(clean,grassLight*half3(.56h,1.0h,.225h),ochre*cleared);
+ #endif
  half3 albedo=lerp(clean,sand,smoothstep(0,1,amount));
  half3 n=NormalizeNormalPerPixel(i.normalWS);
  #if defined(_ROAD_BED)

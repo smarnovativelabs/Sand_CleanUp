@@ -5,7 +5,7 @@ namespace SandstormCleanup
     [DisallowMultipleComponent]
     public sealed class CityMusic : MonoBehaviour
     {
-        const float Volume = .18f;
+        const float Volume = .22f;
         AudioSource source;
         bool musicPreference;
         bool started;

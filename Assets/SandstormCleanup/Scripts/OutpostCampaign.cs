@@ -23,6 +23,7 @@ namespace SandstormCleanup
             public double directKg,truckKg;
             public bool reduced;
             public bool cityRewarded;
+            public int stagePayments;
             public bool ladderLearned;
         }
         public ContractSite[] jobs;
@@ -36,8 +37,8 @@ namespace SandstormCleanup
         internal bool LadderLearned;
         public bool Ready=>save && tutorial;
         public bool Completed(string key)=>Find(key)?.credited==true;
-        public bool WideAuthorized=>Completed("chapter_01.A8");
-        public bool DiscAuthorized=>Completed("chapter_03.C5");
+        public bool WideAuthorized=>save && save.upgrades.locker && save.upgrades.locker.Unlocked(1);
+        public bool DiscAuthorized=>save && save.upgrades.locker && save.upgrades.locker.Unlocked(2);
         public bool FreeCleaning
         {
             get
@@ -62,25 +63,29 @@ namespace SandstormCleanup
             foreach(var job in jobs)if(job.key==key)return job;
             return null;
         }
-        internal void Initialize(SaveSystem owner,OutpostTutorial source)
+        internal void PrepareSites(SaveSystem owner)
         {
-            save=owner;tutorial=source;
-            save.vacuum.campaign=this;
-            save.burial.Initialize();
+            owner.burial.Initialize();
             foreach(var job in jobs)
             {
                 job.Prepare();
                 if(job.rule==ContractSite.Rule.Cleanup || job.rule==ContractSite.Rule.Emblem)
-                    save.burial.RegisterRegion(job);
+                    owner.burial.RegisterRegion(job);
             }
-            foreach(var surface in save.surfaces)if(surface)surface.RegisterSites(jobs);
+            foreach(var surface in owner.surfaces)if(surface)surface.RegisterSites(jobs);
+        }
+        internal void Initialize(SaveSystem owner,OutpostTutorial source,bool sitesPrepared=false)
+        {
+            save=owner;tutorial=source;
+            save.vacuum.campaign=this;
+            if(!sitesPrepared)PrepareSites(owner);
             BindBoard();
         }
         internal Record Capture()
         {
             if(!Ready)return null;
             var result=new Record{siteVersion=1,tracked=Active?Active.key:null,jobs=new Entry[jobs.Length],
-                directKg=directKg,truckKg=truckKg,reduced=reducedMotion,cityRewarded=rewarded,ladderLearned=LadderLearned};
+                directKg=directKg,truckKg=truckKg,reduced=reducedMotion,cityRewarded=rewarded,stagePayments=this.stagePayments,ladderLearned=LadderLearned};
             for(int i=0;i<jobs.Length;i++)
             {
                 var j=jobs[i];
@@ -92,6 +97,14 @@ namespace SandstormCleanup
         {
             if(!Ready)return;
             ResetSurvey(record?.cityRewarded??false);
+            stagePayments=record?.stagePayments??0;
+            var receipts=save.upgrades.wallet?save.upgrades.wallet.playerData.restorationReceipts:null;
+            if(receipts!=null)
+            {
+                rewarded|=Array.IndexOf(receipts,CityReceipt)>=0;
+                for(int i=0;i<StageIds.Length;i++)
+                    if(Array.IndexOf(receipts,StageIds[i])>=0)stagePayments|=1<<i;
+            }
             LadderLearned=record?.ladderLearned??false;
             directKg=record?.directKg??0;
             truckKg=record?.truckKg??0;
@@ -163,6 +176,28 @@ namespace SandstormCleanup
                 w.sandDirectKg=directKg;w.sandTruckKg=truckKg;
             }
         }
+        static readonly string[] StageIds={"chapter_01.A8.half","city.E1","city.E2","city.E3","city.E4"};
+        int stagePayments;
+        bool PayStage(int index,int value,string title)
+        {
+            int bit=1<<index;
+            if((stagePayments&bit)!=0 || value<=0)return false;
+            stagePayments|=bit;
+            var wallet=save.upgrades.wallet;
+            if(wallet)
+            {
+                var data=wallet.playerData;
+                var ids=data.restorationReceipts??Array.Empty<string>();
+                if(Array.IndexOf(ids,StageIds[index])>=0)return false;
+                Array.Resize(ref ids,ids.Length+1);
+                ids[ids.Length-1]=StageIds[index];
+                data.restorationReceipts=ids;
+            }
+            save.upgrades.ChangeCoins(value);
+            message.text=$"{title}   /   +{value:N0} coins";
+            receiptSeconds=3.5f;
+            return true;
+        }
         internal void Tick(Vector3 player)
         {
             if(!InCampaign)return;
@@ -180,6 +215,8 @@ namespace SandstormCleanup
                     gun.Stored+=Active.FinishTrace(save.burial,gun.Capacity-gun.Stored);
                     Active.Sample(save.burial,player);
                 }
+                if(!Active.credited && Active.Code=="A8" && Active.remaining>0 && Active.Cleared>=.5f &&
+                    PayStage(0,Active.reward/2,"A8   /   50% cleared"))save.SaveInBackground();
                 if(Active.remaining==0)
                 {
                     if(!Active.NeedsWalkthrough)Complete();
@@ -269,6 +306,8 @@ namespace SandstormCleanup
             }
             Complete();
         }
+        int RemainingAward(ContractSite job) =>
+            job.Code=="A8" && (stagePayments&1)!=0 ? job.reward-job.reward/2 : job.reward;
         void Complete()
         {
             var job=Active;
@@ -291,11 +330,12 @@ namespace SandstormCleanup
                     w.restorationReceipts=ids;
                 }
             }
-            if(!paid)save.upgrades.ChangeCoins(job.reward);
+            int balance=RemainingAward(job);
+            if(!paid)save.upgrades.ChangeCoins(balance);
             Active=NextAvailable();
             if(job.rule==ContractSite.Rule.Emblem)tutorial.FinishFirst();
             if(Active)RefreshTarget(save.player.player.view.transform.position);
-            Celebrate(job,paid?0:job.reward);
+            Celebrate(job,paid?0:balance);
             if(job.presentation)
                 tutorial.MissionLine(job.presentation.Ending((tutorial.Mask&(1<<14))!=0),true);
             if(Active && Active.presentation)tutorial.MissionLine(Active.presentation.briefing);

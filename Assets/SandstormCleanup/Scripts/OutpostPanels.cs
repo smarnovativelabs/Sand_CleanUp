@@ -37,7 +37,7 @@ namespace SandstormCleanup
         [SerializeField] TMP_Text siteHeading;
         bool CanInspect=>siteView && save.campaign && (save.campaign.HasPin || touring && tourIndex==3) && save.campaign.Active && save.campaign.Active.miniature;
         [Header("First visit • table briefing")]
-        [SerializeField,TextArea] string equipmentIntro="Collect Standard here after accepting A1. Unlock Wide and Disc later.";
+        [SerializeField,TextArea] string equipmentIntro="Collect Standard here after accepting A1. Clean sand to unlock Wide and Disc.";
         [SerializeField,TextArea] string archiveIntro="Recover 12 artifacts buried in the city. Each one will appear here and tell part of the city's story.";
         [SerializeField,TextArea] string collectionIntro="Uncover over 70% to automatically collect each of the 18 collectables here.";
         bool touring;
@@ -48,6 +48,16 @@ namespace SandstormCleanup
         TMP_Text boardLabel;
         string boardTitle;
         Transform dragHint;
+        Vector2 headingWithHint;
+        TextAlignmentOptions headingAlignment;
+
+        void SetSiteHint(bool visible)
+        {
+            if(!dragHint)return;
+            dragHint.gameObject.SetActive(visible);
+            siteHeading.rectTransform.anchoredPosition=visible?headingWithHint:Vector2.zero;
+            siteHeading.alignment=visible?headingAlignment:TextAlignmentOptions.Center;
+        }
         void BeginTour()
         {
             ClearMissionRadio();
@@ -68,7 +78,7 @@ namespace SandstormCleanup
             Highlight(siteBoard,true);
             countdown=BriefingSeconds;
             boardLabel.text=task?"Accept":"Next (3)";
-            if(dragHint)dragHint.gameObject.SetActive(task);
+            SetSiteHint(task);
             siteHeading.text=tourIndex switch {0=>"Vacuum guns",1=>"Artifacts",2=>"Collectables",_=>"A1   /   "+save.campaign.Active.title};
             dialogue.text=tourIndex switch {0=>equipmentIntro,1=>archiveIntro,2=>collectionIntro,_=>digText};
             if(radioName)radioName.text="MARA";
@@ -112,6 +122,8 @@ namespace SandstormCleanup
         {
             bool tableRequest=title=="Inspect site" || title=="City map" || title=="Mission board";
             if(tableRequest && !AtTable)return;
+            ClearCupboardHover();
+            lastShelfItem=-1;
             page=tableRequest?(FirstFinished && save.campaign?"Mission board":"City map"):title;
             save.player.player.input.ResetTouch();
             save.player.player.input.Blocked=true;
@@ -131,6 +143,7 @@ namespace SandstormCleanup
                 foreach(var key in closeKeys)key.transform.parent.gameObject.SetActive(false);
                 save.campaign.OpenBoard();
             }
+            else if(title=="Treasure")DrawTreasure();
             else Draw();
         }
         internal void EquippedGun(string label)
@@ -166,13 +179,16 @@ namespace SandstormCleanup
         }
         void Close()
         {
+            if(treasureOpen){CollectTreasure(false);return;}
             ClearGunHighlight();
+            RefreshGunRack();
+            RefreshShelves();
             if(touring)
             {
                 touring=false;
                 Highlight(siteBoard,false);
                 boardLabel.text=boardTitle;
-                if(dragHint)dragHint.gameObject.SetActive(true);
+                SetSiteHint(true);
                 repeat.gameObject.SetActive(true);
                 captions.gameObject.SetActive(false);
                 siteClose.gameObject.SetActive(true);
@@ -191,15 +207,39 @@ namespace SandstormCleanup
         [SerializeField] Button confirm,back,credit,rotate,home,locate,accept,track;
         [SerializeField] TMP_Text gunInfo,equipped,detailTitle,detailBody,mapPrompt;
         [SerializeField,TextArea] string[] gunDescriptions,mapInstructions;
-        int selected;
+        int selected,lastShelfItem=-1;
         bool showingCredit;
+        struct ShelfLayout { public int item; public Vector2 pos,size; }
+        readonly System.Collections.Generic.List<ShelfLayout> artifactLayout=new(),collectableLayout=new();
+        TMP_Text artifactsPrompt,collectablesPrompt;
+        GameObject artifactsLegend,collectablesLegend;
+        string artifactsDefaultPrompt,collectablesDefaultPrompt;
+        void CacheShelfLayout(RectTransform panelRoot,bool isArtifact,System.Collections.Generic.List<ShelfLayout> target,
+            out TMP_Text prompt,out string defaultPrompt,out GameObject legend)
+        {
+            target.Clear();
+            prompt=panelRoot && panelRoot.childCount>3?panelRoot.GetChild(3).GetComponent<TMP_Text>():null;
+            defaultPrompt=prompt?prompt.text:"";
+            legend=panelRoot && panelRoot.childCount>4?panelRoot.GetChild(4).gameObject:null;
+            for(int i=0;i<slots.Length;i++)
+            {
+                if(!slots[i] || items[i].code.StartsWith("AR")!=isArtifact)continue;
+                var rt=(RectTransform)slots[i].transform;
+                target.Add(new ShelfLayout{item=i,pos=rt.anchoredPosition,size=rt.sizeDelta});
+            }
+            target.Sort((a,b)=>slots[a.item].transform.GetSiblingIndex().CompareTo(slots[b.item].transform.GetSiblingIndex()));
+        }
         void BindUI()
         {
+            CacheShelfLayout(artifacts,true,artifactLayout,out artifactsPrompt,out artifactsDefaultPrompt,out artifactsLegend);
+            CacheShelfLayout(collectables,false,collectableLayout,out collectablesPrompt,out collectablesDefaultPrompt,out collectablesLegend);
             if(siteView)
             {
                 boardLabel=siteBoard.GetComponentInChildren<TMP_Text>(true);
                 boardTitle=boardLabel.text;
                 dragHint=siteHeading.transform.parent.Find("Touch hint");
+                headingWithHint=siteHeading.rectTransform.anchoredPosition;
+                headingAlignment=siteHeading.alignment;
                 siteView.gameObject.SetActive(false);
                 siteClose.onClick.AddListener(Close);
                 siteBoard.onClick.AddListener(()=>{
@@ -256,22 +296,26 @@ namespace SandstormCleanup
                 index>=0?detail:page=="Artifacts"?artifacts:collectables;
             foreach(var key in closeKeys)key.transform.parent.gameObject.SetActive(key.transform.parent==active);
             back.gameObject.SetActive(!fieldReview);
-            Review(active==detail?index:-1);
             if(active==equipment)
             {
-                HighlightGun(Mathf.Max(0,index));
-                for(int i=0;i<gunKeys.Length;i++)Highlight(gunKeys[i],i==Mathf.Max(0,index));
+                int gun=index>=0?index:(issued && save.upgrades.locker?save.upgrades.locker.Equipped:0);
+                selected=gun;
+                RefreshGunRack(gun+1);
+                ReviewGun(gun);
+                HighlightGun(gun);
+                for(int i=0;i<gunKeys.Length;i++)SandHudArt.SetTab(gunKeys[i].image,i==gun,selectedButton,idleButton);
                 if(save.upgrades.locker)
                 {
-                    save.upgrades.locker.InspectShelf(Mathf.Max(0,index),stage==Stage.Issue,issued);
+                    save.upgrades.locker.InspectShelf(gun,stage==Stage.Issue,issued);
                     return;
                 }
-                gunInfo.text=gunDescriptions[index+1];
-                confirm.gameObject.SetActive(index==0 && stage==Stage.Issue);
+                gunInfo.text=gun+1<gunDescriptions.Length?gunDescriptions[gun+1]:gunDescriptions[0];
+                confirm.gameObject.SetActive(gun==0 && stage==Stage.Issue);
                 equipped.text=issued?"Equipped   /   "+gunKeys[save.upgrades.VacuumTier-1].GetComponentInChildren<TMP_Text>().text:"";
             }
             else if(active==map)
             {
+                HideReview();
                 int message=stage switch {
                     Stage.Issue=>0, Stage.Archives or Stage.Keepsakes=>1, Stage.Rotate=>2, Stage.Base=>3,
                     Stage.Ramp=>4, Stage.Accept or Stage.Dig=>5,_=>6};
@@ -286,17 +330,50 @@ namespace SandstormCleanup
             }
             else if(active==detail)
             {
+                lastShelfItem=index;
+                RefreshShelves(fieldReview?-1:index);
+                Review(index);
                 var item=items[index];
                 detailTitle.text=item.label;
                 detailBody.text=credits?item.credit:item.hint+"\n\n"+(Found(index)?item.memory:
                     "Clear over 70% of the sand covering the item to recover it automatically.");
                 credit.GetComponentInChildren<TMP_Text>().text=credits?"Details":"Model credit";
             }
-            else for(int i=0;i<slots.Length;i++)
+            else
             {
-                var item=items[i];
-                slots[i].GetComponentInChildren<TMP_Text>(true).text=item.label+(Found(i)?"  +":"");
-                Highlight(slots[i],Found(i)||i==0 && stage==Stage.Archives||i==14 && stage==Stage.Keepsakes);
+                bool isArtifact=active==artifacts;
+                var layout=isArtifact?artifactLayout:collectableLayout;
+                int firstRecovered=-1,previewItem=-1,visible=0;
+                for(int k=0;k<layout.Count;k++)
+                {
+                    int idx=layout[k].item;
+                    bool recovered=Found(idx);
+                    slots[idx].gameObject.SetActive(recovered);
+                    if(!recovered)continue;
+                    if(firstRecovered<0)firstRecovered=idx;
+                    if(idx==lastShelfItem)previewItem=idx;
+                    var rt=(RectTransform)slots[idx].transform;
+                    rt.anchoredPosition=layout[visible].pos;
+                    rt.sizeDelta=layout[visible].size;
+                    slots[idx].GetComponentInChildren<TMP_Text>(true).text=items[idx].label+"  +";
+                    visible++;
+                }
+                if(previewItem<0)previewItem=firstRecovered;
+                for(int k=0;k<layout.Count;k++)
+                {
+                    int idx=layout[k].item;
+                    if(Found(idx))Highlight(slots[idx],idx==previewItem);
+                }
+                var prompt=isArtifact?artifactsPrompt:collectablesPrompt;
+                string defPrompt=isArtifact?artifactsDefaultPrompt:collectablesDefaultPrompt;
+                var legend=isArtifact?artifactsLegend:collectablesLegend;
+                if(prompt)prompt.text=visible>0?defPrompt:
+                    (isArtifact?"No artifacts recovered yet.\nClear buried finds in the city to unlock them."
+                               :"No collectables recovered yet.\nClear buried finds in the city to unlock them.");
+                if(legend)legend.SetActive(visible>0);
+                RefreshShelves(previewItem);
+                if(previewItem>=0)Review(previewItem);
+                else HideReview();
             }
         }
     }

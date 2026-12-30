@@ -32,7 +32,7 @@ namespace SandstormCleanup
         public DustBudget high=new DustBudget(1,.35f,1);
         /// <summary>Applied level: 1 Low, 2 Medium, 3 High.</summary>
         public int Level{get;private set;}
-        float emissionScale=1;
+        float emissionScale=1, nextGustUpdate;
         readonly System.Collections.Generic.List<ParticleSystem> windLayers=new System.Collections.Generic.List<ParticleSystem>();
         // Authored values of each wind layer, so quality can be switched both ways at runtime.
         readonly System.Collections.Generic.List<(int max,float rate,Color color,float size)> windDefaults=new System.Collections.Generic.List<(int,float,Color,float)>();
@@ -230,6 +230,8 @@ namespace SandstormCleanup
             if(dust&&CityQuality.Level!=Level)ApplyLevel(CityQuality.Level);
             Vector3 wind=direction.sqrMagnitude>.001f?direction.normalized:Vector3.right;
             if(follow)transform.position=follow.position+Vector3.up*1.5f-wind*14;
+            if(Time.time < nextGustUpdate) return;
+            nextGustUpdate=Time.time+.1f;
             // Slow gusts alter existing particles as well as emission, without burst spawning.
             float gust=.7f+.3f*Mathf.PerlinNoise(Time.time*.09f,4.2f);
             float strength=Mathf.Clamp01(stormStrength)*gust;

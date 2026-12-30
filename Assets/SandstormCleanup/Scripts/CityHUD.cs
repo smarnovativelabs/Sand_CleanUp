@@ -1,9 +1,13 @@
+#if UNITY_EDITOR || (DEVELOPMENT_BUILD && SAND_DEVICE_TESTS)
+#define SAND_AD_TIMER_PREVIEW
+#endif
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using TMPro;
+using AdsMediation;
 using CanEmAll;
 using static SandstormCleanup.SandHudArt;
 
@@ -26,6 +30,19 @@ namespace SandstormCleanup
         internal static readonly Vector2 TL=new(0,1), TR=Vector2.one, BR=new(1,0), BL=Vector2.zero,
             Bottom=new(.5f,0), Top=new(.5f,1), Center=new(.5f,.5f);
         static readonly Sprite[] cells=new Sprite[40];
+        internal static TMP_Text SetTab(Image frame,bool selected,Sprite gold,Sprite brown)
+        {
+            // Compensate for different nine-slice borders in the two source sprites.
+            if(gold && brown)
+            {
+                frame.sprite=selected?gold:brown;
+                frame.pixelsPerUnitMultiplier=(selected?1650f:990f)/Mathf.Max(1f,frame.rectTransform.rect.height);
+                frame.color=Color.white;
+            }
+            var label=frame.GetComponentInChildren<TMP_Text>(true);
+            label.color=selected?new Color32(56,25,3,255):new Color32(255,242,222,255);
+            return label;
+        }
         internal static Sprite Art(Glyph id)
         {
             if(!cells[(int)id])
@@ -100,7 +117,7 @@ namespace SandstormCleanup
             // Scan and dispatch have dedicated artwork in the authored HUD.
             if((icon==Glyph.Scan || icon==Glyph.Truck) && b.image.sprite!=Art(Glyph.Active) && b.image.sprite!=Art(Glyph.Teal))
             {
-                b.image.color=active?Mint:Color.white;
+                b.image.color=active?new Color32(255,203,95,255):Color.white;
                 return;
             }
             b.image.sprite=Art(active?Glyph.Active:Glyph.Teal);
@@ -119,15 +136,15 @@ namespace SandstormCleanup
         public VacuumGun vacuum;
         public SaveSystem save;
         [SerializeField] TMP_Text status,details,coins,prompt,ladderHint,truckLabel,workshopCoins,pauseInfo;
+        internal RectTransform CoinTarget=>coins.transform.parent.Find("Coin") as RectTransform ?? coins.rectTransform;
         [SerializeField] TMP_Text pauseCoins;
         float displayedPauseCoins;
         internal bool IsPaused => paused;
         [SerializeField] Button replayOpening;
         [SerializeField] Image tank,progress;
         [SerializeField] Button sendTruck,autoKey,ladderKey;
-        [SerializeField] Sprite truckGuideFrame,truckGuideIcon;
+        [SerializeField] Sprite truckGuideFrame,truckGuideIcon,toolGuideSprite;
         [SerializeField] Sprite autoOffSprite,autoOnSprite,ladderPlaceSprite,ladderPlacedSprite;
-        RawImage mountArrows;
         [SerializeField] GameObject panel,pausePanel;
         [SerializeField] GameplayStore store;
         [SerializeField] SandSurveyUI survey;
@@ -138,20 +155,34 @@ namespace SandstormCleanup
         [SerializeField] RectTransform safe,hud;
         internal RectTransform Controls=>hud;
         Rect lastSafe;
+        Vector2 lastHudArea;
         bool tankHasBadge;
+        [SerializeField] TMP_Text tankMode,tripState;
+        [SerializeField] Image tripLight,autoIcon,ladderIcon;
         RectTransform truckGuide,truckArrow;
-        Button returnKey;
-        Button CreateReturnButton()
+        enum HandPrompt { None, HoldButton, TapButton, JoystickDrag, LookSwipe }
+        [SerializeField] Button baseKey,returnKey;
+        Button toolKey;
+        RectTransform joystickRect,toolGuidePanel;
+        [SerializeField] Image moveArea;
+        TMP_Text toolGuideTitle,toolGuideBody;
+        Image toolHandPointer,toolPressRing;
+        UnityEngine.UI.Outline toolButtonHighlight;
+        Graphic highlightedGraphic;
+        bool toolTutorialArmed,holdReadyToComplete,dumpTutorialPending,dumpingForTutorial;
+        float holdElapsed,autoTutorialElapsed,autoPauseUntil,dumpElapsed,feedbackUntil;
+        string feedbackTitle,feedbackBody;
+        const int TutHoldBit=1,TutAutoBit=2,TutDumpBit=4;
+        readonly Vector3[] tutCorners=new Vector3[4];
+        void RefreshReturnButtons()
         {
-            var plate=Plate(hud,"Return to site",TL,149,-263,236,64);
-            var button=plate.gameObject.AddComponent<Button>();
-            button.targetGraphic=plate.GetComponent<Image>();
-            button.targetGraphic.raycastTarget=true;
-            button.navigation=new Navigation{mode=Navigation.Mode.None};
-            button.onClick.AddListener(save.player.ReturnToSite);
-            Caption(plate,"Return to site",Center,0,0,212,46,23,Amber);
-            plate.gameObject.SetActive(false);
-            return button;
+            if(!returnKey)return;
+            var campaign=save.campaign;
+            bool site=vacuum.truck && campaign &&
+                ((campaign.Ready && campaign.HasPin && campaign.Active) || campaign.FinalPending) &&
+                !InputState.Blocked && save.player.CanReturn;
+            if(baseKey && baseKey.gameObject.activeSelf==site)baseKey.gameObject.SetActive(!site);
+            if(returnKey.gameObject.activeSelf!=site)returnKey.gameObject.SetActive(site);
         }
         Image ladderPlate;
         float ladderIntroUntil;
@@ -159,8 +190,19 @@ namespace SandstormCleanup
         TMP_Text guideDistance;
         int lastMetres=-1;
         Camera guideCamera;
-        float nextRefresh,oldScale;
-        bool paused,oldAudio,oldBlock,oldMounted;
+        float nextRefresh,oldScale,adsTimer;
+#if SAND_AD_TIMER_PREVIEW
+        [SerializeField, Tooltip("Show the interstitial timer for testing.")]
+        bool showAdTimerForTesting=false;
+        TMP_Text adTimerLabel;
+        int adSecondsLeft, lastAdSeconds=int.MinValue;
+#endif
+        bool paused,oldAudio,oldBlock,oldMounted,oldHudVisible;
+        [SerializeField] GameObject adCountdownOverlay;
+        [SerializeField] TMP_Text adCountdownText;
+        CitySuctionButton suctionButton;
+        bool adInputLocked, blockedBeforeAd;
+        int displayedAdCountdown;
         FactoryInput InputState=>vacuum.original.player.input;
 
         void Start()
@@ -169,14 +211,20 @@ namespace SandstormCleanup
             if(!FindFirstObjectByType<EventSystem>())new GameObject("City Event System",typeof(EventSystem),typeof(InputSystemUIInputModule));
             // Older sample scenes have no authored canvas.
             if(!safe)BuildLayout();
-            // Keep the two-line climbing hint above the ladder, inside the safe area.
-            ladderHint.rectTransform.anchoredPosition=new Vector2(184,382);
-            ladderHint.rectTransform.sizeDelta=new Vector2(312,66);
-            var backing=Box(ladderHint.transform.parent,"Ladder guidance",BL,184,382,332,76);
+            // Share the button's anchor so the gap stays fixed as the safe area changes.
+            var keyRect=(RectTransform)ladderKey.transform;
+            var hintRect=ladderHint.rectTransform;
+            const float hintWidth=332f, gap=14f;
+            var hintCenter=keyRect.anchoredPosition+new Vector2(keyRect.rect.xMax+gap+hintWidth*.5f,keyRect.rect.center.y);
+            hintRect.anchorMin=hintRect.anchorMax=keyRect.anchorMin;
+            hintRect.pivot=Center;
+            hintRect.anchoredPosition=hintCenter;
+            hintRect.sizeDelta=new Vector2(hintWidth-20,66);
+            var backing=Box(hintRect.parent,"Ladder guidance",keyRect.anchorMin,hintCenter.x,hintCenter.y,hintWidth,76);
             backing.SetSiblingIndex(ladderHint.transform.GetSiblingIndex());
             ladderPlate=backing.gameObject.AddComponent<Image>();
             ladderPlate.raycastTarget=false;
-            ladderPlate.color=new Color(.015f,.075f,.115f,.92f);
+            ladderPlate.color=new Color(.19f,.095f,.04f,.92f);
             ladderPlate.enabled=false;
             ladderHint.raycastTarget=false;
             ladderHint.textWrappingMode=TextWrappingModes.Normal;
@@ -202,11 +250,46 @@ namespace SandstormCleanup
             hud.gameObject.SetActive(true);
             panel.SetActive(false);
             pausePanel.SetActive(false);
+            if(adCountdownOverlay)adCountdownOverlay.SetActive(false);
+            var suctionBtn=GetComponentInChildren<CitySuctionButton>(true);
+            if(!suctionBtn && hud)
+            {
+                var toolNode=hud.Find("Tool");
+                if(toolNode)suctionBtn=toolNode.GetComponent<CitySuctionButton>();
+            }
+            suctionButton=suctionBtn;
+            toolKey=suctionBtn?suctionBtn.GetComponent<Button>():null;
+            if(hud)joystickRect=hud.Find("Move joystick") as RectTransform;
+            if(joystickRect && joystickRect.TryGetComponent<FactoryTouchArea>(out var stick))
+            {
+                // Preserve the authored touch zone. Only generated HUDs need a fallback.
+                if(!moveArea)
+                {
+                    var zone=Stretch(hud,"Drag to move");
+                    zone.anchorMax=new Vector2(.5f,1);
+                    zone.SetSiblingIndex(lookImage.transform.GetSiblingIndex()+1);
+                    moveArea=zone.gameObject.AddComponent<Image>();
+                    moveArea.color=Color.clear;
+                    zone.gameObject.AddComponent<FloatingMoveArea>().stick=stick;
+                }
+                moveArea.raycastTarget=InputState.UseTouchControls;
+                joystickRect.GetComponent<Image>().raycastTarget=!InputState.UseTouchControls;
+            }
             lookImage.raycastTarget=InputState.UseTouchControls;
             survey.Initialize(save,vacuum);
             if(vacuum.truck)
             {
-                returnKey=CreateReturnButton();
+                if(!returnKey && baseKey)
+                {
+                    returnKey=Key(hud,"Return to site",Glyph.City,TR,-299,-55,76,null);
+                    returnKey.gameObject.SetActive(false);
+                }
+                if(returnKey)
+                {
+                    returnKey.onClick.AddListener(save.player.ReturnToSite);
+                    returnKey.onClick.AddListener(RefreshReturnButtons);
+                }
+                if(baseKey)baseKey.onClick.AddListener(RefreshReturnButtons);
                 guideCamera=vacuum.original.player.view.GetComponent<Camera>();
                 if(!guideCamera)guideCamera=Camera.main;
                 truckGuide=Box(hud,"Full tank - dumper",Center,0,0,84,84);
@@ -257,7 +340,7 @@ namespace SandstormCleanup
             Key(hud,"Workshop",Glyph.Upgrade,TR,-137,-55,76,TogglePanel);
             survey=gameObject.AddComponent<SandSurveyUI>();
             Key(hud,"Map",Glyph.Map,TR,-218,-55,76,survey.ToggleMap);
-            if(save.burial)Key(hud,"Camp",Glyph.Tent,TR,-299,-55,76,save.player.ReturnToCamp);
+            if(save.burial)baseKey=Key(hud,"Return to base",Glyph.Tent,TR,-299,-55,76,save.player.ReturnToCamp);
             var scan=Key(hud,"Scan",Glyph.Scan,TR,-56,-141,74,survey.Highlight);
             autoKey=Key(hud,"Auto",Glyph.Manual,TR,-56,-225,74,ToggleAuto);
             var stick=Box(hud,"Move joystick",BL,137,130,188,188);
@@ -351,31 +434,13 @@ namespace SandstormCleanup
         {
             save.SetAutoVacuum(!vacuum.autoVacuum);
             FactoryUIAudio.Switch(vacuum.autoVacuum);
+            OnAutoButtonToggled();
             Refresh();
         }
         public void UseLadder()
         {
             save.player.Ladder.Use();
             RefreshLadder();
-        }
-
-        // The supplied 584 x 560 tile has down chevrons. Mirror just that inset
-        // for Mount, keeping the stairway and the metal frame upright.
-        void CreateMountArrows()
-        {
-            var tile=ladderPlacedSprite.rect;
-            var texture=ladderPlacedSprite.texture;
-            var inset=Rect.MinMaxRect(397f/584,220f/560,501f/584,360f/560);
-            var rect=Stretch(ladderKey.transform,"Mount chevrons");
-            float height=tile.height/tile.width;
-            rect.anchorMin=new Vector2(inset.xMin,.5f+(inset.yMin-.5f)*height);
-            rect.anchorMax=new Vector2(inset.xMax,.5f+(inset.yMax-.5f)*height);
-            mountArrows=rect.gameObject.AddComponent<RawImage>();
-            mountArrows.raycastTarget=false;
-            mountArrows.texture=texture;
-            mountArrows.uvRect=new Rect((tile.x+tile.width*inset.xMin)/texture.width,
-                (tile.y+tile.height*inset.yMax)/texture.height,
-                tile.width*inset.width/texture.width,-tile.height*inset.height/texture.height);
         }
 
         internal Vector2 AvoidLadderHint(Vector2 position)
@@ -391,7 +456,8 @@ namespace SandstormCleanup
         }
         public void OpenPauseStore()
         {
-            if(paused && store)store.Open();
+            // The gameplay cart and the pause menu share this scene binding.
+            if(store)store.Open();
         }
         public void OpenPauseSettings()
         {
@@ -426,16 +492,21 @@ namespace SandstormCleanup
         }
         public void Pause()
         {
-            if(paused || Time.timeScale<=0)return;
+            if(adInputLocked || paused || Time.timeScale<=0)return;
+            PauseGameplay();
+            RefreshPauseInfo();
+            pausePanel.SetActive(true);
+        }
+        internal void PauseGameplay()
+        {
             paused=true;
             oldScale=Time.timeScale;oldAudio=AudioListener.pause;
             oldBlock=InputState.Blocked;oldMounted=InputState.LadderMounted;
             InputState.Blocked=true;InputState.LadderMounted=false;InputState.ResetTouch();
             Time.timeScale=0;AudioListener.pause=true;
             Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
+            oldHudVisible=hud.gameObject.activeSelf;
             hud.gameObject.SetActive(false);
-            RefreshPauseInfo();
-            pausePanel.SetActive(true);
         }
         public void Resume()
         {
@@ -446,9 +517,17 @@ namespace SandstormCleanup
                 InputState.ResetTouch();InputState.Blocked=oldBlock;InputState.LadderMounted=oldMounted;
             }
             if(pausePanel)pausePanel.SetActive(false);
-            if(hud)hud.gameObject.SetActive(true);
+            if(hud)hud.gameObject.SetActive(oldHudVisible);
         }
         void LateUpdate()
+        {
+#if SAND_AD_TIMER_PREVIEW
+            UpdateAdTimerLabel();
+#endif
+            UpdateTruckGuide();
+            UpdateToolTutorial();
+        }
+        void UpdateTruckGuide()
         {
             if(!truckGuide)return;
             var truck=vacuum.truck;
@@ -496,13 +575,205 @@ namespace SandstormCleanup
                 lastMetres=metres;
             }
         }
-        void OnDisable(){if(paused)Resume();}
+        void OnEnable()
+        {
+            AdsMediationManager.OnInterstitialTriggered+=ResetAdsTimer;
+            AdsMediationManager.OnRewardedVideoCompleted+=ResetAdsTimer;
+        }
+        void OnDisable()
+        {
+#if SAND_AD_TIMER_PREVIEW
+            if(adTimerLabel)adTimerLabel.transform.parent.gameObject.SetActive(false);
+#endif
+            AdsMediationManager.OnInterstitialTriggered-=ResetAdsTimer;
+            AdsMediationManager.OnRewardedVideoCompleted-=ResetAdsTimer;
+            SetAdInputLock(false);
+            SetAdCountdown(0);
+            ClearToolTutorialVisuals();
+            if(paused)Resume();
+        }
+        void OnDestroy()
+        {
+            if(adCountdownOverlay)Destroy(adCountdownOverlay);
+            ClearToolTutorialVisuals();
+            if(toolGuidePanel)Destroy(toolGuidePanel.gameObject);
+            if(toolPressRing)Destroy(toolPressRing.gameObject);
+            if(toolHandPointer)Destroy(toolHandPointer.gameObject);
+        }
+        public void ResetAdsTimer()
+        {
+            adsTimer=0f;
+#if SAND_AD_TIMER_PREVIEW
+            adSecondsLeft=-1;
+#endif
+            SetAdCountdown(0);
+        }
+        void SetAdInputLock(bool locked)
+        {
+            if(adInputLocked==locked)return;
+            adInputLocked=locked;
+            if(!vacuum || !vacuum.original || !vacuum.original.player || !InputState)return;
+            if(locked)
+            {
+                blockedBeforeAd=InputState.Blocked;
+                InputState.Blocked=true;
+                vacuum.CancelToolInput();
+                // Release existing pointer captures and reset pressed button visuals.
+                if(hud && hud.gameObject.activeSelf)
+                {
+                    hud.gameObject.SetActive(false);
+                    hud.gameObject.SetActive(true);
+                }
+                if(EventSystem.current)EventSystem.current.SetSelectedGameObject(null);
+            }
+            else InputState.Blocked=blockedBeforeAd;
+            InputState.ResetTouch();
+        }
+        void SetAdCountdown(int countdown)
+        {
+            var ads=AdsMediationManager.instance;
+            bool showing=adInputLocked && ads && ads.IsInterstitialShowing;
+            SetAdInputLock(showing || countdown==1);
+            if(countdown<=0)
+            {
+                if(adCountdownOverlay)adCountdownOverlay.SetActive(showing);
+                if(showing && adCountdownText)adCountdownText.text="";
+                displayedAdCountdown=0;
+                return;
+            }
+            if(!adCountdownOverlay)CreateAdCountdownOverlay();
+            // Keep new taps and existing holds available until the final second.
+            if(displayedAdCountdown!=countdown)
+            {
+                var backdrop=adCountdownOverlay.transform.Find("Backdrop");
+                if(backdrop && backdrop.TryGetComponent<Image>(out var image))image.raycastTarget=adInputLocked;
+                if(suctionButton)suctionButton.CountdownBackdrop=backdrop;
+                adCountdownText.textWrappingMode=TextWrappingModes.NoWrap;
+                adCountdownText.text=$"DISPLAY AD IN <size=105%><color=#F2FF5C>{countdown}</color></size>";
+                displayedAdCountdown=countdown;
+            }
+            adCountdownOverlay.SetActive(true);
+        }
+        void CreateAdCountdownOverlay()
+        {
+            adCountdownOverlay=new GameObject("AdCountdownOverlay",typeof(RectTransform),typeof(Canvas),
+                typeof(CanvasScaler),typeof(GraphicRaycaster));
+            var canvas=adCountdownOverlay.GetComponent<Canvas>();
+            canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+            canvas.overrideSorting=true;
+            canvas.sortingOrder=30000;
+            var scaler=adCountdownOverlay.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution=new Vector2(1920,1080);
+            scaler.matchWidthOrHeight=.5f;
+
+            var backdrop=new GameObject("Backdrop",typeof(RectTransform),typeof(Image));
+            backdrop.transform.SetParent(adCountdownOverlay.transform,false);
+            var backgroundRect=(RectTransform)backdrop.transform;
+            backgroundRect.anchorMin=Vector2.zero;
+            backgroundRect.anchorMax=Vector2.one;
+            backgroundRect.offsetMin=backgroundRect.offsetMax=Vector2.zero;
+            var background=backdrop.GetComponent<Image>();
+            background.color=new Color(0,0,0,.25f);
+            background.raycastTarget=true;
+
+            var label=new GameObject("Countdown",typeof(RectTransform),typeof(TextMeshProUGUI));
+            label.transform.SetParent(adCountdownOverlay.transform,false);
+            adCountdownText=label.GetComponent<TextMeshProUGUI>();
+            if(status && status.font)adCountdownText.font=status.font;
+            adCountdownText.fontSize=60;
+            adCountdownText.fontStyle=FontStyles.Bold;
+            adCountdownText.color=Color.white;
+            adCountdownText.alignment=TextAlignmentOptions.Center;
+            adCountdownText.raycastTarget=false;
+            var textRect=adCountdownText.rectTransform;
+            textRect.anchorMin=new Vector2(.1f,.3f);
+            textRect.anchorMax=new Vector2(.9f,.7f);
+            textRect.offsetMin=textRect.offsetMax=Vector2.zero;
+        }
+#if SAND_AD_TIMER_PREVIEW
+        void UpdateAdTimerLabel()
+        {
+            // -1 hides the label. Zero means the countdown is waiting for ad availability.
+            bool visible=showAdTimerForTesting && adSecondsLeft>=0 && hud && hud.gameObject.activeInHierarchy;
+            if(!visible && !adTimerLabel)return;
+            if(!adTimerLabel)
+            {
+                var plate=Plate(hud,"Ad timer (testing)",TL,252,-188,182,42);
+                adTimerLabel=Caption(plate,"",Center,0,0,162,30,21,Amber);
+                if(status && status.font)adTimerLabel.font=status.font;
+                lastAdSeconds=int.MinValue;
+            }
+            var root=adTimerLabel.transform.parent.gameObject;
+            if(root.activeSelf!=visible)root.SetActive(visible);
+            if(!visible || lastAdSeconds==adSecondsLeft)return;
+            lastAdSeconds=adSecondsLeft;
+            adTimerLabel.text=adSecondsLeft==0 ? "AD WAITING" :
+                $"AD IN {adSecondsLeft/60:00}:{adSecondsLeft%60:00}";
+        }
+#endif
+        void UpdateAdsTimer()
+        {
+            var ads=AdsMediationManager.instance;
+            if(!ads || ads.isAdsRemoved || paused || Time.timeScale<=0 || panel.activeSelf ||
+               (survey && survey.MapOpen) || (save && save.Tutorial && !save.Tutorial.CampaignOpen) ||
+               (save && save.player && save.player.Ladder && save.player.Ladder.IsClimbing))
+            {
+                SetAdCountdown(0);
+                return;
+            }
+            float interval=GameManager.instance?GameManager.instance.inGameAdsTimer:180f;
+            int difference=Mathf.CeilToInt(interval-adsTimer);
+            if(difference>5)
+            {
+#if SAND_AD_TIMER_PREVIEW
+                adSecondsLeft=difference;
+#endif
+                adsTimer+=Time.deltaTime;
+                SetAdCountdown(0);
+            }
+            else if(ads.CanShowInterstitial())
+            {
+                adsTimer+=Time.deltaTime;
+                if(difference<1)
+                {
+                    adsTimer=0f;
+                    InputState.ResetTouch();
+                    try { ads.ShowInterstitial(); }
+                    finally { SetAdCountdown(0); }
+                }
+                else SetAdCountdown(difference);
+            }
+            else
+            {
+#if SAND_AD_TIMER_PREVIEW
+                adSecondsLeft=0;
+#endif
+                SetAdCountdown(0);
+            }
+        }
         void Update()
         {
-            if(!status || (save && save.Opening))return;
+#if SAND_AD_TIMER_PREVIEW
+            adSecondsLeft=-1;
+#endif
+            if(adInputLocked && displayedAdCountdown==0)
+            {
+                SetAdCountdown(0);
+                if(adInputLocked)return;
+            }
+            if(!status || (save && save.Opening)){SetAdCountdown(0);HideToolTutorial();return;}
 #if UNITY_EDITOR
             // The touch preview switch can change after the HUD has started.
-            if(lookImage.raycastTarget!=InputState.UseTouchControls)lookImage.raycastTarget=InputState.UseTouchControls;
+            if(lookImage.raycastTarget!=InputState.UseTouchControls)
+            {
+                lookImage.raycastTarget=InputState.UseTouchControls;
+                if(moveArea)
+                {
+                    moveArea.raycastTarget=InputState.UseTouchControls;
+                    joystickRect.GetComponent<Image>().raycastTarget=!InputState.UseTouchControls;
+                }
+            }
 #endif
             UpdateSafeArea();
             var kb=Keyboard.current;
@@ -511,15 +782,19 @@ namespace SandstormCleanup
             {
                 if(kb!=null && (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame))
                     GameManager.instance.OnCloseSetting();
+                SetAdCountdown(0);
+                HideToolTutorial();
                 return;
             }
             if(store && store.gameObject.activeSelf)
             {
                 if(kb!=null && (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame))store.Close();
+                SetAdCountdown(0);
+                HideToolTutorial();
                 return;
             }
-            if(save && save.Tutorial && save.Tutorial.Modal)return;
-            if(kb!=null && (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame))
+            if(save && save.Tutorial && save.Tutorial.Modal){SetAdCountdown(0);HideToolTutorial();return;}
+            if(!adInputLocked && kb!=null && (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame))
             {
                 if(paused)Resume();
                 else if(panel.activeSelf)TogglePanel();
@@ -527,13 +802,421 @@ namespace SandstormCleanup
                 else if(Application.isMobilePlatform || kb.pKey.wasPressedThisFrame)Pause();
             }
             if(!paused && Time.unscaledTime>=nextRefresh){nextRefresh=Time.unscaledTime+.2f;Refresh();}
+            UpdateAdsTimer();
+        }
+        bool ReadyForToolTutorial()
+        {
+            if(!save || !vacuum || !hud || !hud.gameObject.activeInHierarchy || save.Opening || paused || Time.timeScale<=0)return false;
+            if(panel && panel.activeSelf)return false;
+            if(store && store.gameObject.activeSelf)return false;
+            if(survey && survey.MapOpen)return false;
+            if(save.Tutorial && (save.Tutorial.Modal || !save.Tutorial.CampaignOpen))return false;
+            if(vacuum.AwaitingIssue)return false;
+            if(save.player && save.player.Ladder && save.player.Ladder.IsClimbing)return false;
+            var view=vacuum.original && vacuum.original.player ? vacuum.original.player.view : null;
+            if(view && OutpostTutorial.Inside(view.transform.position))return false;
+            return true;
+        }
+        bool NearCleanableSand()
+        {
+            if(vacuum.SandCircleVisible)return true;
+            var view=vacuum.original && vacuum.original.player ? vacuum.original.player.view : null;
+            if(!view)return false;
+            Vector3 eyePos=view.transform.position;
+            if(MinerCamp.Protected(eyePos))return false;
+            if(save.Tutorial)
+            {
+                var goal=save.Tutorial.Goal;
+                Vector2 d=new(eyePos.x-goal.x,eyePos.z-goal.z);
+                if(d.sqrMagnitude<=12f*12f)return true;
+            }
+            var active=save.campaign && save.campaign.HasPin?save.campaign.Active:null;
+            return active!=null && active.Contains(eyePos,6f);
+        }
+        void OnAutoButtonToggled()
+        {
+            if(!save || !vacuum || vacuum.AwaitingIssue)return;
+            if((save.ToolTutorialMask & TutAutoBit)==0 && (toolTutorialArmed || (save.ToolTutorialMask & TutHoldBit)!=0))
+            {
+                save.CompleteToolTutorial(TutAutoBit);
+                ShowToolFeedback(vacuum.autoVacuum?"AUTO VACUUM ON":"AUTO VACUUM OFF",
+                    vacuum.autoVacuum?"Collecting sand without holding. Tap Auto again to stop."
+                                      :"Back to press-and-hold manual vacuum.",2.2f);
+            }
+        }
+        void ShowToolFeedback(string title,string body,float duration)
+        {
+            feedbackTitle=title;
+            feedbackBody=body;
+            feedbackUntil=Time.time+duration;
+            autoPauseUntil=Mathf.Max(autoPauseUntil,feedbackUntil);
+        }
+        void EnsureToolTutorialUI()
+        {
+            if(toolGuidePanel)return;
+            var districtImg=status && status.transform.parent?status.transform.parent.GetComponent<Image>():null;
+            var panelRect=Box(hud,"Tool tutorial",TL,15.5f,-204f,374f,92f);
+            panelRect.pivot=new Vector2(0f,1f);
+            var bg=panelRect.gameObject.AddComponent<Image>();
+            var guideSprite=toolGuideSprite?toolGuideSprite:(districtImg && districtImg.sprite?districtImg.sprite:Art(Glyph.Panel));
+            bg.sprite=guideSprite;
+            bg.type=Image.Type.Sliced;
+            bg.pixelsPerUnitMultiplier=toolGuideSprite?10f:(districtImg && districtImg.sprite?2.4f:1.45f);
+            bg.color=new Color(1f,1f,1f,.95f);
+            bg.raycastTarget=false;
+            toolGuideTitle=Caption(panelRect,"",Top,0,-29,332,24,18,Color.white,TextAlignmentOptions.Center);
+            toolGuideBody=Caption(panelRect,"",Center,0,-12,330,36,14,new Color32(255,234,199,255),TextAlignmentOptions.Center);
+            toolGuideBody.textWrappingMode=TextWrappingModes.Normal;
+            toolGuideBody.fontSizeMin=11;
+            toolGuideBody.fontSizeMax=14;
+            if(status && status.font)toolGuideTitle.font=toolGuideBody.font=status.font;
+            panelRect.gameObject.SetActive(false);
+            toolGuidePanel=panelRect;
+
+            var ringObj=new GameObject("Tool tutorial ring",typeof(RectTransform),typeof(Image));
+            ringObj.transform.SetParent(hud,false);
+            toolPressRing=ringObj.GetComponent<Image>();
+            toolPressRing.sprite=Art(Glyph.Round);
+            toolPressRing.preserveAspect=true;
+            toolPressRing.raycastTarget=false;
+            toolPressRing.color=new Color(1f,.84f,.28f,.7f);
+            toolPressRing.rectTransform.sizeDelta=new Vector2(96,96);
+            ringObj.SetActive(false);
+
+            var style=FactoryTutorialStyle.Load();
+            if(style && style.hand)
+            {
+                var handObj=new GameObject("Tool tutorial hand",typeof(RectTransform),typeof(Image));
+                handObj.transform.SetParent(hud,false);
+                toolHandPointer=handObj.GetComponent<Image>();
+                toolHandPointer.sprite=style.hand;
+                toolHandPointer.preserveAspect=true;
+                toolHandPointer.raycastTarget=false;
+                var hr=toolHandPointer.rectTransform;
+                hr.sizeDelta=new Vector2(76,56);
+                hr.pivot=new Vector2(.92f,.55f);
+                var shadow=handObj.AddComponent<Shadow>();
+                shadow.effectColor=new Color(0,0,0,.85f);
+                shadow.effectDistance=new Vector2(2,-2);
+                handObj.SetActive(false);
+            }
+        }
+        void ClearToolTutorialVisuals()
+        {
+            if(toolButtonHighlight)
+            {
+                Destroy(toolButtonHighlight);
+                toolButtonHighlight=null;
+            }
+            highlightedGraphic=null;
+            if(toolPressRing)toolPressRing.gameObject.SetActive(false);
+            if(toolHandPointer)toolHandPointer.gameObject.SetActive(false);
+        }
+        void HideToolTutorial()
+        {
+            ClearToolTutorialVisuals();
+            if(toolGuidePanel)toolGuidePanel.gameObject.SetActive(false);
+        }
+        Vector2 HudLocalCenter(RectTransform rt)
+        {
+            rt.GetWorldCorners(tutCorners);
+            return (Vector2)hud.InverseTransformPoint((tutCorners[0]+tutCorners[2])*.5f);
+        }
+        void SetHighlightGraphic(Graphic g)
+        {
+            if(highlightedGraphic!=g)
+            {
+                if(toolButtonHighlight){Destroy(toolButtonHighlight);toolButtonHighlight=null;}
+                highlightedGraphic=g;
+                if(g)
+                {
+                    toolButtonHighlight=g.gameObject.AddComponent<UnityEngine.UI.Outline>();
+                    toolButtonHighlight.effectColor=Amber;
+                    toolButtonHighlight.effectDistance=new Vector2(4,-4);
+                    toolButtonHighlight.useGraphicAlpha=false;
+                }
+            }
+            if(toolButtonHighlight)
+            {
+                float glow=.5f+.5f*Mathf.Sin(Time.unscaledTime*6f);
+                toolButtonHighlight.effectColor=Color.Lerp(Amber,Color.white,glow*.75f);
+            }
+        }
+        void AnimateToolHand(HandPrompt mode,RectTransform targetRect)
+        {
+            EnsureToolTutorialUI();
+            if(mode==HandPrompt.None)
+            {
+                ClearToolTutorialVisuals();
+                return;
+            }
+            if(mode==HandPrompt.LookSwipe)
+            {
+                SetHighlightGraphic(null);
+                if(toolPressRing)toolPressRing.gameObject.SetActive(false);
+                if(toolHandPointer)
+                {
+                    var hr=toolHandPointer.rectTransform;
+                    hr.anchorMin=hr.anchorMax=Center;
+                    float sway=Mathf.Sin(Time.unscaledTime*2.8f)*80f;
+                    hr.anchoredPosition=new Vector2(120f+sway,24f);
+                    hr.localRotation=Quaternion.Euler(0,0,75f);
+                    hr.localScale=Vector3.one;
+                    toolHandPointer.gameObject.SetActive(true);
+                    toolHandPointer.transform.SetAsLastSibling();
+                }
+                return;
+            }
+            if(!targetRect || !targetRect.gameObject.activeInHierarchy)
+            {
+                ClearToolTutorialVisuals();
+                return;
+            }
+            Graphic targetGraphic=null;
+            if(targetRect.TryGetComponent<Button>(out var btn))targetGraphic=btn.targetGraphic;
+            else if(targetRect.childCount>0)targetGraphic=targetRect.GetChild(0).GetComponent<Graphic>();
+            SetHighlightGraphic(targetGraphic);
+
+            Vector2 center=HudLocalCenter(targetRect);
+            float btnSize=Mathf.Max(64f,Mathf.Min(targetRect.rect.width,targetRect.rect.height));
+            if(mode==HandPrompt.JoystickDrag)
+            {
+                float cycle=Mathf.Repeat(Time.unscaledTime,1.4f)/1.4f;
+                float drag=Mathf.SmoothStep(0f,1f,Mathf.Clamp01(cycle*1.3f));
+                if(toolPressRing)toolPressRing.gameObject.SetActive(false);
+                if(toolHandPointer)
+                {
+                    var hr=toolHandPointer.rectTransform;
+                    hr.anchorMin=hr.anchorMax=Center;
+                    hr.anchoredPosition=center+new Vector2(6f,drag*44f-6f);
+                    hr.localRotation=Quaternion.Euler(0,0,30f);
+                    hr.localScale=Vector3.one*.9f;
+                    toolHandPointer.gameObject.SetActive(true);
+                    toolHandPointer.transform.SetAsLastSibling();
+                }
+                return;
+            }
+
+            float press=0f,ringPhase=0f;
+            if(mode==HandPrompt.HoldButton)
+            {
+                float cycle=Mathf.Repeat(Time.unscaledTime,1.8f);
+                if(cycle<.25f)press=Mathf.SmoothStep(0f,1f,cycle/.25f);
+                else if(cycle<1.35f){press=1f;ringPhase=(cycle-.25f)/1.1f;}
+                else if(cycle<1.65f)press=1f-Mathf.SmoothStep(0f,1f,(cycle-1.35f)/.3f);
+            }
+            else
+            {
+                float cycle=Mathf.Repeat(Time.unscaledTime,1.1f);
+                if(cycle<.18f){press=Mathf.SmoothStep(0f,1f,cycle/.18f);ringPhase=press*.4f;}
+                else if(cycle<.42f){press=1f-Mathf.SmoothStep(0f,1f,(cycle-.18f)/.24f);ringPhase=.4f+(.6f*(1f-press));}
+            }
+            if(toolPressRing)
+            {
+                var rr=toolPressRing.rectTransform;
+                rr.anchorMin=rr.anchorMax=Center;
+                rr.anchoredPosition=center;
+                float ringSize=btnSize*(.68f+.48f*ringPhase);
+                rr.sizeDelta=new Vector2(ringSize,ringSize);
+                var c=Amber;
+                c.a=ringPhase>0f || press>.5f ? Mathf.Lerp(.75f,.1f,ringPhase) : 0f;
+                toolPressRing.color=c;
+                toolPressRing.gameObject.SetActive(c.a>.01f);
+                toolPressRing.transform.SetAsLastSibling();
+            }
+            if(toolHandPointer)
+            {
+                var hr=toolHandPointer.rectTransform;
+                hr.anchorMin=hr.anchorMax=Center;
+                Vector2 lifted=center+new Vector2(-10f,-14f);
+                Vector2 pressed=center+new Vector2(8f,-4f);
+                hr.anchoredPosition=Vector2.Lerp(lifted,pressed,press);
+                hr.localRotation=Quaternion.Euler(0,0,Mathf.Lerp(26f,16f,press));
+                float scale=Mathf.Lerp(1.06f,.84f,press);
+                hr.localScale=new Vector3(scale,scale,1f);
+                toolHandPointer.gameObject.SetActive(true);
+                toolHandPointer.transform.SetAsLastSibling();
+            }
+        }
+        void ShowToolGuideBox(string title,string body)
+        {
+            EnsureToolTutorialUI();
+            var district=status?status.transform.parent as RectTransform:null;
+            float leftX=district?district.anchoredPosition.x-district.sizeDelta.x*.5f:15.5f;
+            float width=district?district.sizeDelta.x:374f;
+            float topY=district?district.anchoredPosition.y-district.sizeDelta.y*.5f-8f:-204f;
+            var travelKey=returnKey && returnKey.gameObject.activeSelf?returnKey:baseKey;
+            if(travelKey && travelKey.gameObject.activeSelf)
+            {
+                var rr=(RectTransform)travelKey.transform;
+                topY=Mathf.Min(topY,rr.anchoredPosition.y-rr.sizeDelta.y*.5f-8f);
+            }
+            toolGuidePanel.anchorMin=toolGuidePanel.anchorMax=TL;
+            toolGuidePanel.pivot=new Vector2(0f,1f);
+            toolGuidePanel.anchoredPosition=new Vector2(leftX,topY);
+            toolGuidePanel.sizeDelta=new Vector2(width,92f);
+            toolGuideTitle.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,width-48);
+            toolGuideBody.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,width-48);
+            toolGuideTitle.text=title;
+            toolGuideBody.text=body;
+            toolGuidePanel.gameObject.SetActive(true);
+            toolGuidePanel.SetAsLastSibling();
+        }
+        void UpdateToolTutorial()
+        {
+            if(!ReadyForToolTutorial()){HideToolTutorial();return;}
+            int mask=save.ToolTutorialMask;
+            if(vacuum.Capacity>1f && vacuum.Stored>1f && vacuum.TankFull && (mask & TutDumpBit)==0)
+            {
+                dumpTutorialPending=true;
+                if((mask & TutHoldBit)==0 && holdElapsed>=.45f)
+                {
+                    holdReadyToComplete=false;
+                    holdElapsed=0;
+                    save.CompleteToolTutorial(TutHoldBit);
+                    mask=save.ToolTutorialMask;
+                }
+            }
+            if(dumpTutorialPending && vacuum.Stored<=.1f)
+            {
+                bool finishedDump=dumpingForTutorial;
+                dumpTutorialPending=dumpingForTutorial=false;
+                dumpElapsed=0;
+                if(finishedDump)
+                {
+                    save.CompleteToolTutorial(TutDumpBit);
+                    ShowToolFeedback("DUMP COMPLETE","Tank empty! Collect more sand to continue.",2.2f);
+                    return;
+                }
+            }
+            if(Time.time<feedbackUntil && !(dumpTutorialPending && (mask & TutDumpBit)==0))
+            {
+                ClearToolTutorialVisuals();
+                ShowToolGuideBox(feedbackTitle,feedbackBody);
+                return;
+            }
+            if(dumpTutorialPending && (mask & TutDumpBit)==0)
+            {
+                if(!vacuum.DumpTarget)
+                {
+                    if(vacuum.NearDumper)
+                    {
+                        AnimateToolHand(HandPrompt.LookSwipe,null);
+                        ShowToolGuideBox("LOOK AT TRUCK",
+                            "Aim at the truck to unload sand.");
+                        return;
+                    }
+                    AnimateToolHand(InputState.UseTouchControls && joystickRect?HandPrompt.JoystickDrag:HandPrompt.None,joystickRect);
+                    ShowToolGuideBox("GO TO DUMPER",
+                        InputState.UseTouchControls?"Tank full! Use the joystick to move near the Truck (dumper)."
+                                                   :"Tank full! Move near the Truck (dumper) to unload.");
+                    return;
+                }
+                if(vacuum.State==VacuumGun.Mode.Dumping || vacuum.ManualDumpHeld)
+                {
+                    dumpingForTutorial=true;
+                    if(vacuum.State==VacuumGun.Mode.Dumping)dumpElapsed+=Time.deltaTime;
+                    AnimateToolHand(HandPrompt.HoldButton,(RectTransform)toolKey.transform);
+                    ShowToolGuideBox("UNLOADING SAND","Keep holding Dump — release to stop.");
+                    return;
+                }
+                if(dumpingForTutorial && (dumpElapsed>=.4f || vacuum.Stored<=.1f))
+                {
+                    dumpTutorialPending=dumpingForTutorial=false;
+                    dumpElapsed=0;
+                    save.CompleteToolTutorial(TutDumpBit);
+                    ShowToolFeedback("DUMP COMPLETE",
+                        vacuum.Stored>.1f?"Release stops dumping. Hold again anytime to unload."
+                                         :"Tank empty! Head back to collect more sand.",2.2f);
+                    return;
+                }
+                AnimateToolHand(HandPrompt.HoldButton,(RectTransform)toolKey.transform);
+                bool shortDump=Time.time-vacuum.ShortDumpTapAt<2.2f;
+                ShowToolGuideBox(shortDump?"HOLD — DON'T TAP":"HOLD TO DUMP",
+                    shortDump?(InputState.UseTouchControls?"Single tap won't dump! Press & hold the Dump button.":"Single click won't dump! Hold Right Mouse or Dump.")
+                             :(InputState.UseTouchControls?"Press & hold the Dump button to unload. Release to stop.":"Hold Right Mouse or Dump button to unload. Release to stop."));
+                return;
+            }
+            if((mask & TutHoldBit)==0)
+            {
+                if(vacuum.autoVacuum){HideToolTutorial();return;}
+                if(vacuum.State==VacuumGun.Mode.Suction)
+                {
+                    holdElapsed+=Time.deltaTime;
+                    if(holdElapsed>=.45f)holdReadyToComplete=true;
+                }
+                if(!vacuum.ManualSuctionHeld && holdReadyToComplete)
+                {
+                    holdReadyToComplete=false;
+                    holdElapsed=0;
+                    save.CompleteToolTutorial(TutHoldBit);
+                    ShowToolFeedback("SUCTION LEARNED","Releasing the button stops sand collection.",1.8f);
+                    return;
+                }
+                if(!vacuum.SandCircleVisible)
+                {
+                    if(!vacuum.ManualSuctionHeld)holdElapsed=0;
+                    HideToolTutorial();
+                    return;
+                }
+                toolTutorialArmed=true;
+                AnimateToolHand(HandPrompt.HoldButton,(RectTransform)toolKey.transform);
+                if(vacuum.ManualSuctionHeld)
+                {
+                    ShowToolGuideBox("HOLD TO VACUUM",
+                        holdReadyToComplete?"Collecting while held — release the button to stop."
+                                           :"Keep holding the button to collect sand...");
+                    return;
+                }
+                holdElapsed=0;
+                bool shortTap=Time.time-vacuum.ShortTapAt<2.2f;
+                ShowToolGuideBox(shortTap?"HOLD — DON'T TAP":"VACUUM SAND",
+                    shortTap?(InputState.UseTouchControls?"Single tap won't collect! Press & hold the Suction button.":"Single click won't collect! Press & hold Left Mouse or Suction.")
+                            :(InputState.UseTouchControls?"Press & hold the Suction button to collect. Release to stop.":"Hold Left Mouse or Suction button to collect. Release to stop."));
+                return;
+            }
+            if((mask & TutAutoBit)==0)
+            {
+                if(!toolTutorialArmed && NearCleanableSand())toolTutorialArmed=true;
+                if(!toolTutorialArmed || Time.time<autoPauseUntil){HideToolTutorial();return;}
+                if(vacuum.autoVacuum)
+                {
+                    save.CompleteToolTutorial(TutAutoBit);
+                    HideToolTutorial();
+                    return;
+                }
+                autoTutorialElapsed+=Time.deltaTime;
+                if(autoTutorialElapsed>=12f)
+                {
+                    save.CompleteToolTutorial(TutAutoBit);
+                    HideToolTutorial();
+                    return;
+                }
+                AnimateToolHand(HandPrompt.TapButton,(RectTransform)autoKey.transform);
+                ShowToolGuideBox("AUTO VACUUM",
+                    "Tap Auto to collect continuously without holding.");
+                return;
+            }
+            HideToolTutorial();
         }
         void UpdateSafeArea()
         {
-            if(lastSafe==Screen.safeArea)return;
-            lastSafe=Screen.safeArea;
-            var resolution=new Vector2(Screen.width,Screen.height);
-            safe.anchorMin=lastSafe.position/resolution;safe.anchorMax=(lastSafe.position+lastSafe.size)/resolution;
+            if(lastSafe!=Screen.safeArea)
+            {
+                lastSafe=Screen.safeArea;
+                var resolution=new Vector2(Screen.width,Screen.height);
+                safe.anchorMin=lastSafe.position/resolution;
+                safe.anchorMax=(lastSafe.position+lastSafe.size)/resolution;
+            }
+            // Keep the touch surface full bleed while fitting the landscape controls on tablets.
+            Vector2 area=safe.rect.size;
+            if(area!=lastHudArea && area.x>0 && area.y>0)
+            {
+                lastHudArea=area;
+                float fit=Mathf.Min(1f,Mathf.Min(area.x/1280f,area.y/720f));
+                hud.localScale=Vector3.one*fit;
+                hud.sizeDelta=area*(1f/fit-1f);
+            }
         }
         int lastDistrict;
         string LadderGuide(RescueLadder ladder,bool show)
@@ -554,9 +1237,9 @@ namespace SandstormCleanup
             }
             if(ladder.IsPlaced)
             {
-                if(ladder.OnPlatform)return show?"Walk off onto the roof or tap\nthe ladder to descend.":"Walk off the platform to exit.";
-                if(!show)return "Walk closer to the ladder.";
-                return "Tap the ladder again to mount.";
+                if(ladder.Message.StartsWith("Route blocked"))return ladder.Message;
+                if(ladder.OnPlatform && ladder.CanUse)return "Walk onto the roof or hold\njoystick DOWN to descend.";
+                return "Walk to the ladder opening\nto mount automatically.";
             }
             if(Time.time<ladder.PlacementErrorUntil)return ladder.Message;
             if(!teach || vacuum.TankFull || vacuum.State==VacuumGun.Mode.Dumping || InputState.Blocked)return "";
@@ -568,26 +1251,23 @@ namespace SandstormCleanup
             if(!ladderIntroduced){ladderIntroduced=true;ladderIntroUntil=Time.time+10;}
             if(Time.time>=ladderIntroUntil)return "";
             return Time.time<ladderIntroUntil-5
-                ? "Face a ledge. Tap the ladder\nbutton below to place it."
+                ? "Face a ledge. Tap the ladder\nbutton to place it."
                 : "To climb down, look over an edge\nand tap the ladder button.";
         }
         void RefreshLadder()
         {
             var ladder=save.player.Ladder;
-            bool show=ladder && ladder.CanUse;
+            bool show=ladder && (ladder.IsClimbing || (!ladder.IsPlaced && ladder.CanUse));
             ladderKey.gameObject.SetActive(show);
             ladderHint.text=LadderGuide(ladder,show);
             if(ladderPlate)ladderPlate.enabled=ladderHint.text.Length>0;
             if(show)
             {
-                if(ladderPlaceSprite && ladderPlacedSprite)
-                {
-                    ladderKey.image.sprite=ladder.IsPlaced?ladderPlacedSprite:ladderPlaceSprite;
-                    bool mounting=ladder.IsPlaced && !ladder.IsClimbing;
-                    if(mounting && !mountArrows)CreateMountArrows();
-                    if(mountArrows)mountArrows.enabled=mounting;
-                }
-                else SetKey(ladderKey,ladder.IsClimbing?Glyph.Dismount:ladder.IsPlaced?Glyph.Mount:Glyph.Ladder,ladder.IsClimbing);
+                if(ladderIcon)
+                    ladderIcon.sprite=ladder.IsClimbing?ladderPlacedSprite:ladderPlaceSprite;
+                else if(ladderPlaceSprite && ladderPlacedSprite)
+                    ladderKey.image.sprite=ladder.IsClimbing?ladderPlacedSprite:ladderPlaceSprite;
+                else SetKey(ladderKey,ladder.IsClimbing?Glyph.Dismount:Glyph.Ladder,ladder.IsClimbing);
             }
         }
 
@@ -621,7 +1301,26 @@ namespace SandstormCleanup
             details.text=inOutpost?$"City clearance: <color=#FFCB63>{total:P2}</color>"
                 :digging?$"City {total:P2}    •    Depth {save.burial.SurfaceHeight(player.transform.position)-save.burial.excavationFloor:F1} m"
                 :$"Area clearance: <color=#FFCB63>{zone:P1}</color>      City clearance: <color=#FFCB63>{total:P2}</color>";
-            progress.rectTransform.anchorMax=new Vector2(Mathf.Clamp01(inOutpost || digging?total:zone),1);
+            SetGauge(progress,inOutpost || digging?total:zone);
+        }
+        static void SetGauge(Image fill,float fraction)
+        {
+            if(fill.type==Image.Type.Filled)
+            {
+                // The fill extends past both sides of the rounded mask. Measure progress inside it.
+                var bar=fill.rectTransform;
+                float margin=bar.sizeDelta.x*.5f/Mathf.Max(1f,bar.rect.width);
+                fill.fillAmount=fraction<=0 ? 0 : fraction>=1 ? 1 : Mathf.Lerp(margin,1-margin,fraction);
+                return;
+            }
+            var r=fill.rectTransform;
+            var track=((RectTransform)r.parent).rect;
+            // The sliced HUD frames include transparent space beyond their rounded ends.
+            float inset=track.height>=30 ? (track.width>400 ? 6f : 9f) : 0f;
+            float edge=inset/Mathf.Max(track.width,2*inset+1);
+            r.anchorMin=new Vector2(edge,0);
+            r.anchorMax=new Vector2(Mathf.Lerp(edge,1-edge,fraction),1);
+            fill.enabled=fraction>0;
         }
         internal void Refresh()
         {
@@ -632,7 +1331,7 @@ namespace SandstormCleanup
             {
                 status.text=finished.Code+"  "+finished.title;
                 details.text="<color=#FFCB63>Chapter complete</color>";
-                progress.rectTransform.anchorMax=Vector2.one;
+                SetGauge(progress,1);
             }
             else if(active && active.rule==ContractSite.Rule.Cleanup)
             {
@@ -644,14 +1343,14 @@ namespace SandstormCleanup
                     details.text=$"Inspections   <color=#FFCB63>{active.inspections} / {active.InspectionCount}</color>";
                 }
                 else details.text=$"Mission clearance   <color=#FFCB63>{fraction:P1}</color>";
-                progress.rectTransform.anchorMax=new Vector2(fraction,1);
+                SetGauge(progress,fraction);
             }
             else if(active && active.rule==ContractSite.Rule.Timetable)
             {
                 status.text=active.Code+"  "+active.title;
                 details.text=save.campaign.CanCheck?"Tap <color=#FFCB63>Confirm arrival</color>":
                     "Return to the <color=#FFCB63>station plaza</color>";
-                progress.rectTransform.anchorMax=new Vector2(0,1);
+                SetGauge(progress,0);
             }
             else if(save.campaign && (save.campaign.FinalPending || save.campaign.CityComplete))
             {
@@ -659,12 +1358,12 @@ namespace SandstormCleanup
                 status.text=campaign.CityComplete?"City clean":campaign.FinalLabel;
                 float city=(float)campaign.CityFraction;
                 details.text=$"City clearance   <color=#FFCB63>{city:P2}</color>";
-                progress.rectTransform.anchorMax=new Vector2(city,1);
+                SetGauge(progress,city);
             }
             else RefreshCity(active);
             coins.text=vacuum.upgrades.Coins.ToString("N0");
             if(vacuum.upgrades.locker)vacuum.upgrades.locker.RefreshFocus();
-            tank.rectTransform.anchorMax=new Vector2(Mathf.Clamp01(vacuum.Stored/vacuum.Capacity),1);
+            SetGauge(tank,vacuum.Stored/vacuum.Capacity);
             var mode=vacuum.TankFull && vacuum.State!=VacuumGun.Mode.Dumping?VacuumGun.Mode.Full:vacuum.State;
             string reading=mode==VacuumGun.Mode.Full
                 ? $"Unload {vacuum.Stored:N0} kg"
@@ -675,7 +1374,17 @@ namespace SandstormCleanup
                 reading=$"{vacuum.Stored:N0} kg carried  •  {vacuum.Stored-vacuum.Capacity:N0} over capacity";
             }
             else prompt.color=Color.white;
-            if(tankHasBadge)
+            if(tankMode)
+            {
+                prompt.text=reading;
+                tankMode.text=mode switch
+                {
+                    VacuumGun.Mode.Full=>"FULL", VacuumGun.Mode.Digging=>"DIGGING",
+                    VacuumGun.Mode.Dumping=>"DUMPING", VacuumGun.Mode.Suction=>"COLLECTING",
+                    _=>"READY"
+                };
+            }
+            else if(tankHasBadge)
             {
                 // The badge centre is 87% across the text box. Reserve its width even for overflow messages.
                 int size=reading.Length<=32?88:reading.Length<=37?76:60;
@@ -683,13 +1392,25 @@ namespace SandstormCleanup
                 prompt.text=$"<size={size}%>{reading}</size><pos=87%><space={offset}em><mspace=0.6em><color=#10343B>{mode}</color></mspace>";
             }
             else prompt.text=$"{reading}    •    {mode}";
-            if(autoOffSprite && autoOnSprite)
+            if(autoIcon)
+            {
+                autoIcon.sprite=vacuum.autoVacuum?autoOnSprite:autoOffSprite;
+                autoIcon.color=Color.white;
+            }
+            else if(autoOffSprite && autoOnSprite)
                 autoKey.image.sprite=vacuum.autoVacuum?autoOnSprite:autoOffSprite;
             else SetKey(autoKey,vacuum.autoVacuum?Glyph.Auto:Glyph.Manual,vacuum.autoVacuum);
             RefreshLadder();
-            if(returnKey)returnKey.gameObject.SetActive((active || (save.campaign && save.campaign.FinalPending)) &&
-                !InputState.Blocked && save.player.CanReturn);
+            RefreshReturnButtons();
             var target=vacuum.NearestBin();
+            if(tripState)
+            {
+                var vehicle=vacuum.truck;
+                tripState.text=!vehicle?"":vehicle.Recovering?"RECOVERING":vehicle.Waiting?"WAITING":vehicle.Status;
+                bool following=tripState.text=="FOLLOWING";
+                tripState.color=following?new Color32(193,238,100,255):Amber;
+                if(tripLight)tripLight.enabled=following;
+            }
             if(target)
             {
                 var delta=target.outlet ? target.outlet.position-player.view.transform.position
@@ -699,7 +1420,8 @@ namespace SandstormCleanup
                 var truck=vacuum.truck;
                 string destination=truck?(target==truck.machine?"Machine":"Truck"):"Drop-off";
                 string state=truck && target==truck.bed ? (truck.Waiting?"Waiting for route":truck.Status):"";
-                truckLabel.text=$"{destination} {dir}   {Mathf.RoundToInt(delta.magnitude)} m    {state}";
+                truckLabel.text=tripState?$"{destination} {dir}   •   {Mathf.RoundToInt(delta.magnitude)} m":
+                    $"{destination} {dir}   {Mathf.RoundToInt(delta.magnitude)} m    {state}";
                 if(truck)
                 {
                     if(vacuum.DumpTarget && vacuum.Stored>0)truckLabel.text=target==truck.machine?"Hold to sell at intake":"Hold to load truck";

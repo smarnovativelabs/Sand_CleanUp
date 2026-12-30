@@ -15,7 +15,7 @@ Shader "Edge/Recovery Atlas" {
  CBUFFER_END
  TEXTURE2D(_MainTex);
  SAMPLER(sampler_MainTex);
- struct Input { float4 p:POSITION; half3 n:NORMAL; half4 c:COLOR; float2 uv:TEXCOORD0; };
+ struct Input { float4 p:POSITION; half4 c:COLOR; float2 uv:TEXCOORD0; };
  struct Output { float4 p:SV_POSITION; half3 c:COLOR; float3 uv:TEXCOORD0; };
  Output vert(Input v) {
     Output o;
@@ -24,8 +24,9 @@ Shader "Edge/Recovery Atlas" {
     #ifndef UNITY_COLORSPACE_GAMMA
     rgb=rgb*rgb;
     #endif
-    o.c=rgb*_Color.rgb*(0.57+0.51*saturate(dot(TransformObjectToWorldNormal(v.n),half3(.36,.8,-.47))));
-    // The bicycle bell still uses vertex colors only.
+    // Blender studio lighting is encoded in vertex alpha at half intensity.
+    o.c=rgb*_Color.rgb*(2.0h*v.c.a);
+    // Untextured finds use their vertex colors directly.
     o.uv=float3(v.uv,step(0.0001, dot(v.uv, v.uv)));
     return o;
  }

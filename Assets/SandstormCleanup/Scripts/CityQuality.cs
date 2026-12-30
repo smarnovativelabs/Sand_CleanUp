@@ -31,7 +31,7 @@ namespace SandstormCleanup
             string gpu = (gpuName ?? "").ToUpperInvariant();
             int adreno = ModelNumber(gpu, "ADRENO");
             int mali = ModelNumber(gpu, "MALI-G");
-            if ((adreno > 0 && adreno < 610) || (mali > 0 && mali <= 52) ||
+            if ((adreno > 0 && adreno <= 610) || (mali > 0 && mali <= 52) ||
                 gpu.Contains("MALI-T") || gpu.Contains("POWERVR GE") || gpu.Contains("POWERVR ROGUE GE"))
                 return Low;
 
@@ -56,6 +56,10 @@ namespace SandstormCleanup
 
         public static void ApplyRendering(int level)
         {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // Let the Android frame pacer use available refreshes during play.
+            Application.targetFrameRate = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name=="Sand_Miner" ? 60 : 30;
+#endif
             // Unity strips excluded levels per build target, so their indices vary.
 #if UNITY_STANDALONE
             const string highProfile = "PC";

@@ -8,6 +8,7 @@ using UnityEngine;
 public class InputControl : MonoBehaviour {
 	// The factory's touch/keyboard adapter writes these same RFPS input fields.
 	public bool externalInput;
+	[System.NonSerialized] public bool touchMovement;
 
 
 	[HideInInspector]

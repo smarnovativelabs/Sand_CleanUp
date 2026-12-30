@@ -89,6 +89,7 @@ namespace SandstormCleanup
             lessonHud.gameObject.SetActive(true);
             BindUI();
             PreparePresentation();
+            PrepareTreasures();
             enabled=true;
             Restore(1,0);
         }
@@ -109,14 +110,14 @@ namespace SandstormCleanup
             if(stage!=Stage.Done)StageCue();
             nextTick=0;
         }
-        internal void RefreshGunRack()
+        internal void RefreshGunRack(int previewTier=0)
         {
             if(!gunRack)return;
-            int equipped=issued ? save.upgrades.VacuumTier : 0;
+            int equipped=issued && save && save.upgrades ? save.upgrades.VacuumTier : 0;
             for(int tier=1;tier<=3;tier++)
             {
                 var model=gunRack.Find("Vacuum "+tier);
-                if(model)model.gameObject.SetActive(tier!=equipped);
+                if(model)model.gameObject.SetActive(previewTier>0 ? tier!=previewTier : tier!=equipped);
             }
         }
         void ApplyEquipment()
@@ -153,12 +154,16 @@ namespace SandstormCleanup
         bool Facing(Vector3 target)=>Vector3.Dot(eye.forward,(target-eye.position).normalized)>Mathf.Cos(lookCone*Mathf.Deg2Rad);
         static float Planar(Vector3 p,Vector3 q)=>new Vector2(p.x-q.x,p.z-q.z).magnitude;
         Vector2 tutorialArea;
+        float lastGuideWidth;
         bool wasModal;
 
         void FitTutorial()
         {
             var area=((RectTransform)panel.parent).rect.size;
-            if(area.x<=0 || area.y<=0 || (area==tutorialArea && Modal==wasModal))return;
+            float guideWidth=((RectTransform)guide.parent).rect.width;
+            if(area.x<=0 || area.y<=0 || guideWidth<=0 ||
+                (area==tutorialArea && Modal==wasModal && Mathf.Approximately(guideWidth,lastGuideWidth)))return;
+            lastGuideWidth=guideWidth;
             tutorialArea=area;
             wasModal=Modal;
             captions.anchorMin=captions.anchorMax=Modal?Bottom:Top;
@@ -176,25 +181,28 @@ namespace SandstormCleanup
 
             // Fit between District and the top buttons, or use the second row on tablets.
             const float left=450,topRight=385,secondRight=220;
-            bool compact=area.x-left-topRight<guide.rect.width*.8f;
+            bool compact=guideWidth-left-topRight<guide.rect.width*.8f;
             float right=compact?secondRight:topRight;
-            bool stacked=area.x-left-right<guide.rect.width*.65f;
-            float available=stacked?area.x-320:area.x-left-right;
+            bool stacked=guideWidth-left-right<guide.rect.width*.65f;
+            float available=stacked?guideWidth-320:guideWidth-left-right;
             guide.localScale=Vector3.one*Mathf.Clamp01(available/guide.rect.width);
             guide.anchoredPosition=stacked?new Vector2(-25,-168):new Vector2((left-right)*.5f,compact?-164:-67);
 
-            float radioWidth=area.x-left-secondRight;
+            // Captions are a sibling of Controls, so convert HUD units to safe-area units.
+            float hudScale=area.x/guideWidth;
+            float radioWidth=guideWidth-left-secondRight;
             bool below=compact || radioWidth<captions.rect.width*.8f;
-            captions.anchoredPosition=below?new Vector2(-25,-273):new Vector2((left-secondRight)*.5f,-164);
-            captions.localScale=Vector3.one*Mathf.Clamp01((below?area.x-380:radioWidth)/captions.rect.width);
+            captions.anchoredPosition=hudScale*(below?new Vector2(-25,-273):new Vector2((left-secondRight)*.5f,-155));
+            captions.localScale=Vector3.one*hudScale*Mathf.Clamp01((below?guideWidth-380:radioWidth)/captions.rect.width);
         }
 
         void Update()
         {
-            if(!save || save.Opening || Time.timeScale<=0)return;
+            if(!save || save.Opening || Time.timeScale<=0){ClearCupboardHover();return;}
             FitTutorial();
             if(Modal)
             {
+                ClearCupboardHover();
                 if(touring)
                 {
                     if(Keyboard.current?.eKey.wasPressedThisFrame==true)StepTour();
@@ -203,14 +211,15 @@ namespace SandstormCleanup
                 else if(Keyboard.current?.escapeKey.wasPressedThisFrame==true)Close();
                 return;
             }
-            if(amount>0)return;
-            if(!controls.gameObject.activeInHierarchy || save.player.player.input.Blocked)return;
+            if(amount>0){ClearCupboardHover();return;}
+            if(!controls.gameObject.activeInHierarchy || save.player.player.input.Blocked){ClearCupboardHover();return;}
             if(issued!=save.vacuum.original.Selected)save.vacuum.original.Select(issued);
             if(Time.time>=nextTick)
             {
                 nextTick=Time.time+.1f;
                 Tick();
             }
+            UpdateCupboardHover();
             if(action.gameObject.activeSelf && Keyboard.current?.eKey.wasPressedThisFrame==true)Interact();
         }
         // The landing rail and the parked dumper interrupt the straight line to A1.
@@ -263,7 +272,7 @@ namespace SandstormCleanup
                 if(!save.campaign || !siteView)Advance();
             }
             UpdateWorld(p);
-            if(TryRecoverFind(p))return;
+            if(coinFlight || TryRecoverFind(p) || TryTreasure(p))return;
             if(save.campaign)save.campaign.Tick(p);
             action.gameObject.SetActive(false);
             Vector3 target=Door;
@@ -323,6 +332,7 @@ namespace SandstormCleanup
                 else if(!upper && Planar(p,Guns)<cupboardRange)Offer("Equipment");
                 else if(AtTable)Offer(CanInspect?"Inspect site":FirstFinished?"Mission board":"City map");
             }
+            if(hoveredShelf>=0)Offer(shelves[hoveredShelf].page);
             if(!inside && stage<Stage.Dig && target==Door && p.y<19.3f &&
                (p.x<approach.position.x-1 || Mathf.Abs(p.z-approach.position.z)>1.1f))
             {
@@ -414,15 +424,17 @@ namespace SandstormCleanup
             if(!inside && !exiting && job && job.Chapter>0 && job.remaining>0 &&
                job.rule==ContractSite.Rule.Cleanup && Planar(p,target)>save.vacuum.Radius &&
                job.TryCorner(p,ref target,ref task))exiting=true;
-            if(!exiting && !inside && job && job.LastPatch)
+            var gun=save.vacuum;
+            if(!inside && !exiting && gun.TooClose && job && job.rule!=ContractSite.Rule.Cleanup &&
+               job.remaining>0 && !gun.TankFull)
+                task=job.Code+"   /   Step back and aim at the marker";
+            if(!exiting && !inside && job && job.rule==ContractSite.Rule.Cleanup && job.remaining>0)
             {
-                float elevation=Mathf.Atan2(target.y-p.y,Mathf.Max(.1f,Planar(p,target)))*Mathf.Rad2Deg;
-                bool blocked=Physics.Linecast(eye.position,target,out var hit,save.vacuum.QueryMask,QueryTriggerInteraction.Ignore)
-                    && (hit.point-target).sqrMagnitude>9;
-                bool train=blocked && (job.Code=="D1" || job.Code=="D5") &&
-                    job.landmarks.Length>0 && hit.transform==job.landmarks[0].transform;
-                string aim=train?"Go around the train":blocked?"Move around wall":elevation>12?"Aim up":elevation<-12?"Aim down":"Aim at marker";
-                task=$"{job.Code}  /  Last {(job.groundLeft>0?"ground":"surface")} patch  /  {aim}";
+                string hint=SiteHint(job,gun,p,target);
+                if(hint!=null)
+                    task=job.LastPatch && !gun.TankFull && gun.State!=VacuumGun.Mode.Dumping
+                        ? $"{job.Code}  /  Last {(job.groundLeft>0?"ground":"surface")} patch  /  {hint}"
+                        : $"{job.Code}   /   {hint}";
             }
             bool surveying=campaign && campaign.FinalPending && !campaign.HasPin;
             guide.gameObject.SetActive(surveying || task!="" || Time.time<notifyUntil);
@@ -431,7 +443,6 @@ namespace SandstormCleanup
             float angle=Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
             bool walking=stage!=Stage.Flag && (stage<Stage.Dig || inside || exiting);
             float distance=Planar(p,target);
-            var gun=save.vacuum;
             bool sending=!inside && campaign && campaign.Active && campaign.Active.rule==ContractSite.Rule.Sale &&
                 gun.truck && gun.truck.Cargo>0 && gun.Stored<=0;
             // Keep the next chapter's objective off the HUD during the ending radio and receipt.
@@ -450,8 +461,6 @@ namespace SandstormCleanup
                 bearing.text="Use the button below";
                 return;
             }
-            if(!inside && !exiting && gun.TooClose && job && job.remaining>0 && !gun.TankFull)
-                task=job.Code+"   /   Step back and aim at the marker";
             PointTo(target,task!="" && !sending,walking);
             heading.text=Time.time<notifyUntil?notice:surveying?"Scanning remaining city sand…":
                 exiting && gun.truck && (gun.TankFull || gun.State==VacuumGun.Mode.Dumping)?(MinerCamp.Contains(p)?"Camp intake":"Truck transfer"):task;
@@ -463,6 +472,37 @@ namespace SandstormCleanup
                 ? $"{(target==Door?(inside && stage>=Stage.Dig?"Exit":"Entrance"):target==Guns?"Gun cupboard":target==Table?"Map table":"Distance")}   /   {Mathf.Max(1,Mathf.RoundToInt(distance))} m"
                 : $"{(Mathf.Abs(angle)<18?"Ahead":angle>0?"Right":"Left")}   {Mathf.Abs(angle):0}°     /     {distance:0} m";
         }
+        // Run on the tutorial tick, after the hand-authored route and inspection hints.
+        string SiteHint(ContractSite job,VacuumGun gun,Vector3 player,Vector3 target)
+        {
+            if(gun.State==VacuumGun.Mode.Dumping)return "Unloading";
+            if(gun.TankFull)return "Unload tank";
+            if(gun.TooClose)return "Step back and aim at marker";
+            if(gun.State==VacuumGun.Mode.Suction && gun.RemovedLastStroke>0)return "Keep vacuuming";
+
+            // Use the equipped nozzle's reach and projected brush footprint.
+            Vector3 delta=target-player;
+            float range=gun.Range;
+            if(delta.sqrMagnitude>range*range)return job.LastPatch?"Move closer":null;
+            if(Physics.Linecast(player,target,out var hit,gun.QueryMask,QueryTriggerInteraction.Ignore)
+                && (hit.point-target).sqrMagnitude>9)
+            {
+                if(hit.collider.TryGetComponent<DeepSandBurial>(out var sand))
+                    return sand.HasSandAt(hit.point)?"Clear sand toward marker":"Move closer";
+                Vector3 gap=target-hit.point;
+                float depth=Vector3.Dot(gap,gun.BrushAxis(delta));
+                if(!gun.UsingShovel && gap.x*gap.x+gap.z*gap.z+depth*depth<=gun.Radius*gun.Radius &&
+                   job.Contains(hit.point,.25f) && hit.collider.TryGetComponent<SandSurface>(out _))
+                    return "Vacuum the near side";
+                if((job.Code=="D1" || job.Code=="D5") && job.landmarks.Length>0 &&
+                   hit.transform==job.landmarks[0].transform)return "Go around the train";
+                return "Go around the obstacle";
+            }
+            if(!job.LastPatch)return null;
+            float elevation=Mathf.Atan2(delta.y,Mathf.Max(.1f,Planar(player,target)))*Mathf.Rad2Deg;
+            return elevation>12?"Aim up":elevation<-12?"Aim down":"Aim at marker";
+        }
+
         string TransferPrompt(VacuumGun gun,Vector3 p)
         {
             if(gun.State==VacuumGun.Mode.Dumping)return "Unloading…";

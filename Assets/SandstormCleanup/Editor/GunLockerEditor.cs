@@ -42,7 +42,7 @@ public class GunLockerEditor : Editor
             tank=EditorGUILayout.IntSlider("Tank",tank,0,8);
             float f=Mathf.Pow(c.growth,range);
             string stats=$"{c.basePower*Mathf.Pow(c.growth,power):N0} kg/s   •   {model.reach*f:0.#} m reach   •   {model.tank*Mathf.Pow(c.growth,tank):N1} kg";
-            EditorGUILayout.HelpBox(stats+$"\nBrush radius {model.radius*Mathf.Sqrt(f):0.#} m   /   {model.price:N0} coins\n"+model.reason,MessageType.Info);
+            EditorGUILayout.HelpBox(stats+$"\nBrush radius {model.radius*Mathf.Sqrt(f):0.#} m   /   {model.price:N0} coins\n"+Requirement(model),MessageType.Info);
             if(GUILayout.Button("Preview cupboard in Game view"))Show(c,1,stats);
             if(GUILayout.Button("Preview upgrades in Game view"))Show(c,2,stats);
             if(GUILayout.Button("Return to gameplay HUD"))Show(c,0,stats);
@@ -50,6 +50,7 @@ public class GunLockerEditor : Editor
         }
         DrawDefaultInspector();
     }
+    static string Requirement(GunLocker.Model model)=>model.unlockKg>0?$"Clean {model.unlockKg:N0} kg of sand":"Company issue";
     void Show(GunLocker c,int mode,string stats)
     {
         var tutorial=new SerializedObject(Object.FindFirstObjectByType<OutpostTutorial>());
@@ -61,7 +62,7 @@ public class GunLockerEditor : Editor
             foreach(string id in new[]{"artifacts","collectables","map","detail"})Visible(Get(id),false);
             Visible(c.save.campaign.board,false);
             Visible(Get("equipment"),true);
-            Text(c.shelfTitle,stats);Text(c.description,c.models[slot].reason);
+            Text(c.shelfTitle,stats);Text(c.description,Requirement(c.models[slot]));
             Text(c.equippedLabel,slot==0?"Free company issue":$"{c.models[slot].price:N0} coins");
             Visible(c.buyOnly.gameObject,false);Visible(c.action.gameObject,true);
             Text(c.actionText,slot==0?"Claim free":"Track requirement");

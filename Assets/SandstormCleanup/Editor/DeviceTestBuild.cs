@@ -38,6 +38,7 @@ namespace SandstormCleanup.EditorTools
                     locationPathName = Path.Combine(outDir, "SandstormCleanup_test.apk"),
                     target = BuildTarget.Android,
                     targetGroup = BuildTargetGroup.Android,
+                    extraScriptingDefines = development ? new[] { "SAND_DEVICE_TESTS" } : System.Array.Empty<string>(),
                     options = development ? BuildOptions.Development : BuildOptions.None
                 });
                 var s = report.summary;

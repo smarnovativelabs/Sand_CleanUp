@@ -696,6 +696,40 @@ public class FPSRigidBodyWalker : MonoBehaviour {
 		
 	}
 		
+	[System.NonSerialized] public TerrainCollider sandTerrain;
+
+	// A steep bank can zero the forward axis during the wall sweep. Use the
+	// original stick direction to keep footing, without allowing wall climbing.
+	public static bool HoldSandSlope(Vector3 intent, Vector3 normal, float limit, ref Vector3 target){
+		if(normal.y <= 0f || normal.y >= 0.9999f) return false;
+		Vector3 downhill = new Vector3(normal.x, 0f, normal.z);
+		if(Vector3.Dot(intent, downhill) >= 0f) return false;
+		// Heightmap quantization varies the measured angle slightly at the limit.
+		if(normal.y >= Mathf.Cos((limit + 0.25f) * Mathf.Deg2Rad)){
+			// A small uphill drag can be weaker than gravity in a single physics step.
+			// Support it without changing ordinary walking or sprint speed.
+			float gravityStep = -2f * Physics.gravity.y * Time.fixedDeltaTime;
+			return -Vector3.Dot(target, downhill) * normal.y <= gravityStep * downhill.sqrMagnitude;
+		}
+		// Retain only sideways motion until the player steers away from the bank.
+		target = Vector3.ProjectOnPlane(target, downhill);
+		return true;
+	}
+
+	// Use the look pivot before camera bob. The interpolated body can have an
+	// older heading when several physics steps run between rendered frames.
+	internal static Quaternion TouchHeading(Vector3 viewForward, Quaternion fallback){
+		viewForward.y = 0f;
+		return viewForward.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(viewForward) : fallback;
+	}
+
+	internal static Vector2 SmoothTouch(Vector2 previous, Vector2 desired, float dt){
+		// Never spend the first steps of a reversal driving against the stick.
+		if(Vector2.Dot(previous, desired) < 0f) previous = Vector2.zero;
+		float rate = desired.sqrMagnitude == 0f ? 24f : 15f;
+		return Vector2.MoveTowards(previous, desired, rate * dt);
+	}
+
 	void FixedUpdate(){
 		
 		if(Time.timeScale > 0){//allow pausing by setting timescale to 0
@@ -729,6 +763,10 @@ public class FPSRigidBodyWalker : MonoBehaviour {
 			
 			/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 			//Player Input
+			// The touch joystick already applies a radial dead zone and limits diagonal speed.
+			bool touchMovement = InputComponent.touchMovement;
+			Quaternion heading = touchMovement ? TouchHeading(CameraObj.transform.forward, myTransform.rotation) : myTransform.rotation;
+			float moveDeadZone = touchMovement ? 0f : InputComponent.deadzone;
 			/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 			
 			if(FPSPlayerComponent.hitPoints > 1.0f){
@@ -739,17 +777,17 @@ public class FPSRigidBodyWalker : MonoBehaviour {
 				//calculate direction to check for forward capsule cast
 				checkDirection = new Vector3(InputComponent.moveX * limitStrafeSpeed, 0.0f, InputComponent.moveY * limitStrafeSpeed);
 				//realign checkDirection vector to world space
-				checkDirection = myTransform.TransformDirection(checkDirection);
+				checkDirection = heading * checkDirection;
 				
 				if(!Physics.CapsuleCast (sweepBase, sweepHeight, capsuleCheckRadius * 0.45f, checkDirection, out hit2, capsuleCastDist, clipMask.value, QueryTriggerInteraction.Ignore) || climbing){
 
 					//force maximum forward movement input if sprinting
-					if(sprintActive){
+					if(sprintActive && !touchMovement){
 						if(forwardSprintOnly){
 							inputY = 1.0f;
 						}else{
 							//snap sprint forward speeds for multidirectional sprinting
-							if(Mathf.Abs(InputComponent.moveY) > InputComponent.deadzone){
+							if(Mathf.Abs(InputComponent.moveY) > moveDeadZone){
 								inputY = Mathf.Lerp(inputY, Mathf.Sign(InputComponent.moveY), Time.deltaTime * InputYLerpSpeed);
 							}else{
 								inputY = 0.0f;
@@ -760,7 +798,7 @@ public class FPSRigidBodyWalker : MonoBehaviour {
 							inputY = 0.0f;
 							inputYSmoothed = 0.0f;
 						}else{	
-							if(Mathf.Abs(InputComponent.moveY) > InputComponent.deadzone){
+							if(Mathf.Abs(InputComponent.moveY) > moveDeadZone){
 								inputY = InputComponent.moveY;
 							}else{
 								inputY = 0.0f;
@@ -780,7 +818,7 @@ public class FPSRigidBodyWalker : MonoBehaviour {
 					if(((!hit2.rigidbody && grounded)|| ((airTime + 0.5f) > Time.time)) && !hit2.collider.isTrigger){//allow the player to run into rigidbodies
 						//zero out player y input if an object is detected in front of player
 						//allow player to backpedal away from obstacle, but still prevent forward movement
-						if(InputComponent.moveY < -InputComponent.deadzone){
+						if(InputComponent.moveY < -moveDeadZone){
 							if(prone && SmoothMouseLookComponent.inputY > 25){//cancel forward movement if player is looking up while prone
 								inputY = 0.0f;
 							}else{	
@@ -798,7 +836,7 @@ public class FPSRigidBodyWalker : MonoBehaviour {
 						if(prone && SmoothMouseLookComponent.inputY > 25){//cancel forward movement if player is looking up while prone
 							inputY = 0.0f;
 						}else{	
-							if(Mathf.Abs(InputComponent.moveY) > InputComponent.deadzone){
+							if(Mathf.Abs(InputComponent.moveY) > moveDeadZone){
 								inputY = InputComponent.moveY;
 							}else{
 								inputY = 0.0f;
@@ -815,7 +853,7 @@ public class FPSRigidBodyWalker : MonoBehaviour {
 					InputXLerpSpeed = 3.0f;//player accelerates and decelerates slower in water
 				}
 				
-				if(sprintActive){
+				if(sprintActive && !touchMovement){
 					//only strafe when sprinting after pressing the joystick horizontally further than 0.4, for better control and less zig-zagging
 					if(Mathf.Abs(InputComponent.moveX) > 0.4f){
 						inputX = Mathf.Sign(InputComponent.moveX);
@@ -837,9 +875,15 @@ public class FPSRigidBodyWalker : MonoBehaviour {
 					inputY = 0.0f;
 				}
 				
-				//Smooth our movement inputs using Mathf.Lerp
-				inputXSmoothed = Mathf.Lerp(inputXSmoothed,inputX,Time.deltaTime * InputXLerpSpeed);
-				inputYSmoothed = Mathf.Lerp(inputYSmoothed,inputY,Time.deltaTime * InputYLerpSpeed);
+				if(touchMovement && !swimming){
+					var desired = new Vector2(inputX, inputY);
+					var next = SmoothTouch(new Vector2(inputXSmoothed, inputYSmoothed), desired, Time.fixedDeltaTime);
+					inputXSmoothed = next.x;
+					inputYSmoothed = InputYLerpSpeed >= 128f ? inputY : next.y;
+				}else{
+					inputXSmoothed = Mathf.Lerp(inputXSmoothed,inputX,Time.deltaTime * InputXLerpSpeed);
+					inputYSmoothed = Mathf.Lerp(inputYSmoothed,inputY,Time.deltaTime * InputYLerpSpeed);
+				}
 				
 			}
 			
@@ -938,7 +982,9 @@ public class FPSRigidBodyWalker : MonoBehaviour {
 				//Sprinting
 				/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 				
-				if(allowSprinting){
+				if(touchMovement){
+					sprintActive = allowSprinting && InputComponent.sprintHold && inputY > 0f;
+				}else if(allowSprinting){
 					//toggle or hold sprinting state by determining if sprint button is pressed or held
 					if((Mathf.Abs(inputY) > 0.0f && forwardSprintOnly) || (!forwardSprintOnly && (Mathf.Abs(inputX) > 0.0f) || Mathf.Abs(inputY) > 0.0f )){
 						if(InputComponent.sprintHold){
@@ -1442,7 +1488,7 @@ public class FPSRigidBodyWalker : MonoBehaviour {
 			/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 			
 			//limit speed if strafing diagonally
-			limitStrafeSpeed = (Mathf.Abs(inputX) > 0.5f && Mathf.Abs(inputY) > 0.5f)? diagonalStrafeAmt : 1.0f;
+			limitStrafeSpeed = (!touchMovement && Mathf.Abs(inputX) > 0.5f && Mathf.Abs(inputY) > 0.5f)? diagonalStrafeAmt : 1.0f;
 			
 			//apply velocity to player rigidbody and allow a small amount of air manipulation
 			//to allow jumping up on obstacles when jumping from stationary position with no forward velocity
@@ -1451,13 +1497,20 @@ public class FPSRigidBodyWalker : MonoBehaviour {
 				// We are grounded, so recalculate movedirection directly from axes	
 				moveDirection = new Vector3(inputXSmoothed * limitStrafeSpeed, 0.0f, inputYSmoothed * limitStrafeSpeed);
 				//realign moveDirection vector to world space
-				moveDirection = myTransform.TransformDirection(moveDirection);
+				moveDirection = heading * moveDirection;
 				//apply speed limits to moveDirection vector
 				moveDirection = moveDirection * speed * speedAmtX * speedAmtY * crouchSpeedAmt * proneSpeedAmt * zoomSpeedAmt;
 				
 				//Check both capsule center point and capsule base slope angles to determine if the slope is too high to climb.
 				//If so, bypass player control and apply some extra downward velocity to help capsule return to more level ground.
-				if(!capsuleTooSteep || climbing || swimming || (capsuleTooSteep && !rayTooSteep)){
+				bool holdSand = touchMovement && sandTerrain && grounded && !jumping && !climbing && !swimming
+					&& capHit.collider == sandTerrain
+					// The ground probe is narrower than the body. Only support a capsule
+					// actually resting on the bank, not one falling toward it.
+					&& (capHit.distance - (capsule.height * 0.5f - capsule.radius)) * capHit.normal.y
+						<= capsule.radius - capsuleCheckRadius * 0.9f + 0.02f
+					&& HoldSandSlope(checkDirection, capHit.normal, slopeLimit, ref moveDirection);
+				if(holdSand || !capsuleTooSteep || climbing || swimming || !rayTooSteep){
 					
 					//apply a force that attempts to reach target velocity
 					velocityChange = moveDirection - velocity;
@@ -1484,6 +1537,11 @@ public class FPSRigidBodyWalker : MonoBehaviour {
 						velocityChange.y = 0;
 					}
 					
+					if(holdSand){
+						// Cancel downward speed and this step's built-in and extra gravity.
+						float gravityScale = !prone && !crouched ? 2f : 1f;
+						velocityChange.y = -velocity.y - Physics.gravity.y * gravityScale * Time.fixedDeltaTime;
+					}
 					//finally, add movement velocity to player rigidbody velocity
 					RigidbodyComponent.AddForce(velocityChange, ForceMode.VelocityChange);
 					

@@ -10,7 +10,7 @@ namespace SandstormCleanup
     public sealed class RescueLadder : MonoBehaviour
     {
         public PlayerController controller;
-        public float reach=24,maximumRise=65,climbSpeed=1.0f;
+        public float reach=24,maximumRise=65,climbSpeed=1.5f;
         const float rungSpacing=.38f;
         public bool UsesImportedMesh=>railMesh && rungMesh && topMesh;
         Mesh railMesh,rungMesh,topMesh;
@@ -19,6 +19,7 @@ namespace SandstormCleanup
         BoxCollider deck;
         Vector3 bottomMount,topMount,roofExit;
         bool onPlatform;
+        bool mountOnApproach,downHeld;
         float platformGrace;
         bool nearSurface,cityBounds;
         float nextSurfaceCheck;
@@ -37,7 +38,7 @@ namespace SandstormCleanup
         public Vector3 Landing {get;private set;}
         public bool IsDescent {get;private set;}
         public string Message {get;private set;}="Aim at a ledge to climb; look down over an edge to descend";
-        public string ButtonText=>IsClimbing?"UNMOUNT":IsPlaced?"MOUNT":"PLACE LADDER";
+        public string ButtonText=>IsClimbing?"UNMOUNT":IsPlaced?"":"PLACE LADDER";
         public bool AtDestination=>routeDistance>=routeLength-.001f;
         public bool AtStart=>routeDistance<=.001f;
         float routeDistance,routeLength,shaftLength,oldFov;
@@ -104,9 +105,19 @@ namespace SandstormCleanup
                     var size=deck.size*.5f;
                     bool above=Mathf.Abs(local.x)<size.x+.3f && Mathf.Abs(local.z)<size.z+.3f && local.y>-.4f && local.y<2;
                     if(platformGrace<=0 && !above)Stow();
-                    else Message=CanUse?"MOUNT to climb down":"Walk across the platform to leave";
                 }
                 else if((body.position-start).sqrMagnitude>9 || body.position.y<start.y-1.5f)Stow();
+                if(!IsPlaced || controller.player.input.Blocked)return;
+                // Arriving at the top must leave the player free to walk onto
+                // the roof. Re-enter the opening or deliberately pull down.
+                bool down=controller.player.input.moveY<-.2f;
+                if(!CanUse)mountOnApproach=true;
+                else if(mountOnApproach || (onPlatform && down && !downHeld))
+                {
+                    mountOnApproach=false;
+                    BeginClimb();
+                }
+                downHeld=down;
             }
         }
         // The exterior fire escape is part of the combined Houses mesh, so
@@ -168,7 +179,7 @@ namespace SandstormCleanup
             if(!body)return;
             if(IsClimbing){TryUnmount();return;}
             if(controller.player.input.Blocked)return;
-            if(IsPlaced){if(CanUse)BeginClimb();return;}
+            if(IsPlaced)return;
             if(!nearSurface)return;
             if(!Place())
             {
@@ -266,7 +277,7 @@ namespace SandstormCleanup
                 IsDescent=true;
             }
             var mount=IsDescent?topMount:bottomMount;
-            if(Vector3.Distance(body.position,mount)>1.5f){Message="Walk to the ladder opening to MOUNT";return;}
+            if(Vector3.Distance(body.position,mount)>1.5f)return;
             controller.burial?.Flush();Physics.SyncTransforms();
             deck.enabled=false;
             if(!Free(bottomMount)||!Free(topMount)||!Clear(bottomMount,apex)||!Clear(apex,topMount))
@@ -278,7 +289,12 @@ namespace SandstormCleanup
             }
             onPlatform=false;
             oldWalker=walker.enabled;oldGravity=body.useGravity;oldKinematic=body.isKinematic;oldBlocked=controller.player.input.Blocked;
-            controller.vacuum.touchHeld=false;controller.player.input.ResetTouch();controller.player.input.Blocked=true;controller.player.input.LadderMounted=true;
+            var input=controller.player.input;
+            var heldMove=input.TouchMove;
+            controller.vacuum.touchHeld=false;input.ResetTouch();input.Blocked=true;input.LadderMounted=true;
+            // Keep a held climbing gesture, but don't treat a walk toward
+            // the roof opening as an immediate request to step back off.
+            if(heldMove.y*(IsDescent?-1:1)>0)input.TouchMove=heldMove;
             oldFov=controller.player.view.fieldOfView;
             if(sights){sightsWereEnabled=sights.enabled;sights.enabled=false;}
             controller.player.view.fieldOfView=78;
@@ -326,7 +342,8 @@ namespace SandstormCleanup
             if(atTop)
             {
                 onPlatform=true;platformGrace=.6f;deck.enabled=true;
-                Message="Walk off the platform, or MOUNT to descend";
+                mountOnApproach=false;downHeld=true;
+                Message="Walk onto the roof or pull down to descend";
             }
             else {Stow();Message="Safely on the ground";}
         }
@@ -334,14 +351,14 @@ namespace SandstormCleanup
         {
             if(!IsClimbing)return;
             float input=controller.player.input.LadderMoveY;
-            if(Mathf.Abs(input)<.08f)return;
+            if(Mathf.Abs(input)<.08f || (AtStart && input*(IsDescent?-1:1)<0))return;
             float nextDistance=Mathf.Clamp(routeDistance+input*(IsDescent?-1:1)*climbSpeed*Time.fixedDeltaTime,0,routeLength);
             var next=RoutePoint(nextDistance);
             if(!Clear(body.position+Vector3.up*.015f,next+Vector3.up*.015f))
             {Message="Route blocked. Move back toward a safe end.";return;}
             routeDistance=nextDistance;body.MovePosition(next);
             if(AtDestination){FinishAtEnd(true);return;}
-            if(AtStart && input*(IsDescent?-1:1)<0){FinishAtEnd(false);return;}
+            if(AtStart){FinishAtEnd(false);return;}
             Message="Joystick up/down or W/S to climb";
         }
         void TryUnmount()
@@ -457,7 +474,8 @@ namespace SandstormCleanup
                 }
             }
             mesh.SetVertices(vertices);mesh.SetTriangles(triangles,0);mesh.RecalculateNormals();mesh.RecalculateBounds();
-            Message=$"Ladder {Height:F1} m ready — press "+(IsDescent?"DESCEND":"CLIMB");
+            mountOnApproach=true;
+            Message="Walk to the ladder opening";
         }
         void Append(Mesh source,Matrix4x4 matrix)
         {

@@ -43,13 +43,14 @@ namespace SandstormCleanup
         public GameObject upgradePanel,question;
         public RectTransform card;
         public Button[] tabs,plus;
+        [SerializeField] Sprite tabSelected,tabNormal;
         public TMP_Text[] captions,values,costs;
         public TMP_Text heading,proposal;
         public Button approve,cancel;
         int slot,tab,pending=-1,quote,shownRevision;
         bool training,dirty=true;
         float lastCash=-1;
-        int lastTruck=-1,lastCeiling=-1;
+        int lastTruck=-1,lastCleanedKg=-1;
         static readonly string[] tracks={"Range & width","Suction power","Tank capacity","Move speed","Truck capacity"};
         void Awake()
         {
@@ -80,13 +81,15 @@ namespace SandstormCleanup
             bool equipped=owned && Equipped==id && issued;
             string stats=$"{Power(id):N0} kg/s   •   {Reach(id):0.#} m reach   •   {Tank(id):N0} kg";
             string levels=$"Power {Level(id,1)}   /   Range & width {Level(id,0)}   /   Tank {Level(id,2)}\nBrush radius   {Radius(id):0.#} m";
-            string detail=owned?levels:locked?"Locked   /   "+m.reason:id==0?"Free company issue":$"Buy {m.label} for {m.price:N0} coins?";
+            string detail=owned?levels:locked?$"Cleaned   {CleanedKg:N0} / {m.unlockKg:N0} kg":id==0?"Free company issue":$"Buy {m.label} for {m.price:N0} coins?";
             if(locked)detail+=$"\nPrice   {m.price:N0} coins";
             else if(!owned && id>0)
             {
                 float balance=Manager.Coins-m.price;
                 detail+=balance<0?$"\n{-balance:N0} more needed":$"\nWallet   {Manager.Coins:N0}   →   {balance:N0}";
             }
+            if(!owned && id>0 && issued)
+                stats=$"Power {Power(Equipped):N0} → {Power(id):N0} kg/s   •   {Reach(id):0.#} m   •   {Tank(id):N0} kg";
             shelfTitle.text=stats;
             if(owned && save.vacuum.Stored>Tank(id))
                 detail+=$"\n<color=#FFCB63>{save.vacuum.Stored-Tank(id):N0} kg over capacity   •   Unload at intake</color>";
@@ -129,14 +132,22 @@ namespace SandstormCleanup
         {
             var area=((RectTransform)card.parent).rect;
             var size=card.rect.size;
-            float fit=Mathf.Min(1,Mathf.Min(area.height/(size.y+24),area.width/(size.x+24)));
+            // Include the raised Workshop title and the lower edge of the panel.
+            float fit=Mathf.Min(area.height/(size.y+64),area.width/(size.x+24));
+            if(fit<=0)return;
             if(!Mathf.Approximately(card.localScale.x,fit))card.localScale=Vector3.one*fit;
+            // The confirmation shade stretches from the card to the safe area.
+            var shade=(RectTransform)question.transform;
+            var padding=area.size/fit-size;
+            if(shade.sizeDelta!=padding)shade.sizeDelta=padding;
+            if(shade.anchoredPosition!=-card.anchoredPosition/fit)
+                shade.anchoredPosition=-card.anchoredPosition/fit;
         }
         void SetPrice(int index,string price,bool available)
         {
             var cost=costs[index];
             cost.text=price;
-            cost.color=available?Color.white:price=="MAX" || price=="—"?Mint:new Color32(255,100,95,255);
+            cost.color=available?Color.white:price=="MAX" || price=="—"?new Color32(255,242,222,255):new Color32(255,100,95,255);
             plus[index].interactable=available;
             var coin=(RectTransform)cost.transform.parent.Find("Coin");
             if(coin)
@@ -165,35 +176,35 @@ namespace SandstormCleanup
         {
             FitWorkshop();
             var truck=save.vacuum.truck;
-            int ceiling=0;
-            while(ceiling<gates.Length && Cleared(gates[ceiling]))ceiling++;
-            if(!dirty && lastCash==Manager.Coins && lastTruck==truck.Level && lastCeiling==ceiling && shownRevision==Revision)return;
-            dirty=false;lastCash=Manager.Coins;lastTruck=truck.Level;lastCeiling=ceiling;shownRevision=Revision;
-            heading.text="UPGRADES";
+            int cleaned=CleanedKg;
+            if(!dirty && lastCash==Manager.Coins && lastTruck==truck.Level && lastCleanedKg==cleaned && shownRevision==Revision)return;
+            dirty=false;lastCash=Manager.Coins;lastTruck=truck.Level;lastCleanedKg=cleaned;shownRevision=Revision;
+            heading.text="WORKSHOP";
             for(int i=0;i<3;i++)
             {
-                tabs[i].image.color=i==tab?Color.white:new Color32(140,164,180,255);
-                var label=tabs[i].GetComponentInChildren<TMP_Text>(true);
-                label.color=i==tab?Amber:Color.white;
+                var label=SandHudArt.SetTab(tabs[i].image,i==tab,tabSelected,tabNormal);
                 label.text=models[i].label+(Owned(i)?i==Equipped?"   •   Equipped":"   •   Owned":Unlocked(i)?"   •   Buy":"   •   Locked");
             }
             for(int i=0;i<5;i++)
             {
                 bool haul=i==4;
                 int price=haul?truck.NextCost:Price(tab,i);
-                string gate=haul?"":Gate(tab,i);
+                int requiredKg=RequiredKg(tab,i);
                 string title=tracks[i].ToUpperInvariant();
                 if(i<3 && !Owned(tab))
                 {
                     captions[i].text=title;
-                    values[i].text=i==0?models[tab].reason:i==1?$"Outpost cupboard   •   {models[tab].price:N0} coins":Value(tab,i)+" base tank";
+                    values[i].text=i==0?(Unlocked(tab)?"Available at Outpost":$"Cleaned   {cleaned:N0} / {models[tab].unlockKg:N0} kg"):
+                        i==1?$"Outpost cupboard   •   {models[tab].price:N0} coins":Value(tab,i)+" base tank";
                     SetPrice(i,"—",false);continue;
                 }
                 int level=haul?truck.Level:Level(tab,i);
                 string value=haul?$"{truck.Capacity:N0} kg":Value(tab,i);
                 captions[i].text=$"{title}  <color=#FFCB63>Level {level}</color>";
-                if(haul && price>0)value+=$" → {truck.Capacity+truck.baseCapacity:N0} kg";
-                values[i].text=value+(gate!=""?"   /   After "+gate.Substring(gate.IndexOf('.')+1):"");
+                if(i<3 && price>0 && price<prices[level])value+="   /   90% off";
+                if(haul && truck.Cargo>0)value+=$"   /   {truck.Cargo*Manager.tool.coinsPerKg:N0} pending";
+                else if(haul && price>0)value+=$" → {truck.Capacity+truck.baseCapacity:N0} kg";
+                values[i].text=cleaned<requiredKg?$"{value}   /   Clean {requiredKg-cleaned:N0} kg more":value;
                 SetPrice(i,price>0?price.ToString("N0"):"MAX",haul?price>0 && Manager.Coins>=price:CanUpgrade(tab,i));
             }
         }

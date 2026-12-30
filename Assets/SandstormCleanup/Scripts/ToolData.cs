@@ -14,7 +14,7 @@ namespace SandstormCleanup
             1=>gun1Capacity, 2=>gun2Capacity, 3=>gun3Capacity, _=>capacity
         };
         [Header("Gameplay")]
-        public float walkSpeed = 6, dumpPerSecond = 1800, coinsPerKg = 2;
+        public float walkSpeed = 6, dumpPerSecond = 1800, coinsPerKg = 1f;
         public int baseUpgradeCost = 40, maximumLevel = 8;
         public float costGrowth = 1.7f, statGrowth = 1.22f;
     }

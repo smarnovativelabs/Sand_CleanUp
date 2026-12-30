@@ -38,6 +38,10 @@ namespace SandstormCleanup
         [NonSerialized] internal float groundLeft,filmLeft,groundStart;
         [NonSerialized] internal Bounds[] bounds;
         int lastGround=-1,lastFilm=-1;
+        // Samples only decrease between loads. Restore calls Sample again
+        // after loading the masks. Keep the original order and mass budget.
+        const int BlockSize=16;
+        bool[] coatedBlocks;
         Rect[] plots;
         internal void Prepare()
         {
@@ -49,6 +53,7 @@ namespace SandstormCleanup
                 plots[i]=new Rect(new Vector2(pos.x,pos.z)-size*.5f,size);
             }
             ground.Clear();dust.Clear();baseline=0;
+            coatedBlocks=null;
             localGuide=false;
             lastGround=lastFilm=-1;
             bounds=new Bounds[landmarks.Length];
@@ -166,13 +171,18 @@ namespace SandstormCleanup
         internal float Sweep(Vector3 hit,float radius,Vector3 axis,float budget)
         {
             float taken=0,r2=radius*radius;
-            for(int i=0;i<dust.Count && taken<budget;i++)
+            for(int start=0;start<dust.Count && taken<budget;start+=BlockSize)
             {
-                var e=dust[i];
-                var d=e.point-hit;
-                float depth=d.x*axis.x+d.z*axis.z;
-                if(d.x*d.x+d.z*d.z+depth*depth>r2)continue;
-                taken+=e.layer.VacuumSample(e.sample,budget-taken);
+                if(coatedBlocks!=null && !coatedBlocks[start/BlockSize])continue;
+                int end=Math.Min(start+BlockSize,dust.Count);
+                for(int i=start;i<end && taken<budget;i++)
+                {
+                    var e=dust[i];
+                    var d=e.point-hit;
+                    float depth=d.x*axis.x+d.z*axis.z;
+                    if(d.x*d.x+d.z*d.z+depth*depth>r2)continue;
+                    taken+=e.layer.VacuumSample(e.sample,budget-taken);
+                }
             }
             return taken;
         }
@@ -251,9 +261,19 @@ namespace SandstormCleanup
             if(heaviest>=0)dirtyPoint=sand.CellPoint(heaviest);
             bool localFilm=false;
             groundLeft=total;total=0;
-            foreach(var entry in dust)
+            // Reuse the mission survey instead of scanning clean sections
+            // of dense sites again on every suction stroke.
+            if(dust.Count>=512)
             {
+                coatedBlocks??=new bool[(dust.Count+BlockSize-1)/BlockSize];
+                Array.Clear(coatedBlocks,0,coatedBlocks.Length);
+            }
+            for(int i=0;i<dust.Count;i++)
+            {
+                var entry=dust[i];
                 float mass=entry.layer.SampleMass(entry.sample);
+                if(mass<=0)continue;
+                if(coatedBlocks!=null)coatedBlocks[i/BlockSize]=true;
                 total+=mass;
                 if(heaviest<0 && mass>max){max=mass;dirtyPoint=entry.point;}
                 if(localGuide && mass>nearby && NearGuide(entry.point))

@@ -325,9 +325,10 @@ namespace AppLovinMax.Scripts.IntegrationManager.Editor
         /// <param name="gradleTemplateFile">The gradle template file from which to remove the plugin from</param>
         protected static void RemoveAppLovinQualityServiceOrSafeDkPlugin(string gradleTemplateFile)
         {
-            var lines = File.ReadAllLines(gradleTemplateFile).ToList();
-            lines = RemoveLegacySafeDkPlugin(lines);
+            var originalLines = File.ReadAllLines(gradleTemplateFile).ToList();
+            var lines = RemoveLegacySafeDkPlugin(originalLines);
             lines = RemoveAppLovinQualityServicePlugin(lines);
+            if (originalLines.SequenceEqual(lines)) return;
 
             try
             {

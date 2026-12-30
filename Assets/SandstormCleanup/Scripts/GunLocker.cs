@@ -7,13 +7,14 @@ namespace SandstormCleanup
     {
         [Serializable] public class Model
         {
-            public string label,requirement,reason;
+            public string label;
+            [Min(0)] public int unlockKg;
             [Min(0)] public int price;
             [Min(1)] public float tank,reach,radius;
             [Range(.1f,1)] public float depthRatio=1;
-            public Model(string name,int cost,float kg,float range,float width,float depth,string key,string hint)
+            public Model(string name,int cost,float kg,float range,float width,float depth,int unlock)
             {
-                label=name;price=cost;tank=kg;reach=range;radius=width;depthRatio=depth;requirement=key;reason=hint;
+                label=name;price=cost;tank=kg;reach=range;radius=width;depthRatio=depth;unlockKg=unlock;
             }
         }
         [Serializable] public class Progress
@@ -29,12 +30,13 @@ namespace SandstormCleanup
         public SaveSystem save;
         [Header("Fixed slot order • Standard, Wide, Disc")]
         public Model[] models={
-            new("Standard",0,4000,15,7,1,"","Company issue"),
-            new("Wide",80000,14000,30,11,.38f,"chapter_01.A8","A8 • Reopen the Parliament counter"),
-            new("Disc",320000,20000,30,12,1,"chapter_03.C5","C5 • Post the passenger list")};
+            new("Standard",0,4000,15,7,1,0),
+            new("Wide",80000,14000,30,11,.38f,100000),
+            new("Disc",320000,20000,30,12,1,300000)};
         [Header("Range and width, power, tank")]
-        public int[] prices={8000,16000,24000,40000,85000,135000,220000,320000};
-        public string[] gates={"chapter_01.A2","chapter_01.A6","chapter_01.A8","chapter_01.A8","chapter_02.B5","chapter_02.B5","chapter_03.C5","chapter_03.C5"};
+        public int[] prices={8000,16000,24000,40000,85000,135000,220000,260000};
+        [Tooltip("Total sand cleaned in kg for each gun upgrade level, starting at level 1.")]
+        [Min(0)] public int[] upgradeKg={4000,12000,25000,50000,85000,130000,200000,300000};
         [Min(1)] public float growth=1.22f;
         [Min(1)] public float basePower=300;
         [Header("Shared movement")]
@@ -70,24 +72,40 @@ namespace SandstormCleanup
         public float Reach(int id)=>models[id].reach*Factor(id,0);
         public float Radius(int id)=>models[id].radius*Mathf.Sqrt(Factor(id,0));
         public float Power(int id)=>basePower*Factor(id,1);
-        internal bool Cleared(string key)=>save.campaign && save.campaign.Completed(key);
-        public bool Unlocked(int id)=>Owned(id) || id==0 || Cleared(models[id].requirement);
+        // Restored terrain and surface masks already include both sold and carried sand.
+        public int CleanedKg
+        {
+            get
+            {
+                double removed=save.burial?save.burial.InitialMass-save.burial.RemainingMass:0;
+                foreach(var surface in save.surfaces)
+                    if(surface)removed+=surface.InitialMass-surface.RemainingMass;
+                return Math.Max(0,(int)removed);
+            }
+        }
+        public bool Unlocked(int id)=>Owned(id) || id==0 || CleanedKg>=models[id].unlockKg;
         public int Price(int id,int stat)
         {
             int level=Level(id,stat);
             var table=stat==3?movementPrices:prices;
-            return level>=table.Length?0:table[level];
+            if(level>=table.Length)return 0;
+            // The first copy of each gun stat level costs full price.
+            if(stat<3)
+                for(int other=0;other<state.guns.Length;other++)
+                    if(other!=id && Owned(other) && Level(other,stat)>level)
+                        return Mathf.Max(1,table[level]/10);
+            return table[level];
         }
-        public string Gate(int id,int stat)
+        public int RequiredKg(int id,int stat)
         {
+            if(stat>=3)return 0;
             int level=Level(id,stat);
-            if(stat==3 || level>=gates.Length || Cleared(gates[level]))return "";
-            return gates[level];
+            return level<prices.Length && level<upgradeKg.Length?upgradeKg[level]:0;
         }
         internal bool CanUpgrade(int id,int stat)
         {
             int cost=Price(id,stat);
-            return (stat==3 || Owned(id)) && cost>0 && Manager.Coins>=cost && Gate(id,stat)=="";
+            return (stat==3 || Owned(id)) && cost>0 && Manager.Coins>=cost && CleanedKg>=RequiredKg(id,stat);
         }
         internal bool Upgrade(int id,int stat,int revision)
         {

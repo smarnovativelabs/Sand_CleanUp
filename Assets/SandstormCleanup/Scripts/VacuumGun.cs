@@ -78,6 +78,35 @@ namespace SandstormCleanup
         public bool touchHeld;
         public bool DumpHeld { get; set; }
         public DumpsterZone DumpTarget { get; private set; }
+        internal bool ManualSuctionHeld { get; private set; }
+        internal bool ManualDumpHeld { get; private set; }
+        internal bool SandCircleVisible { get; private set; }
+        internal float ShortTapAt { get; private set; } = -10f;
+        internal float ShortDumpTapAt { get; private set; } = -10f;
+        internal bool NearDumper
+        {
+            get
+            {
+                if(!original || !original.player || !original.player.view)return false;
+                Vector3 eye=original.player.view.transform.position;
+                if(truck)
+                {
+                    if(truck.isActiveAndEnabled && truck.CanLoad)
+                    {
+                        var root=truck.transform;
+                        Vector3 local=root.InverseTransformPoint(eye);
+                        Vector3 clamped=new(Mathf.Clamp(local.x,-1.9f,1.9f),Mathf.Clamp(local.y,0f,3.8f),Mathf.Clamp(local.z,-4.15f,3.9f));
+                        if((local-clamped).sqrMagnitude<=Range*Range)return true;
+                    }
+                    if(truck.machine && Accepts(truck.machine) && InDumpRange(truck.machine))return true;
+                    return false;
+                }
+                var bin=NearestBin();
+                return bin && Accepts(bin) && InDumpRange(bin);
+            }
+        }
+        const float HoldThreshold=.14f;
+        float suctionHoldTime,dumpHoldTime;
         bool rightHeld;
         public enum Mode { Ready, Suction, Full, Dumping, Digging }
         public Mode State {get;private set;}
@@ -90,8 +119,13 @@ namespace SandstormCleanup
         public float Range=>Locker?Locker.Reach(Locker.Equipped):(UsingShovel?4.5f:upgrades.tool.range*(upgrades.VacuumTier==1?.5f:1f))*upgrades.Stat(0);
         public float Radius=>Locker?Locker.BrushRadius:UsingShovel?1.5f:upgrades.tool.radius*Mathf.Sqrt(upgrades.Stat(0));
         bool campEnabled;
-        void Awake()=>campEnabled=MinerCamp.Active(this);
-        bool Protected(Vector3 point)=>campEnabled && MinerCamp.Contains(point);
+        Transform cityRoot;
+        void Awake()
+        {
+            campEnabled=MinerCamp.Active(this);
+            if(campEnabled)cityRoot=GameObject.Find("Sand_City/Sand_City")?.transform;
+        }
+        bool Protected(Vector3 point)=>campEnabled && MinerCamp.Protected(point);
         public float RemovedLastStroke {get;private set;}
         Material viewMaterial;
         float blockedSince;
@@ -106,7 +140,19 @@ namespace SandstormCleanup
             if(effects)effects.TipSand(hinge,destination);
         }
         AudioSource dumpAudio;
-        float nextStroke,nextHaptic;
+        float nextStroke,nextHaptic,activeSeconds;
+        int lastContactFrame=-2;
+        // Only consecutive valid contact contributes. One bounded brush pass per frame.
+        internal float StrokeSeconds(int frame,float dt)
+        {
+            if(frame!=lastContactFrame+1 || dt<=0)activeSeconds=0;
+            lastContactFrame=frame;
+            activeSeconds+=Mathf.Clamp(dt,0,.1f);
+            if(activeSeconds<.05f-.000001f)return 0;
+            float elapsed=Mathf.Min(.1f,Mathf.Floor((activeSeconds+.000001f)/.05f)*.05f);
+            activeSeconds=Mathf.Max(0,activeSeconds-elapsed);
+            return elapsed;
+        }
         static readonly int TerrainRing=Shader.PropertyToID("_SandDigRing");
         static readonly int MeshRing=Shader.PropertyToID("_MeshDigRing");
         MaterialPropertyBlock ringBlock;
@@ -124,10 +170,10 @@ namespace SandstormCleanup
             ringRenderer.SetPropertyBlock(ringBlock);
         }
         static readonly int AxisId=Shader.PropertyToID("_VacuumBrushAxis");
-        Vector3 BrushAxis()
+        Vector3 BrushAxis()=>BrushAxis(original.player.view.transform.forward);
+        internal Vector3 BrushAxis(Vector3 ahead)
         {
             if(!Locker || Locker.Current.depthRatio>=1)return Vector3.zero;
-            var ahead=original.player.view.transform.forward;
             float ratio=Locker.Current.depthRatio;
             return new Vector3(ahead.x,0,ahead.z).normalized*Mathf.Sqrt(1/(ratio*ratio)-1);
         }
@@ -142,6 +188,7 @@ namespace SandstormCleanup
             if(ringRenderer && renderer!=ringRenderer)SetMeshRing(Vector4.zero);
             ringRenderer=renderer;
             if(ringRenderer)SetMeshRing(brush);
+            SandCircleVisible=visible && (terrain || ringRenderer);
         }
         public int QueryMask=>Physics.DefaultRaycastLayers & ~(1<<original.player.gameObject.layer) & ~(1<<8);
         IEnumerator Start()
@@ -314,7 +361,8 @@ namespace SandstormCleanup
             State=TankFull?Mode.Full:Mode.Ready;
             if(AwaitingIssue)
             {
-                DumpHeld=touchHeld=false;
+                DumpHeld=touchHeld=ManualSuctionHeld=ManualDumpHeld=false;
+                suctionHoldTime=dumpHoldTime=0;
                 DumpTarget=null;
                 return;
             }
@@ -326,14 +374,23 @@ namespace SandstormCleanup
             if(DumpTarget && (DumpHeld || rightHeld) && Stored>0 &&
                Accepts(DumpTarget) && InDumpRange(DumpTarget))
             {
-                if(Time.timeScale>0)Pour(DumpTarget);
+                ManualSuctionHeld=false;
+                suctionHoldTime=0;
+                ManualDumpHeld=true;
+                dumpHoldTime+=Time.deltaTime;
+                if(Time.timeScale>0 && dumpHoldTime>=HoldThreshold)Pour(DumpTarget);
                 return;
             }
+            if(dumpHoldTime>0 && dumpHoldTime<HoldThreshold && DumpTarget && Stored>0 && !input.Blocked)
+                ShortDumpTapAt=Time.time;
+            dumpHoldTime=0;
+            ManualDumpHeld=false;
             DumpHeld=rightHeld=false;
             if(input.Blocked || Time.timeScale<=0)
             {
                 DumpTarget=null;
-                touchHeld=rightHeld=false;
+                touchHeld=rightHeld=ManualSuctionHeld=false;
+                suctionHoldTime=0;
                 State=Mode.Ready;
                 return;
             }
@@ -359,22 +416,44 @@ namespace SandstormCleanup
             if(bin!=DumpTarget)
             {
                 DumpTarget=bin;
-                touchHeld=rightHeld=false;
+                touchHeld=rightHeld=ManualSuctionHeld=false;
+                suctionHoldTime=dumpHoldTime=0;
             }
             if(bin)
             {
+                suctionHoldTime=0;
+                ManualSuctionHeld=false;
                 if(right!=null && right.wasPressedThisFrame && right.isPressed &&
                    (input.DesktopWorldPointer || (Application.isEditor && input.previewTouchControls)))rightHeld=true;
-                if(Stored>0 && rightHeld)Pour(bin);
+                if(Stored>0 && rightHeld)
+                {
+                    ManualDumpHeld=true;
+                    dumpHoldTime+=Time.deltaTime;
+                    if(dumpHoldTime>=HoldThreshold)Pour(bin);
+                }
                 return;
             }
+            bool pressingSuction=!autoVacuum && !TankFull &&
+                (touchHeld || (mouse!=null && mouse.leftButton.isPressed && input.DesktopWorldPointer));
+            if(pressingSuction)
+            {
+                ManualSuctionHeld=true;
+                suctionHoldTime+=Time.deltaTime;
+            }
+            else
+            {
+                if(suctionHoldTime>0 && suctionHoldTime<HoldThreshold && !autoVacuum && !TankFull)
+                    ShortTapAt=Time.time;
+                suctionHoldTime=0;
+                ManualSuctionHeld=false;
+            }
+            bool suctionActive=autoVacuum || (ManualSuctionHeld && suctionHoldTime>=HoldThreshold);
             if(hasHit && (Protected(hit.point) || OutsideFinalArea(hit.point))){scoopTerrain=null;return;}
             if(!hasHit || hit.distance>Range)
             {
                 // The scoop can lower the ground beyond reach before the blade comes back.
                 // Keep only its footprint, never grant a longer cleaning range.
-                if(UsingShovel && scoopTerrain && Time.time-lastScoop<ScoopInterval &&
-                   (touchHeld || autoVacuum || (mouse!=null && mouse.leftButton.isPressed && input.DesktopWorldPointer)) &&
+                if(UsingShovel && scoopTerrain && Time.time-lastScoop<ScoopInterval && suctionActive &&
                    Vector3.Dot(view.forward,scoopDirection)>.998f && (!hasHit || hit.collider.gameObject==scoopTerrain.gameObject))
                 {
                     if(PileBlocksAim(new Ray(view.position,view.forward),Range))return;
@@ -398,7 +477,7 @@ namespace SandstormCleanup
                 if(State==Mode.Full)brush.w=-brush.w;
             }
             if(State==Mode.Full)return;
-            if(!autoVacuum && !touchHeld && !(mouse!=null && mouse.leftButton.isPressed && input.DesktopWorldPointer))return;
+            if(!suctionActive)return;
             if(UsingShovel)
             {
                 if(Time.time>=nextStroke)
@@ -417,10 +496,11 @@ namespace SandstormCleanup
                 if(Time.time-lastScoop<ScoopInterval)State=Mode.Digging;
                 return;
             }
-            if(Time.time>=nextStroke)
+            float elapsed=StrokeSeconds(Time.frameCount,Time.deltaTime);
+            if(elapsed>0)
             {
                 nextStroke=Time.time+.05f;
-                float mass=CleanAt(hit,(Locker?Locker.Power(Locker.Equipped):upgrades.tool.kilogramsPerSecond*upgrades.Stat(1))*.05f);
+                float mass=CleanAt(hit,(Locker?Locker.Power(Locker.Equipped):upgrades.tool.kilogramsPerSecond*upgrades.Stat(1))*elapsed);
                 if(mass>.01f || hit.distance>1.15f)blockedSince=0;
                 else if(blockedSince==0)blockedSince=Time.time;
                 if(mass>0){effects.Collect(hit.point,hit.normal,Radius);Haptic();}
@@ -444,11 +524,12 @@ namespace SandstormCleanup
             Haptic();
             if(Stored<=0)DumpHeld=rightHeld=false;
         }
-        // The cliff shares the portal footprint. It has no sand component
-        // of its own, but a contact there can reach the adjacent tunnel seam.
+        // The cliff and base floor can intercept the brush at a sand seam.
         bool RockContact(RaycastHit hit)
         {
-            if(UsingShovel || !campaign || !campaign.HasPin || !(hit.collider is MeshCollider) || hit.rigidbody)return false;
+            if(UsingShovel || !(hit.collider is MeshCollider) || hit.rigidbody)return false;
+            if(cityRoot && hit.collider.transform.parent==cityRoot)return true;
+            if(!campaign || !campaign.HasPin)return false;
             if(campaign.FinalPin)return !OutsideFinalArea(hit.point);
             var site=campaign.Active;
             return site && (site.Code=="D1" || site.Code=="D2") && site.Contains(hit.point,.25f);
@@ -467,17 +548,16 @@ namespace SandstormCleanup
             // The bar spans camera-right. Normalize inside the original mass budget.
             Vector3 axis=BrushAxis();
             float amount=burial?burial.Remove(hit.point,Radius,available,UsingShovel,axis):surface?surface.Remove(hit.point,Radius,available,axis):0;
+            if(surface && !UsingShovel && amount<=0)
+                amount+=surface.RemoveContact(hit,available);
             // A vacuum stroke also lifts trapped sand from the same site footprint.
             // The main hit, stacked geometry and terrain share one tank and stroke budget.
             var job=campaign && campaign.HasPin?campaign.Active:null;
             bool cleanup=job && job.rule==ContractSite.Rule.Cleanup && !UsingShovel && amount<available && job.Contains(hit.point,.25f);
-            // The exposed ramp can intercept the ray before the last strip of
-            // terrain sand. Keep both layers within the same local stroke budget.
-            bool ramp=surface && !UsingShovel && campaign && hit.point.z>=176 && hit.point.z<225 &&
-                (Mathf.Abs(hit.point.x+6.25f)<9 || (job && job.rule==ContractSite.Rule.Emblem && job.Contains(hit.point,Radius))) &&
-                (surface.id=="miner-Roads.003" || surface.id=="miner-tunnel-grass");
-            if(!burial && amount<available && (cleanup || ramp))
-                amount+=campaign.Terrain.Remove(hit.point,Radius,available-amount,false,axis);
+            // At roads, roofs and verges the visible dune can be beside the
+            // first collider. Limit incidental terrain pickup to the contact height.
+            if(!burial && !UsingShovel && amount<available && campaign && campaign.Terrain)
+                amount+=campaign.Terrain.Remove(hit.point,Radius,available-amount,false,axis,!cleanup);
             if(cleanup)
             {
                 if(amount<available)amount+=job.Sweep(hit.point,Radius,axis,available-amount);
@@ -492,18 +572,17 @@ namespace SandstormCleanup
                 }
             }
             // At a seam the first collider can be a clean curb, hiding the
-            // remaining coating on the adjacent post, wall or paving. Only
-            // probe a small neighbourhood after the main stroke runs dry.
-            if(!UsingShovel && amount<=0 && available>0 && (surface || burial) && !(campaign && campaign.FinalPin))
+            // remaining coating on the adjacent post, wall or paving.
+            if(!UsingShovel && amount<available)
             {
-                float reach=Mathf.Min(2.25f,Radius);
+                float reach=Mathf.Min(4f,Radius);
                 int count=Physics.OverlapSphereNonAlloc(hit.point,reach,seams,QueryMask,QueryTriggerInteraction.Ignore);
                 for(int i=0;i<count;i++)
                 {
                     if(seams[i]==hit.collider || !seams[i].TryGetComponent<SandSurface>(out var other) ||
                         other==surface || other.RemainingMass<=0)continue;
-                    amount=other.Remove(hit.point,reach,available,axis);
-                    if(amount>0)break;
+                    amount+=other.Remove(hit.point,reach,available-amount,axis);
+                    if(amount>=available)break;
                 }
             }
             if(!UsingShovel && amount<available && campaign && campaign.FinalPin)
@@ -553,13 +632,20 @@ namespace SandstormCleanup
             if(!Application.isMobilePlatform||Time.time<nextHaptic)return;nextHaptic=Time.time+2;
             CandyCoded.HapticFeedback.HapticFeedback.LightFeedback();
         }
+        internal void CancelToolInput()
+        {
+            touchHeld=DumpHeld=rightHeld=ManualSuctionHeld=ManualDumpHeld=false;
+            suctionHoldTime=dumpHoldTime=0;
+            State=Mode.Ready;
+            if(original)original.SandSuction=false;
+        }
         void OnDisable()
         {
             scoopTerrain=null;
             ShowBrush(false);
+            SandCircleVisible=false;
             DumpTarget=null;
-            touchHeld=DumpHeld=rightHeld=false;
-            if(original)original.SandSuction=false;
+            CancelToolInput();
             if(dumpAudio){dumpAudio.Stop();dumpAudio.volume=0;}
             if(effects)effects.Clear();
             if(seal)seal.SetActive(false);

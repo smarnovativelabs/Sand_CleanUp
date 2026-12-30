@@ -37,13 +37,24 @@ namespace SandstormCleanup
             }
             return tr;
         }
-        void RefreshShelves()
+        static Material SlotMaterial(Find item)
         {
+            if(item.display)return item.display;
+            if(item.slot && item.slot.sharedMaterial)return item.display=item.slot.sharedMaterial;
+            if(item.field && item.field.TryGetComponent<MeshRenderer>(out var fieldRenderer) && fieldRenderer.sharedMaterial)
+                return item.display=fieldRenderer.sharedMaterial;
+            return null;
+        }
+        void RefreshShelves(int previewIndex=-1)
+        {
+            if(items==null)return;
             for(int i=0;i<items.Length;i++)
             {
                 var slot=items[i].slot;
-                slot.sharedMaterial=items[i].display;
-                slot.gameObject.SetActive(Found(i));
+                if(!slot)continue;
+                var mat=SlotMaterial(items[i]);
+                if(mat)slot.sharedMaterial=mat;
+                slot.gameObject.SetActive(Found(i) && i!=previewIndex);
             }
         }
         void Project()

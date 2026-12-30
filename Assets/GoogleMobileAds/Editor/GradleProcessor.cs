@@ -85,15 +85,16 @@ public class GradleProcessor : IPostGenerateGradleAndroidProject
 
     private string DeleteLineContainingSubstring(string file, string substring)
     {
-        string newFile = "";
-        var lines = file.Split(new[] { Environment.NewLine }, StringSplitOptions.None);
+        var newline = file.Contains("\r\n") ? "\r\n" : "\n";
+        var lines = file.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+        var keptLines = new System.Collections.Generic.List<string>(lines.Length);
         foreach (var line in lines)
         {
             if (!line.Contains(substring))
             {
-                newFile += line + Environment.NewLine;
+                keptLines.Add(line);
             }
         }
-        return newFile;
+        return string.Join(newline, keptLines);
     }
 }

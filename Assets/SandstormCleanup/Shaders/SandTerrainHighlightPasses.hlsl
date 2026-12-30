@@ -1,6 +1,9 @@
 // Adapted from URP 17 TerrainLitPasses; keep in sync when upgrading URP.
 float _SandRevealAmount;
 float _SandRevealFloor;
+TEXTURE2D(_ExcavationDepth);
+SAMPLER(sampler_ExcavationDepth);
+float4 _ExcavationUV;
 #include "SandBrushRing.hlsl"
 float4 _SandDigRing;
 
@@ -466,7 +469,12 @@ void SplatmapFragment(
     InputData inputData;
     InitializeInputData(IN, normalTS, inputData);
     SetupTerrainDebugTextureData(inputData, IN.uvMainAndLM.xy);
-    albedo=lerp(albedo,half3(.1,1,.8),saturate(_SandRevealAmount)*DigAllowed(inputData.positionWS)*smoothstep(.05,.25,inputData.positionWS.y-_SandRevealFloor));
+    if (_SandRevealAmount > 0)
+    {
+        float2 scanUV=inputData.positionWS.xz*_ExcavationUV.xy+_ExcavationUV.zw;
+        half remaining=SAMPLE_TEXTURE2D_LOD(_ExcavationDepth,sampler_ExcavationDepth,scanUV,0).r;
+        albedo=lerp(albedo,half3(.1,1,.8),saturate(_SandRevealAmount)*DigAllowed(inputData.positionWS)*smoothstep(.01,.2,remaining));
+    }
 
 #if defined(_DBUFFER)
     half3 specular = half3(0.0h, 0.0h, 0.0h);

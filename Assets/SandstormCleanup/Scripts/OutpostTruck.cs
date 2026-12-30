@@ -20,8 +20,10 @@ namespace SandstormCleanup
         public Transform[] wheels;
         [Min(1)] public float baseCapacity = 30000;
         [Range(20,30)] public float stopDistance = 25f;
-        // Stop within nozzle reach while working a contract, including on the return trip.
-        internal float LoadingStop => save && save.campaign && save.campaign.Active &&
+        // Chapter E uses a survey pin instead of a contract. Keep the same
+        // loading distance and stalled-route recovery while cleaning it.
+        bool CleaningSite => save && save.campaign && (save.campaign.Active || save.campaign.FinalPin);
+        internal float LoadingStop => CleaningSite &&
             save.vacuum
             ? Mathf.Clamp(save.vacuum.Range-4,8,stopDistance) : stopDistance;
         public float followDistance => 2f * LoadingStop;
@@ -79,7 +81,7 @@ namespace SandstormCleanup
         void CheckRecovery()
         {
             bool loop=RouteLoop();
-            if(State==Trip.Unloading || (State==Trip.Following && (!save.campaign || !save.campaign.Active)) ||
+            if(State==Trip.Unloading || (State==Trip.Following && !CleaningSite) ||
                (!loop && (((State!=Trip.ToCamp || inDockLane) && !Waiting) ||
                           (transform.position-progressOrigin).sqrMagnitude>4)))
             {
@@ -112,10 +114,10 @@ namespace SandstormCleanup
         Vector3 ApproachPoint => dock.position + dock.forward * 10.7f;
         Vector3 UnloadPoint => dock.position - dock.rotation * transform.InverseTransformVector(
             tipper.TransformPoint(0,.64f,-.97f) - transform.position);
-        static readonly int[] Prices = { 40000, 135000, 300000 };
+        [SerializeField] int[] capacityPrices = { 6000, 14000, 26000 };
         public int Level { get; private set; }
         public float Capacity => baseCapacity * (Level + 1);
-        public int NextCost => Level < Prices.Length ? Prices[Level] : 0;
+        public int NextCost => Level < capacityPrices.Length ? capacityPrices[Level] : 0;
         public bool Upgrade()
         {
             int price = NextCost;
@@ -181,7 +183,7 @@ namespace SandstormCleanup
 
         public void Restore(float cargo, int state, Vector3 position, int level)
         {
-            Level = Mathf.Clamp(level, 0, Prices.Length);
+            Level = Mathf.Clamp(level, 0, capacityPrices.Length);
             bed.pileFullAtKg = Capacity;
             bed.RestoreDeposit(float.IsFinite(cargo) ? Mathf.Clamp(cargo, 0, Capacity) : 0);
             if (position.sqrMagnitude > 1 && position.sqrMagnitude < 500*500)

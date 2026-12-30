@@ -10,12 +10,12 @@ namespace SandstormCleanup
         [Range(1024,16384)] public int surveyBudget=8192;
         const float LocalReach=12f;
         const string CityReceipt="city.cleanup.v1";
-        static readonly string[] SectorNames={"Northwest","Northeast","Southwest","Southeast"};
+        static readonly string[] SectorLabels={"E1  Northwest","E2  Northeast","E3  Southwest","E4  Southeast"};
         static readonly string[] Codes={"E1","E2","E3","E4"};
         public bool CityComplete {get;private set;}
         internal bool FinalPending=>InCampaign && !Active && !CityComplete && FreeCleaning;
         internal bool FinalPin=>patch>=0 && !Active && !CityComplete;
-        internal string FinalLabel=>FinalPin?Codes[sector]+ "  "+SectorNames[sector]:"City survey";
+        internal string FinalLabel=>FinalPin?SectorLabels[sector]:"City survey";
         internal string CityStatus=>CityComplete?"City clean   /   100%":FinalLabel+"   /   "+CityFraction.ToString("P2");
         bool rewarded,checking,scanned;
         int layer,index,sector,patch=-1;
@@ -112,6 +112,8 @@ namespace SandstormCleanup
                     if(delta.sqrMagnitude<best){best=delta.sqrMagnitude;patch=t;}
                 }
                 if(patch>=0){checking=false;return true;}
+                // Only after the full tile scan confirms no live sample in this sector.
+                if(!rewarded && PayStage(sector+1,cityBonus/5,SectorLabels[sector]))save.SaveInBackground();
                 sector++;
             }
             if(!checking)
@@ -134,11 +136,29 @@ namespace SandstormCleanup
             Action=string.Empty;
             if(!FinalPending || !scanned || !ChoosePatch(player))return;
             Target=Point(heads[patch]);
-            Guidance=FinalLabel+"   /   "+(save.vacuum.TankFull?"Unload tank":
-                !Nearby(player,Target)?"Aim within 12 m near marker":
-                save.vacuum.TooClose?"Step back and aim down":
-                (save.vacuum.State==VacuumGun.Mode.Ready && Target.y<player.y-3)?"Aim down near the marker":
-                (heads[patch]>>24)==0?"Vacuum the ground":"Vacuum the surface");
+            Guidance=FinalLabel+"   /   "+CleanupHint(player);
+        }
+        string CleanupHint(Vector3 player)
+        {
+            var gun=save.vacuum;
+            if(gun.TankFull)return "Unload tank";
+            if(gun.State==VacuumGun.Mode.Suction && gun.RemovedLastStroke>0)return "Keep vacuuming";
+            // This runs on the tutorial tick. Only inspect the first obstacle
+            // between the camera and the marker, using the same mask as the gun.
+            if(Physics.Linecast(player,Target,out var hit,gun.QueryMask,QueryTriggerInteraction.Ignore)
+                && (hit.point-Target).sqrMagnitude>9 && Nearby(player,hit.point))
+            {
+                Vector3 gap=Target-hit.point;
+                if(gap.x*gap.x+gap.z*gap.z>gun.Radius*gun.Radius)
+                    return "Go around the obstacle";
+                if(gun.TooClose)return "Step back and aim down";
+                return "Vacuum the near side";
+            }
+            if(!Nearby(player,Target))return "Move closer to marker";
+            if(gun.TooClose)return "Step back and aim down";
+            if(Target.y<player.y-3)return "Aim down near marker";
+            if(Target.y>player.y+3)return "Aim up at the surface";
+            return (heads[patch]>>24)==0?"Vacuum the ground":"Vacuum the surface";
         }
         // A clean wall can hide paving, terrain or trim under the brush. Only
         // inspect samples under a real stroke, independently of the HUD marker.
@@ -203,9 +223,10 @@ namespace SandstormCleanup
             }
             if(rewarded)return;
             rewarded=true;
-            save.upgrades.ChangeCoins(cityBonus);
+            int finalBonus=cityBonus-4*(cityBonus/5);
+            save.upgrades.ChangeCoins(finalBonus);
             tutorial.MissionTone(true);
-            message.text=$"CITY CLEAN   /   100%\nAll sectors cleared   +{cityBonus:N0} coins";
+            message.text=$"CITY CLEAN   /   100%\nAll sectors cleared   +{finalBonus:N0} coins";
             receiptSeconds=8;
             save.SaveInBackground();
         }

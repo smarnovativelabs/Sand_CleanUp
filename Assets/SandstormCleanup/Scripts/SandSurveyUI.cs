@@ -35,6 +35,7 @@ namespace SandstormCleanup
         [SerializeField] Button scanKey;
         [SerializeField] GameObject controls;
         [SerializeField] Image scanTimer;
+        [SerializeField, Min(.5f)] float highlightDuration=8;
         TMP_Text cityProgress;
         void RefreshCityProgress()
         {
@@ -65,11 +66,13 @@ namespace SandstormCleanup
             {
                 // The authored mobile card has a wider title and compass than the fallback.
                 bool wide=((RectTransform)mapRect.parent).rect.width>950;
-                cityProgress=Caption(mapRect.parent,"",TL,wide?555:323,-55,wide?210:126,32,wide?22:16,Amber);
+                cityProgress=Caption(mapRect.parent,"",wide?Center:TL,wide?0:323,wide?222:-55,wide?210:126,32,wide?22:16,Amber);
             }
             mapPanel.SetActive(false);
             Shader.SetGlobalVector("_MinerCampBounds",MinerCamp.Active(save)?
                 new Vector4(MinerCamp.Left,MinerCamp.Right,MinerCamp.StartZ,1):Vector4.zero);
+            Shader.SetGlobalVector("_MinerApproachBounds",MinerCamp.Active(save)?
+                new Vector4(MinerCamp.ApproachLeft,MinerCamp.ApproachRight,MinerCamp.ApproachEndZ,1):Vector4.zero);
             if(save.burial)
             {
                 world=save.burial.SurveyBounds;
@@ -83,11 +86,12 @@ namespace SandstormCleanup
                 }
                 terrain=save.burial.GetComponent<Terrain>();
                 originalTerrain=terrain.materialTemplate;
-                var shader=Resources.Load<Shader>("SandTerrainHighlight");
-                if(shader&&originalTerrain)
+                // Keep the instanced terrain variant in player builds. A runtime-only
+                // shader swap leaves Unity's variant stripper unaware of this pairing.
+                var template=Resources.Load<Material>("SandTerrainInstanced");
+                if(template&&originalTerrain)
                 {
-                    highlightTerrain=new Material(originalTerrain);
-                    highlightTerrain.shader=shader;
+                    highlightTerrain=new Material(template);
                     terrain.materialTemplate=highlightTerrain;
                     Shader.SetGlobalFloat(Floor,save.burial.excavationFloor);
                 }
@@ -105,7 +109,16 @@ namespace SandstormCleanup
             mapTexture=new Texture2D(side,side,TextureFormat.RGBA32,false,true);
             mapTexture.name="Live sand coverage map";mapTexture.filterMode=FilterMode.Bilinear;mapTexture.wrapMode=TextureWrapMode.Clamp;
             mapTexture.SetPixels32(pixels);mapTexture.Apply(false,false);
-            mapRect.GetComponent<RawImage>().texture=mapTexture;
+            var coverage=mapRect.GetComponent<RawImage>();
+            // Keep the northern outpost in view. The wall display uses the full survey.
+            if(((RectTransform)mapRect.parent).rect.width>950)
+            {
+                const float span=1f/1.13f;
+                viewUV=new Rect((1-span)*.5f,(1-span)*(margin>0?.72f:.5f),span,span);
+                coverage.uvRect=viewUV;
+            }
+            coverage.texture=mapTexture;
+            coverage.color=Color.white;
             if(save.burial && MinerCamp.Active(save))
             {
                 BuildStation();
@@ -127,7 +140,7 @@ namespace SandstormCleanup
         void AddCampLabels()
         {
             var pin=SiteLabel("OUTPOST",24,257,34,68,Amber);
-            if(stationPlayer)Instantiate(pin,stationPlayer.parent,false);
+            if(stationPlayer)Place(Instantiate(pin,stationPlayer.parent,false),new Vector3(24,0,257));
         }
 
         void AddLandmarks()
@@ -254,7 +267,7 @@ namespace SandstormCleanup
         public void Highlight()
         {
             if(save.Tutorial)save.Tutorial.PlayScanTone();
-            highlightUntil=Time.time+5;
+            highlightUntil=Time.time+Mathf.Max(.5f,highlightDuration);
             scanTimer.enabled=true;
             SandHudArt.SetKey(scanKey,Glyph.Scan,true);
             if(terrain&&highlightTerrain)save.burial.SetPreviewDistance(10000);
@@ -276,7 +289,7 @@ namespace SandstormCleanup
         {
             var card=(RectTransform)mapRect.parent;
             var area=((RectTransform)mapPanel.transform).rect;
-            float scale=Mathf.Min(1,Mathf.Min(area.width/(card.rect.width+32),area.height/(card.rect.height+32)));
+            float scale=Mathf.Min(area.width/(card.rect.width+32),area.height/(card.rect.height+32));
             if(!Mathf.Approximately(scale,card.localScale.x))card.localScale=Vector3.one*scale;
         }
         void PositionTag(RectTransform tag,RectTransform marker,float lift)
@@ -286,6 +299,12 @@ namespace SandstormCleanup
             float limit=(mapRect.rect.height-tag.rect.height)*.5f-32;
             float offset=tag==truckTag?106:tag==machineTag?-106:-67;
             var target=new Vector2(point.x+offset,Mathf.Clamp(point.y+lift,-limit,limit));
+            // Keep the HUD labels inside the canyon even at the east and west edges.
+            if(tag.parent==mapRect)
+            {
+                float edge=mapRect.rect.width*.5f+84-tag.rect.width*.5f;
+                if(Mathf.Abs(target.x)>edge)target.x=point.x-offset;
+            }
             if(tag==playerTag && machineTag && Mathf.Abs(target.y-machineTag.anchoredPosition.y)<36)
                 target.y=machineTag.anchoredPosition.y+(machineTag.anchoredPosition.y>0?-36:36);
             tag.anchoredPosition=target;
@@ -317,7 +336,7 @@ namespace SandstormCleanup
             if(!wall && !hud)return;
             var uv=UV(vacuum.truck.transform.position);
             if(wall && stationTruck.anchorMin!=uv)stationTruck.anchorMin=stationTruck.anchorMax=uv;
-            if(hud && truckMarker.anchorMin!=uv)truckMarker.anchorMin=truckMarker.anchorMax=uv;
+            if(hud)Place(truckMarker,vacuum.truck.transform.position);
             if(hud)PositionTag(truckTag,truckMarker,-16);
         }
 
@@ -333,8 +352,9 @@ namespace SandstormCleanup
             }
             if(highlighting)
             {
+                if(save.burial)save.burial.ShowScanDepth();
                 float left=highlightUntil-Time.time;
-                scanTimer.fillAmount=left*.2f;
+                scanTimer.fillAmount=Mathf.Clamp01(left/Mathf.Max(.5f,highlightDuration));
                 if(left<=0)EndHighlight();
                 else {Shader.SetGlobalFloat(Reveal,Mathf.Min(1,left*2)*(.7f+.12f*Mathf.Sin(Time.unscaledTime*5)));}
             }
@@ -403,7 +423,19 @@ namespace SandstormCleanup
             Caption(pin,"A1",Center,0,17,45,22,17,Amber);
             return pin;
         }
-        void Place(RectTransform marker,Vector3 p){var uv=UV(p);marker.anchorMin=marker.anchorMax=uv;marker.anchoredPosition=Vector2.zero;}
+        Rect viewUV=new Rect(0,0,1,1);
+        void Place(RectTransform marker,Vector3 p)
+        {
+            var uv=UV(p);
+            if(marker.parent==mapRect)
+            {
+                uv=UnityEngine.Rect.PointToNormalized(viewUV,uv);
+                uv.x=Mathf.Clamp(uv.x,.05f,.95f);
+                uv.y=Mathf.Clamp(uv.y,.05f,.95f);
+            }
+            marker.anchorMin=marker.anchorMax=uv;
+            marker.anchoredPosition=Vector2.zero;
+        }
         void DrawStructures()
         {
             var features=save.burial.surveyFeatures;
@@ -474,6 +506,7 @@ namespace SandstormCleanup
         void OnDestroy()
         {
             Shader.SetGlobalVector("_MinerCampBounds",Vector4.zero);
+            Shader.SetGlobalVector("_MinerApproachBounds",Vector4.zero);
             if(terrain&&terrain.materialTemplate==highlightTerrain)terrain.materialTemplate=originalTerrain;
             if(station)Destroy(station.gameObject);
             if(mapTexture)Destroy(mapTexture);

@@ -47,7 +47,14 @@ namespace SandstormCleanup.Editor
             {if(button.name=="Ladder"){button.onClick.Invoke();return;}}
             throw new System.Exception("Ladder HUD button missing");
         }
-        static bool PlaceViaHUD(RescueLadder ladder){if(!ladder.CanUse)return false;PressLadder();return ladder.IsPlaced;}
+        float originalFov;
+        bool PlaceViaHUD(RescueLadder ladder)
+        {
+            if(!ladder.CanUse)return false;
+            originalFov=ladder.controller.player.view.fieldOfView;
+            PressLadder();
+            return ladder.IsPlaced;
+        }
         IEnumerator EnterFromMenu()
         {
             File.AppendAllText(Report,"\nMAIN MENU -> PLAY\n");
@@ -91,7 +98,7 @@ namespace SandstormCleanup.Editor
             var initialDirection=point-controller.player.transform.position;
             look.rotationX=Mathf.Atan2(initialDirection.x,initialDirection.z)*Mathf.Rad2Deg;look.rotationY=-10;
             float deadline=Time.time+30;
-            while(Vector3.ProjectOnPlane(point-controller.player.transform.position,Vector3.up).magnitude>.18f && Time.time<deadline)
+            while(!controller.Ladder.IsClimbing && Vector3.ProjectOnPlane(point-controller.player.transform.position,Vector3.up).magnitude>.18f && Time.time<deadline)
             {
                 var delta=point-controller.player.transform.position;
                 var local=Quaternion.Inverse(Quaternion.Euler(0,controller.player.view.transform.eulerAngles.y,0))*Vector3.ProjectOnPlane(delta,Vector3.up);
@@ -105,7 +112,7 @@ namespace SandstormCleanup.Editor
         IEnumerator Climb(RescueLadder ladder,PlayerController controller,string name)
         {
             Vector3 destination=ladder.TraversalEnd;
-            if(ladder.IsDescent)yield return WalkTo(controller,ladder.TopMount);
+            if(ladder.IsDescent && !ladder.IsClimbing)yield return WalkTo(controller,ladder.TopMount);
             var visual=GameObject.Find("Portable rescue ladder");
             var look=controller.player.view.transform.parent.GetComponent<RFPSFull.SmoothMouseLook>();
             var dir=visual.GetComponent<Renderer>().bounds.center-controller.player.view.transform.position;
@@ -117,9 +124,7 @@ namespace SandstormCleanup.Editor
             var mesh=visual.GetComponent<MeshFilter>().sharedMesh;
             Check(visual.GetComponentsInChildren<Collider>().Length==1 && mesh.vertexCount<12000,name+": one small mesh, one platform box and no rung colliders ("+mesh.vertexCount+" vertices).");
             Check(ladder.UsesImportedMesh,name+": imported metal mesh and curved top are active.");
-            float originalFov=controller.player.view.fieldOfView;
-            Check(ladder.ButtonText=="MOUNT",name+": mount button label.");
-            PressLadder();Check(ladder.IsClimbing,name+": HUD MOUNT attaches to ladder.");
+            Check(ladder.IsClimbing,name+": automatically mounted without a second button press.");
             yield return new WaitForSeconds(.3f);
             var hands=controller.player.hands;var gun=controller.vacuum.original;
             Check(hands && !hands.gameObject.activeInHierarchy && !hands.Climbing && !gun.visual.gameObject.activeSelf,name+": hands, arms and gun hidden while mounted.");
@@ -179,13 +184,13 @@ namespace SandstormCleanup.Editor
             Check(hands.ClimbAllocatedBytes==0,name+": no climbing hand pose allocation.");
             if(ladder.OnPlatform)
             {
-                Check(ladder.IsPlaced && ladder.CanUse && ladder.ButtonText=="MOUNT",name+": ladder retained and MOUNT offered at the top opening.");
+                Check(ladder.IsPlaced && ladder.CanUse && !ladder.IsClimbing,name+": free to walk off at the top opening.");
                 var platformPosition=controller.player.transform.position;
                 yield return new WaitForSeconds(.35f);
                 Check(Vector3.Distance(platformPosition,controller.player.transform.position)<.12f,name+": top landing holds still without scripted sliding.");
                 if(name=="Pit escape")
                 {
-                    PressLadder();yield return new WaitForSeconds(.2f);
+                    Stick(controller,-1);yield return new WaitForSeconds(.2f);
                     Check(ladder.IsClimbing && ladder.IsDescent,"Top platform can remount for descent without placing another ladder.");
                     Stick(controller,-1);yield return new WaitForSeconds(.6f);Stick(controller,0);
                     Check(controller.player.transform.position.y<platformPosition.y-.25f,"Remounted down input descends the hanging ladder.");
@@ -214,7 +219,8 @@ namespace SandstormCleanup.Editor
             yield return new WaitForSeconds(1);
             var save=FindFirstObjectByType<SaveSystem>();var controller=save.player;var ladder=controller.Ladder;
             save.vacuum.enabled=false;
-            var origin=new Vector3(1000,100,1000);
+            // Keep the isolated fixtures above terrain and inside the playable XZ bounds.
+            var origin=new Vector3(0,100,0);
             fixtures=new GameObject("Ladder test fixtures");
             Box("Pit floor",origin-Vector3.up*.5f,new Vector3(70,1,70));
             controller.Teleport(origin+Vector3.up*1.4f);yield return new WaitForSeconds(.8f);
@@ -236,6 +242,8 @@ namespace SandstormCleanup.Editor
             fixtures.SetActive(false);Destroy(fixtures);fixtures=new GameObject("Building test fixtures");
             Box("Building ground",origin-Vector3.up*.5f,new Vector3(70,1,70));
             Box("Twelve metre building",origin+new Vector3(0,6,8),new Vector3(16,12,8));
+            var facing=controller.player.view.transform.parent.GetComponent<RFPSFull.SmoothMouseLook>();
+            facing.rotationX=0;facing.rotationY=15;
             controller.Teleport(origin+Vector3.up*1.4f);yield return new WaitForSeconds(.7f);
             File.AppendAllText(Report,"\nBUILDING ROOF AND HEIGHT\n");
             Check(PlaceViaHUD(ladder),"HUD PLACE finds route onto twelve metre roof.");
@@ -244,8 +252,11 @@ namespace SandstormCleanup.Editor
             File.AppendAllText(Report,$"Building ladder height: {ladder.Height:F2}m.\n");
             yield return Climb(ladder,controller,"Building ascent");
             yield return Descend(ladder,controller,12,"Twelve metre descent",false);
-            controller.Teleport(origin+Vector3.up*1.4f);yield return new WaitForSeconds(.5f);
-            Check(PlaceViaHUD(ladder),"Ladder can be reused.");PressLadder();yield return new WaitForSeconds(.3f);PressLadder();
+            // The touch-look check rotates away from the building during descent.
+            facing.rotationX=0;facing.rotationY=15;
+            controller.Teleport(origin+Vector3.up*1.4f);yield return new WaitForSeconds(.8f);
+            Check(PlaceViaHUD(ladder),"Ladder can be reused.");yield return new WaitForSeconds(.3f);
+            Check(ladder.IsClimbing,"Reused ladder mounts automatically.");PressLadder();
             Check(!ladder.IsClimbing,"UNMOUNT works immediately at the starting safe end.");
             Box("Low obstruction",origin+Vector3.up*3,new Vector3(7,1,7));Physics.SyncTransforms();
             Check(!ladder.Place(),"Overhead obstruction rejects unsafe placement.");
@@ -265,7 +276,7 @@ namespace SandstormCleanup.Editor
             File.AppendAllText(Report,$"City excavation ladder height: {ladder.Height:F2}m.\n");
             yield return Climb(ladder,controller,"Actual city pit escape");
             if(SessionState.GetBool(MenuKey,false))yield return ActualRoof(save,ladder);
-            File.AppendAllText(Report,"COMPLETE: manual mount/move/stop/reverse, automatic end release, platform remount/exit, touch camera look, no visible climbing arms, wider/restored FOV, pit escape, taller roof, adaptive height, obstruction and real terrain passed. One reusable mesh; one simple platform collider; throttled allocation-free wall/edge probes while unplaced. Device profiling not performed. Test changes are unsaved.\n");
+            File.AppendAllText(Report,"COMPLETE: automatic mount, manual move/stop/reverse, automatic end release, platform remount/exit, touch camera look, no visible climbing arms, wider/restored FOV, pit escape, taller roof, adaptive height, obstruction and real terrain passed. One reusable mesh; one simple platform collider; throttled allocation-free wall/edge probes while unplaced. Device profiling not performed. Test changes are unsaved.\n");
             SceneManager.sceneLoaded-=Prepare;SessionState.SetBool(Key,false);EditorApplication.isPlaying=false;
         }
         IEnumerator ActualRoof(SaveSystem save,RescueLadder ladder)
@@ -290,7 +301,7 @@ namespace SandstormCleanup.Editor
                         bool actualRoof=false;
                         foreach(var hit in Physics.RaycastAll(ladder.Landing+Vector3.up*2,Vector3.down,5,save.vacuum.QueryMask,QueryTriggerInteraction.Ignore))
                             if(hit.collider==roof.collider)actualRoof=true;
-                        if(!actualRoof){ladder.Stow();continue;}
+                        if(!actualRoof){ladder.StopTraversal();ladder.Stow();continue;}
                         Check(true,"HUD placed ladder onto actual city building: "+roof.collider.name);
                         File.AppendAllText(Report,$"Actual roof y={roof.point.y:F2}m; ladder height={ladder.Height:F2}m; landing={ladder.Landing}.\n");
                         yield return Climb(ladder,controller,"City building roof");
@@ -304,10 +315,21 @@ namespace SandstormCleanup.Editor
         IEnumerator Descend(RescueLadder ladder,PlayerController controller,float expectedDrop,string name,bool cancelTest)
         {
             File.AppendAllText(Report,"\n"+name.ToUpperInvariant()+"\n");
-            yield return WalkTo(controller,ladder.RoofExit);
+            // Approach the lip facing the shaft. The roof exit is intentionally
+            // inset to support the full capsule, sometimes beyond edge detection.
+            var direction=Vector3.ProjectOnPlane(ladder.TopMount-ladder.RoofExit,Vector3.up).normalized;
+            var approach=ladder.RoofExit;
+            for(int i=0;i<10;i++)
+            {
+                var probe=approach+direction*1.35f;
+                if(!Physics.Raycast(probe,Vector3.down,out var support,1.6f,controller.vacuum.QueryMask,QueryTriggerInteraction.Ignore)
+                   || support.normal.y<.8f)break;
+                approach+=direction*.5f;
+            }
+            yield return WalkTo(controller,approach);
             var roofPosition=controller.player.transform.position;
             var look=controller.player.view.transform.parent.GetComponent<RFPSFull.SmoothMouseLook>();
-            look.rotationX+=180;look.rotationY=-40;
+            look.rotationX=Mathf.Atan2(direction.x,direction.z)*Mathf.Rad2Deg;look.rotationY=-40;
             yield return new WaitForSeconds(.4f);
             Check(PlaceViaHUD(ladder)&&ladder.IsDescent,name+": HUD PLACE selects lower ground.");
             float drop=roofPosition.y-ladder.Landing.y;
@@ -315,16 +337,17 @@ namespace SandstormCleanup.Editor
             if(expectedDrop>0)Check(Mathf.Abs(drop-expectedDrop)<.4f,name+": correct ground elevation selected.");
             File.AppendAllText(Report,$"Drop={drop:F3}m; ladder={ladder.Height:F3}m; destination={ladder.Landing}.\n");
             yield return new WaitForSeconds(.3f);
-            Check(ladder.ButtonText=="MOUNT",name+": roof placement offers MOUNT.");
+            Check(ladder.IsClimbing || !ladder.CanUse,name+": no manual mount needed at the opening.");
             if(cancelTest)
             {
                 yield return WalkTo(controller,ladder.TopMount);
                 roofPosition=controller.player.transform.position;
-                PressLadder();yield return new WaitForSeconds(.3f);PressLadder();
+                Check(ladder.IsClimbing,name+": auto-mounted at the roof opening.");PressLadder();
                 Check(!ladder.IsClimbing && Vector3.Distance(controller.player.transform.position,roofPosition)<.5f,name+": immediate UNMOUNT safely stays on roof.");
                 Check(!controller.player.hands.Climbing && controller.vacuum.original.visual.gameObject.activeSelf,name+": unmount restores gun and stops hands.");
                 yield return new WaitForSeconds(.4f);
-                Check(ladder.IsPlaced && ladder.CanUse,name+": descent remains available after immediate top UNMOUNT.");
+                Check(ladder.IsPlaced && ladder.CanUse && !ladder.IsClimbing,name+": unmount does not immediately reattach.");
+                Stick(controller,-1);yield return new WaitForSeconds(.1f);Stick(controller,0);
             }
             yield return Climb(ladder,controller,name);
             Check(controller.player.GetComponent<Rigidbody>().linearVelocity.y> -2,name+": no fall after restoring ground movement.");

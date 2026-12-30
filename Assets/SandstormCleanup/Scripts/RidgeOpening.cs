@@ -87,12 +87,12 @@ namespace SandstormCleanup
             var trim=new Color(1,.79f,.38f);
             var bottom=new Vector2(.5f,0);
             var ui=Resources.Load<EdgeSequence>("EdgeIntro");
-            Image Frame(RectTransform rect, Sprite sprite)
+            Image Frame(RectTransform rect, Sprite sprite, float multiplier)
             {
                 var image=rect.gameObject.AddComponent<Image>();
                 image.sprite=sprite;
                 image.type=Image.Type.Sliced;
-                image.pixelsPerUnitMultiplier=1.55f;
+                image.pixelsPerUnitMultiplier=multiplier;
                 image.raycastTarget=false;
                 return image;
             }
@@ -121,24 +121,26 @@ namespace SandstormCleanup
             card.SetActive(false);
             // Keep Skip accessible from the first playthrough, including on notched phones.
             topControls=Stretch(transform,"Opening controls");
-            skipRect=Box(topControls,"Skip opening",TR,-110,-77,154,74);
-            var face=Frame(skipRect,ui.skipFrame);
+            skipRect=Box(topControls,"Skip opening",TR,-115,-77,166,80);
+            var face=Frame(skipRect,ui.skipFrame,11);
             face.raycastTarget=true;
             var button=skipRect.gameObject.AddComponent<Button>();
             button.targetGraphic=face;
             button.navigation=new Navigation { mode=Navigation.Mode.None };
             button.onClick.AddListener(Skip);
-            hint=Caption(skipRect,"SKIP",Center,0,1,120,52,27,Ink);
+            hint=Caption(skipRect,"SKIP",Center,0,1,120,52,29,new Color32(56,25,3,255));
             hint.raycastTarget=false;
             // The existing tap handler works even before the EventSystem starts.
-            var pause=Box(topControls,"Pause",TL,70,-77,74,74);
+            var pause=Box(topControls,"Pause",TL,74,-77,84,80);
             pauseControl=pause.gameObject;
-            var plate=pauseControl.AddComponent<Image>();
-            plate.sprite=ui.pauseFrame;
-            plate.raycastTarget=false;
-            var icon=Box(pause,"Pause icon",Center,0,0,36,36).gameObject.AddComponent<Image>();
-            icon.sprite=ui.pauseIcon;
-            icon.raycastTarget=false;
+            Frame(pause,ui.pauseFrame,18);
+            var ivory=new Color32(255,242,222,255);
+            for(int side=-1;side<=1;side+=2)
+            {
+                var bar=Box(pause,"Pause bar",Center,side*9,1,10,34).gameObject.AddComponent<Image>();
+                bar.color=ivory;
+                bar.raycastTarget=false;
+            }
             const int pauseFontSize=34, pauseHeight=62;
             pausePanel=TextBackground(Box(topControls,"Pause background",Top,0,-77,0,pauseHeight));
             var pauseLabel=Caption(pausePanel.transform,PauseText,Center,0,0,1080,pauseHeight,pauseFontSize,Color.white);

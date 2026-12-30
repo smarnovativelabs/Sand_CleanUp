@@ -1,5 +1,8 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 using TMPro;
 using static SandstormCleanup.SandHudArt;
 
@@ -32,11 +35,13 @@ namespace SandstormCleanup
         [SerializeField] Vector3 drawAngle=new(32,15,-22);
         [Header("Recovery viewer")]
         [SerializeField] RecoveryInspection gesture;
+        RecoverySparkles sparkles;
         [SerializeField] MeshFilter specimen;
         [SerializeField] TMP_Text specimenTitle;
         [SerializeField] MeshRenderer specimenRenderer;
         [SerializeField] Transform scanner;
         [SerializeField] CanvasGroup cardFade;
+        [SerializeField,Range(.8f,2.5f)] float gunPreviewScale=1.45f;
         Camera view;
         CityHUD mainHud;
         Vector3 restEye;
@@ -45,6 +50,10 @@ namespace SandstormCleanup
         Transform destination;
         Quaternion turnFrom,turnTo;
         int shown=-1;
+        bool gunPreview,flyFromShelf;
+        Vector3 shelfStartPos;
+        Quaternion shelfStartRot;
+        float shelfStartScale;
         Vector3 destinationPoint;
         bool guiding,fieldReview;
         float pendingAt;
@@ -75,8 +84,121 @@ namespace SandstormCleanup
             arrow.gameObject.SetActive(false);
             halo.gameObject.SetActive(false);
             scanner.gameObject.SetActive(false);
+            SetupCupboards();
             HideReview();
             cardFade.alpha=1;
+        }
+        struct CupboardTarget
+        {
+            public Collider collider;
+            public MeshRenderer highlight;
+            public Transform anchor;
+            public string page;
+        }
+        readonly CupboardTarget[] shelves=new CupboardTarget[3];
+        int hoveredShelf=-1;
+        static readonly System.Collections.Generic.List<RaycastResult> uiHits=new(8);
+        void SetupCupboards()
+        {
+            // Only the look surface owns world taps. It rejects swipes, holds
+            // and cancelled gestures before handing us a release position.
+            foreach(var area in controls.GetComponentsInChildren<CanEmAll.FactoryTouchArea>(true))
+                if(!area.isJoystick)area.TryWorldTap=TryTapCupboard;
+            Transform[] racks={gunRack,archiveRack,keepsakeRack};
+            string[] pages={"Equipment","Artifacts","Collectables"};
+            var boxes=FindObjectsByType<BoxCollider>(FindObjectsSortMode.None);
+            for(int i=0;i<3;i++)
+            {
+                shelves[i]=new CupboardTarget{anchor=racks[i],page=pages[i]};
+                if(!racks[i])continue;
+                BoxCollider best=null;
+                float bestDist=1.5f*1.5f;
+                foreach(var box in boxes)
+                {
+                    if(!box || !box.GetComponent<MeshFilter>())continue;
+                    float d=(box.transform.position-racks[i].position).sqrMagnitude;
+                    if(d<bestDist){bestDist=d;best=box;}
+                }
+                if(!best)continue;
+                shelves[i].collider=best;
+                var mf=best.GetComponent<MeshFilter>();
+                if(!mf || !mf.sharedMesh || !gunOutline)continue;
+                var existing=best.transform.Find("Cupboard Highlight");
+                var go=existing?existing.gameObject:new GameObject("Cupboard Highlight");
+                if(!existing)go.transform.SetParent(best.transform,false);
+                if(!go.TryGetComponent<MeshFilter>(out var highlightFilter))highlightFilter=go.AddComponent<MeshFilter>();
+                highlightFilter.sharedMesh=mf.sharedMesh;
+                if(!go.TryGetComponent<MeshRenderer>(out var mr))mr=go.AddComponent<MeshRenderer>();
+                int subCount=Mathf.Max(1,mf.sharedMesh.subMeshCount);
+                var mats=new Material[subCount];
+                for(int m=0;m<subCount;m++)mats[m]=gunOutline;
+                mr.sharedMaterials=mats;
+                mr.shadowCastingMode=ShadowCastingMode.Off;
+                mr.receiveShadows=false;
+                mr.enabled=false;
+                shelves[i].highlight=mr;
+            }
+        }
+        bool CanOpenShelf(string shelfPage)=>shelfPage=="Equipment"?(stage==Stage.Issue || stage>=Stage.Dig):stage>=Stage.Dig;
+        internal void ClearCupboardHover()
+        {
+            hoveredShelf=-1;
+            for(int i=0;i<shelves.Length;i++)
+                if(shelves[i].highlight)shelves[i].highlight.enabled=false;
+        }
+        bool PointerOverHudButton(Vector2 pos)
+        {
+            if(Cursor.lockState==CursorLockMode.Locked)return false;
+            var es=EventSystem.current;
+            if(!es)return false;
+            var ped=new PointerEventData(es){position=pos};
+            uiHits.Clear();
+            es.RaycastAll(ped,uiHits);
+            for(int i=0;i<uiHits.Count;i++)
+                if(uiHits[i].gameObject.GetComponentInParent<Selectable>())return true;
+            return false;
+        }
+        bool TryTapCupboard(Vector2 position)
+        {
+            if(!isActiveAndEnabled || !save || !save.player.player.input.UseTouchControls ||
+               save.Opening || Modal || amount>0 || Time.timeScale<=0 ||
+               !Inside(eye.position) || eye.position.y>22)return false;
+            int shelf=ShelfAt(view.ScreenPointToRay(position));
+            if(shelf<0)return false;
+            Open(shelves[shelf].page);
+            return true;
+        }
+        int ShelfAt(Ray ray)
+        {
+            if(Physics.Raycast(ray,out var hit,cupboardRange+2.2f,save.vacuum.QueryMask,QueryTriggerInteraction.Ignore))
+            {
+                for(int i=0;i<shelves.Length;i++)
+                {
+                    if(shelves[i].collider!=hit.collider || !CanOpenShelf(shelves[i].page))continue;
+                    if(shelves[i].anchor && Planar(eye.position,shelves[i].anchor.position)<=cupboardRange+1.5f)
+                        return i;
+                }
+            }
+            return -1;
+        }
+        void UpdateCupboardHover()
+        {
+            if(!Inside(eye.position) || eye.position.y>22){ClearCupboardHover();return;}
+            var input=save.player.player.input;
+            var mouse=Mouse.current;
+            bool pointerRay=!input.UseTouchControls && Cursor.lockState!=CursorLockMode.Locked && mouse!=null;
+            Ray ray=pointerRay?view.ScreenPointToRay(mouse.position.ReadValue()):new Ray(eye.position,eye.forward);
+            int hitShelf=ShelfAt(ray);
+            if(hoveredShelf!=hitShelf)
+            {
+                hoveredShelf=hitShelf;
+                for(int i=0;i<shelves.Length;i++)
+                    if(shelves[i].highlight)shelves[i].highlight.enabled=i==hoveredShelf;
+                if(hoveredShelf>=0)Offer(shelves[hoveredShelf].page);
+            }
+            if(!input.UseTouchControls && hoveredShelf>=0 && mouse!=null &&
+               mouse.leftButton.wasPressedThisFrame && !PointerOverHudButton(mouse.position.ReadValue()))
+                Open(shelves[hoveredShelf].page);
         }
         bool SoundEnabled=>!mainHud || mainHud.AudioOn(false);
         internal void PlayScanTone()=>Sound(scanTone);
@@ -150,9 +272,12 @@ namespace SandstormCleanup
         }
         void OnDisable()
         {
+            ClearCupboardHover();
             ClearGunHighlight();
             shown=-1;
             if(!view || !save)return;
+            RefreshGunRack();
+            RefreshShelves();
             bool releasing=amount>0;
             if(releasing)
             {
@@ -263,16 +388,58 @@ namespace SandstormCleanup
             gesture.gameObject.SetActive(false);
             specimen.gameObject.SetActive(false);
             shown=-1;
+            gunPreview=false;
+            flyFromShelf=false;
         }
         void Review(int index)
         {
             if(index<0 || !Found(index)){HideReview();return;}
+            var it=items[index];
+            specimenTitle.text=(fieldReview?"RECOVERED  /  ":"OUTPOST  /  ")+it.label;
             if(shown==index)return;
             shown=index;
-            var it=items[index];
+            gunPreview=false;
+            if(!sparkles)
+                sparkles=SandHudArt.Stretch(gesture.transform,"Find sparkles").gameObject.AddComponent<RecoverySparkles>();
+            sparkles.enabled=true;
+            flyFromShelf=!fieldReview && it.slot;
+            if(flyFromShelf)
+            {
+                var slotFilter=it.slot.GetComponent<MeshFilter>();
+                var slotBounds=slotFilter && slotFilter.sharedMesh?slotFilter.sharedMesh.bounds:new Bounds(Vector3.zero,Vector3.one);
+                shelfStartPos=it.slot.transform.TransformPoint(slotBounds.center);
+                shelfStartRot=it.slot.transform.rotation;
+                shelfStartScale=it.slot.transform.lossyScale.x;
+            }
             specimen.sharedMesh=it.field.GetComponent<MeshFilter>().sharedMesh;
             specimenRenderer.sharedMaterial=it.field.GetComponent<MeshRenderer>().sharedMaterial;
-            specimenTitle.text=(fieldReview?"RECOVERED  /  ":"OUTPOST  /  ")+it.label;
+            unfold=0;
+            gesture.ResetPose();
+            gesture.gameObject.SetActive(true);
+            specimen.gameObject.SetActive(true);
+        }
+        void ReviewGun(int gun)
+        {
+            if(gun<0 || !gunRack){HideReview();return;}
+            var gunSlot=gunRack.Find("Vacuum "+(gun+1));
+            var filter=gunSlot?gunSlot.GetComponentInChildren<MeshFilter>(true):null;
+            var mr=gunSlot?gunSlot.GetComponentInChildren<MeshRenderer>(true):null;
+            if(!filter || !filter.sharedMesh || !mr){HideReview();return;}
+            int key=-2-gun;
+            var locker=save.upgrades?save.upgrades.locker:null;
+            string label=locker && gun<locker.models.Length?locker.models[gun].label:gun switch{0=>"Standard",1=>"Wide",_=>"Disc"};
+            string tag=locker?(locker.Owned(gun)?(gun==locker.Equipped && issued?"EQUIPPED":"OWNED"):(locker.Unlocked(gun)?(gun==0?"FREE":"AVAILABLE"):"LOCKED")):"OUTPOST";
+            specimenTitle.text=tag+"  /  "+label;
+            if(shown==key)return;
+            shown=key;
+            gunPreview=true;
+            if(sparkles)sparkles.enabled=false;
+            flyFromShelf=true;
+            shelfStartPos=mr.transform.TransformPoint(filter.sharedMesh.bounds.center);
+            shelfStartRot=mr.transform.rotation;
+            shelfStartScale=mr.transform.lossyScale.x;
+            specimen.sharedMesh=filter.sharedMesh;
+            specimenRenderer.sharedMaterial=mr.sharedMaterial;
             unfold=0;
             gesture.ResetPose();
             gesture.gameObject.SetActive(true);
@@ -293,8 +460,8 @@ namespace SandstormCleanup
         }
         void ReviewFrame()
         {
-            if(shown<0)return;
-            unfold=Mathf.Min(1,unfold+Time.deltaTime*2);
+            if(shown==-1)return;
+            unfold=Mathf.Min(1,unfold+Time.deltaTime*(flyFromShelf?1.8f:2f));
             float ease=blend.Evaluate(unfold);
             float depth=Mathf.Max(view.nearClipPlane*3,.18f);
             float height=2*depth*Mathf.Tan(view.fieldOfView*Mathf.Deg2Rad*.5f);
@@ -303,9 +470,35 @@ namespace SandstormCleanup
             var panel=(RectTransform)gesture.transform;
             var center=RectTransformUtility.WorldToScreenPoint(null,panel.TransformPoint(panel.rect.center));
             float available=panel.rect.height*panel.lossyScale.y*.44f/Mathf.Max(1,view.pixelHeight);
-            tr.localScale=Vector3.one*(height*Mathf.Min(gesture.screenHeight,available)*Mathf.Lerp(.12f,1,ease));
-            tr.SetPositionAndRotation(view.ScreenToWorldPoint(new(center.x,center.y-view.pixelHeight*.08f*(1-ease),depth)),
-                eye.rotation*gesture.Turn(ease));
+            if(!gunPreview && sparkles)
+                sparkles.Tick(Mathf.Min(gesture.screenHeight,available)*view.pixelHeight/Mathf.Max(.001f,panel.lossyScale.y),unfold);
+            var bounds=specimen.sharedMesh?specimen.sharedMesh.bounds:new Bounds(Vector3.zero,Vector3.one);
+            if(treasureOpen && chestLid && chestLid.gameObject.activeSelf)FrameChest(ref bounds);
+            float maxExtent=Mathf.Max(.001f,Mathf.Max(bounds.extents.x,Mathf.Max(bounds.extents.y,bounds.extents.z)));
+            float fit=.5f/maxExtent;
+            float targetScale=height*Mathf.Min(gesture.screenHeight,available)*fit*(gunPreview?gunPreviewScale:1f);
+            Quaternion turn=gesture.Turn(ease);
+            Quaternion targetRot=eye.rotation*turn;
+            if(flyFromShelf)
+            {
+                Vector3 targetCenter=view.ScreenToWorldPoint(new(center.x,center.y,depth));
+                Vector3 curCenter=Vector3.Lerp(shelfStartPos,targetCenter,ease);
+                Quaternion curRot=Quaternion.Slerp(shelfStartRot,targetRot,ease);
+                float curScale=Mathf.Lerp(shelfStartScale,targetScale,ease);
+                tr.localScale=Vector3.one*curScale;
+                tr.SetPositionAndRotation(curCenter-curRot*(bounds.center*curScale),curRot);
+                return;
+            }
+            float scale=targetScale*Mathf.Lerp(.12f,1,ease);
+            tr.localScale=Vector3.one*scale;
+            Vector3 targetPos=view.ScreenToWorldPoint(new(center.x,center.y-view.pixelHeight*.08f*(1-ease),depth));
+            if(treasureOpen)
+            {
+                // The preview is off-axis. Face the lens and show the open top.
+                var facing=Quaternion.LookRotation(targetPos-eye.position,eye.up);
+                targetRot=facing*Quaternion.Euler(-34,shown==-10?0:14,0)*turn*Quaternion.Euler(0,180,0);
+            }
+            tr.SetPositionAndRotation(targetPos-targetRot*(bounds.center*scale),targetRot);
         }
         bool markerBelow;
         void GuideFrame()
@@ -352,7 +545,8 @@ namespace SandstormCleanup
                 // Only move below the target if the top HUD leaves no space.
                 // Keep a margin before switching back when the camera bobs.
                 markerBelow=point.y>ceiling-(markerBelow?.16f:.09f);
-                float x=Mathf.Clamp(point.x,.035f,.965f)-.5f;
+                float inset=Mathf.Clamp((arrow.rect.width*.5f*arrow.localScale.x+6f)/area.width,.035f,.5f);
+                float x=Mathf.Clamp(point.x,inset,1f-inset)-.5f;
                 float y=markerBelow?Mathf.Min(point.y-.10f,ceiling):Mathf.Clamp(point.y+.10f,.23f,ceiling);
                 marker=new Vector2(x*area.width,(y-.5f)*area.height);
                 arrow.localRotation=Quaternion.Euler(0,0,markerBelow?90:-90);

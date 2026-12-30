@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 using CanEmAll;
 namespace SandstormCleanup
 {
@@ -17,9 +18,60 @@ namespace SandstormCleanup
         float normalJump,normalLimit;
         bool wallJump;
         bool captured=true;
+        UniversalAdditionalCameraData reducedShadows;
+        float sampleTime;
+        int sampleFrames;
+        void CheckShadowBudget(bool blocked)
+        {
+            if(!Application.isMobilePlatform) return;
+            if(CityQuality.Level!=CityQuality.Medium)
+            {
+                RestoreShadows();
+                return;
+            }
+            if(reducedShadows || !player.view) return;
+            float dt=Time.unscaledDeltaTime;
+            if(blocked || Time.timeScale==0 || dt>.15f)
+            {
+                sampleTime=0;
+                sampleFrames=0;
+                return;
+            }
+            sampleTime+=dt;
+            sampleFrames++;
+            if(sampleTime<3f) return;
+            // Stay on the cheaper path until a profile or scene change to avoid flicker.
+            if(sampleFrames<28f*sampleTime)
+            {
+                var cameraData=player.view.GetUniversalAdditionalCameraData();
+                if(cameraData.renderShadows)
+                {
+                    reducedShadows=cameraData;
+                    cameraData.renderShadows=false;
+                }
+            }
+            sampleTime=0;
+            sampleFrames=0;
+        }
+        void RestoreShadows()
+        {
+            if(reducedShadows) reducedShadows.renderShadows=true;
+            reducedShadows=null;
+            sampleTime=0;
+            sampleFrames=0;
+        }
         void Awake()
         {
             walker=player.GetComponent<RFPSFull.FPSRigidBodyWalker>();
+            if(walker && burial)walker.sandTerrain=burial.GetComponent<TerrainCollider>();
+            // The camera follows the player transform between 50 Hz physics steps.
+            // Interpolate the body instead of making the camera chase each discrete step.
+            if(player.TryGetComponent<Rigidbody>(out var body))
+            {
+                body.interpolation=RigidbodyInterpolation.Interpolate;
+                if(player.view && player.view.TryGetComponent<RFPSFull.CameraControl>(out var cameraControl))
+                    cameraControl.camSmoothSpeed=Mathf.Min(cameraControl.camSmoothSpeed,.025f);
+            }
             // Cleanup has neither a health HUD nor a respawn flow. Dropping off
             // excavated sand or a roof must not trigger RFPS combat death.
             if(walker)walker.fallDamageMultiplier=0f;
@@ -29,6 +81,7 @@ namespace SandstormCleanup
         void Update()
         {
             var input=player.input;var mouse=Mouse.current;var kb=Keyboard.current;
+            CheckShadowBudget(input.Blocked);
             // FactoryRFPSInput consumes the queued tap later this frame.
             if(walker && wallJump && !input.JumpQueued && walker.grounded && !walker.jumping)
                 RestoreJump();
@@ -64,7 +117,7 @@ namespace SandstormCleanup
             walker.verticalSpeedLimit=normalLimit;
             wallJump=false;
         }
-        void OnDisable()=>RestoreJump();
+        void OnDisable(){RestoreJump();RestoreShadows();}
         public void Teleport(Vector3 position)
         {
             RestoreJump();

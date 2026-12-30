@@ -8,7 +8,10 @@ namespace SandstormCleanup
     internal static class MinerCamp
     {
         public const float Left=-113, Right=64, StartZ=225;
+        public const float ApproachLeft=-19, ApproachRight=6, ApproachEndZ=248;
         public static bool Contains(Vector3 p)=>p.z>=StartZ && p.x>=Left && p.x<=Right;
+        public static bool Approach(Vector3 p)=>p.z>=StartZ && p.z<ApproachEndZ && p.x>=ApproachLeft && p.x<=ApproachRight;
+        public static bool Protected(Vector3 p)=>Contains(p) && !Approach(p);
         public static bool Active(Component owner)=>owner.gameObject.scene.name=="Sand_Miner";
         // Grass shoulders beside Roads.003, tapering into the dunes below the crest.
         public static float VergeGrass(Vector3 p)
@@ -78,11 +81,12 @@ namespace SandstormCleanup
         [HideInInspector] public byte[] surveyFeatures;
         float floorNormalized,decimetre;
         bool miner;
-        int campStart=int.MaxValue,campLeft,campRight;
+        int campStart=int.MaxValue,campLeft,campRight,approachLeft,approachRight,approachEnd;
         readonly Dictionary<int,byte> oldVergeSupport=new Dictionary<int,byte>();
         float FloorAt(int x,int z)
         {
-            if(z>=campStart && x>=campLeft && x<=campRight)return initial[z,x];
+            if(z>=campStart && x>=campLeft && x<=campRight &&
+               !(z<approachEnd && x>=approachLeft && x<=approachRight))return initial[z,x];
             float support=groundOffsets!=null && groundOffsets.Length==resolution*resolution?
                 floorNormalized+groundOffsets[z*resolution+x]*decimetre:floorNormalized;
             // A baked flat surface can round up by half a Unity heightmap step.
@@ -96,7 +100,44 @@ namespace SandstormCleanup
         float[,] heights,initial;
         readonly Dictionary<int,float> changes=new Dictionary<int,float>();
         int resolution,x0=int.MaxValue,z0=int.MaxValue,x1=-1,z1=-1;
-        float stepX,stepZ,nextFlush;
+        float stepX,stepZ,nextFlush,terrainHeight;
+        Texture2D scanDepth;
+        bool scanDirty;
+        static readonly int ScanDepth=Shader.PropertyToID("_ExcavationDepth");
+        static readonly int ScanTransform=Shader.PropertyToID("_ExcavationUV");
+
+        // One byte per height sample. Update the dirty rectangle with the collider
+        // and upload only while the scanner is visible.
+        internal void ShowScanDepth()
+        {
+            Initialize();
+            if(!scanDepth)
+            {
+                var format=SystemInfo.SupportsTextureFormat(TextureFormat.R8)?TextureFormat.R8:TextureFormat.RGBA32;
+                scanDepth=new Texture2D(resolution,resolution,format,false,true)
+                {name="Remaining excavation depth",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+                UpdateDepth(0,0,resolution-1,resolution-1);
+            }
+            if(!scanDirty)return;
+            scanDepth.Apply(false,false);
+            scanDirty=false;
+            var origin=transform.position;
+            Shader.SetGlobalVector(ScanTransform,new Vector4(1/(stepX*resolution),1/(stepZ*resolution),
+                (.5f-origin.x/stepX)/resolution,(.5f-origin.z/stepZ)/resolution));
+            Shader.SetGlobalTexture(ScanDepth,scanDepth);
+        }
+        void UpdateDepth(int left,int bottom,int right,int top)
+        {
+            var pixels=scanDepth.GetPixelData<byte>(0);
+            int stride=scanDepth.format==TextureFormat.R8?1:4;
+            float scale=data.size.y*1020f;
+            for(int z=bottom;z<=top;z++)for(int x=left;x<=right;x++)
+            {
+                float depth=heights[z,x]-FloorAt(x,z);
+                pixels[(z*resolution+x)*stride]=depth<=0? (byte)0 : (byte)Mathf.Clamp(Mathf.CeilToInt(depth*scale),32,255);
+            }
+            scanDirty=true;
+        }
         public double InitialMass {get;private set;}
         public double RemainingMass {get;private set;}
         public float RemovedMass=>(float)(InitialMass-RemainingMass);
@@ -150,7 +191,9 @@ namespace SandstormCleanup
             resolution=data.heightmapResolution;
             RemoveRaisedPaintSamples();
             initial=data.GetHeights(0,0,resolution,resolution);
-            stepX=data.size.x/(resolution-1);stepZ=data.size.z/(resolution-1);
+            var size=data.size;
+            stepX=size.x/(resolution-1);stepZ=size.z/(resolution-1);
+            terrainHeight=size.y;
             miner=MinerCamp.Active(this);
             if(miner)
             {
@@ -212,6 +255,9 @@ namespace SandstormCleanup
             campStart=Mathf.CeilToInt((MinerCamp.StartZ-origin.z)/stepZ);
             campLeft=Mathf.CeilToInt((MinerCamp.Left-origin.x)/stepX);
             campRight=Mathf.FloorToInt((MinerCamp.Right-origin.x)/stepX);
+            approachLeft=Mathf.CeilToInt((MinerCamp.ApproachLeft-origin.x)/stepX);
+            approachRight=Mathf.FloorToInt((MinerCamp.ApproachRight-origin.x)/stepX);
+            approachEnd=Mathf.CeilToInt((MinerCamp.ApproachEndZ-origin.z)/stepZ);
             for(int z=0;z<resolution;z++)
             for(int x=0;x<resolution;x++)
             {
@@ -333,16 +379,23 @@ namespace SandstormCleanup
             SurveyRevision++;
             return mass;
         }
+        internal bool HasSandAt(Vector3 world)
+        {
+            var local=world-transform.position;
+            int x=Mathf.Clamp(Mathf.RoundToInt(local.x/stepX),0,resolution-1);
+            int z=Mathf.Clamp(Mathf.RoundToInt(local.z/stepZ),0,resolution-1);
+            return heights[z,x]>FloorAt(x,z);
+        }
         internal float LocalMass(int index,bool original)
         {
             int x=index%resolution,z=index/resolution;
-            return Mathf.Max(0,(original?initial[z,x]:heights[z,x])-FloorAt(x,z))*data.size.y*
+            return Mathf.Max(0,(original?initial[z,x]:heights[z,x])-FloorAt(x,z))*terrainHeight*
                 SampleArea(x,z)*kilogramsPerCubicMetre;
         }
         internal Vector3 CellPoint(int index)
         {
             int x=index%resolution,z=index/resolution;
-            return transform.position+new Vector3(x*stepX,heights[z,x]*data.size.y,z*stepZ);
+            return transform.position+new Vector3(x*stepX,heights[z,x]*terrainHeight,z*stepZ);
         }
         internal void RegisterRegion(ContractSite job)
         {
@@ -385,26 +438,38 @@ namespace SandstormCleanup
         }
         public int District(Vector3 world)=>(world.x<0?0:2)+(world.z<0?0:1);
         public float BrushRadius(float radius,bool shovel=false)=>shovel?radius:Mathf.Max(radius,minimumBrushRadius);
-        public float Remove(Vector3 world,float radius,float budget,bool shovel=false,Vector3 axis=default)
+        public float Remove(Vector3 world,float radius,float budget,bool shovel=false,Vector3 axis=default,bool contactOnly=false)
         {
             Initialize();if(budget<=0||!float.IsFinite(budget))return 0;
-            if(campStart!=int.MaxValue && MinerCamp.Contains(world))return 0;
+            if(campStart!=int.MaxValue && MinerCamp.Protected(world))return 0;
             radius=BrushRadius(radius,shovel);
             Vector3 local=world-transform.position;
+            float heightScale=terrainHeight;
+            float reach=contactOnly?Mathf.Min(2.5f,radius):float.PositiveInfinity;
             int minX=Mathf.Clamp(Mathf.FloorToInt((local.x-radius)/stepX),0,resolution-1);
             int maxX=Mathf.Clamp(Mathf.CeilToInt((local.x+radius)/stepX),0,resolution-1);
             int minZ=Mathf.Clamp(Mathf.FloorToInt((local.z-radius)/stepZ),0,resolution-1);
             int maxZ=Mathf.Clamp(Mathf.CeilToInt((local.z+radius)/stepZ),0,resolution-1);
+            int count=(maxX-minX+1)*(maxZ-minZ+1);
+            if(brushWeights.Length<count)brushWeights=new float[Mathf.NextPowerOfTwo(count)];
+            int sample=0;
             float sum=0;
             for(int z=minZ;z<=maxZ;z++)for(int x=minX;x<=maxX;x++)
-                if(heights[z,x]>FloorAt(x,z))sum+=Kernel(x,z,local,radius,axis);
+            {
+                float weight=heights[z,x]>FloorAt(x,z) && Mathf.Abs(heights[z,x]*heightScale-local.y)<=reach
+                    ? Kernel(x,z,local,radius,axis) : 0;
+                brushWeights[sample++]=weight;
+                sum+=weight;
+            }
             if(sum<=0)return 0;
+            sample=0;
             float removed=0;
             for(int z=minZ;z<=maxZ;z++)for(int x=minX;x<=maxX;x++)
             {
+                float k=brushWeights[sample++];
+                if(k<=0)continue;
                 float floor=FloorAt(x,z);
-                float k=Kernel(x,z,local,radius,axis);if(k<=0||heights[z,x]<=floor)continue;
-                float massPerNormalizedHeight=SampleArea(x,z)*kilogramsPerCubicMetre*data.size.y;
+                float massPerNormalizedHeight=SampleArea(x,z)*kilogramsPerCubicMetre*heightScale;
                 float requested=Mathf.Min(budget*k/sum,Mathf.Max(0,budget-removed));
                 // A small scoop must not drive a single height sample down to bedrock.
                 if(shovel)requested=Mathf.Min(requested,.65f*k*SampleArea(x,z)*kilogramsPerCubicMetre);
@@ -417,6 +482,7 @@ namespace SandstormCleanup
             }
             RemainingMass=Math.Max(0,RemainingMass-removed);if(removed>0)SurveyRevision++;return removed;
         }
+        float[] brushWeights=Array.Empty<float>();
         float Kernel(int x,int z,Vector3 local,float radius,Vector3 axis)
         {
             float dx=x*stepX-local.x,dz=z*stepZ-local.z;
@@ -468,6 +534,8 @@ namespace SandstormCleanup
             Initialize();
             Level=Mathf.Clamp(level,CityQuality.Low,CityQuality.High);
             budget=CityQuality.Pick(Level,low,medium,high);
+            // Keep nearby digging responsive without increasing full LOD rebuild frequency.
+            budget.flushInterval=Mathf.Min(budget.flushInterval,.1f);
             terrain.heightmapPixelError=budget.pixelError;
             terrain.basemapDistance=Mathf.Max(budget.basemapDistance,previewDistance);
         }
@@ -481,17 +549,35 @@ namespace SandstormCleanup
             if(Time.time>=nextFlush){Flush();nextFlush=Time.time+budget.flushInterval;}
             if(lodDirty&&(Time.time-lastHeightEdit>=budget.lodSyncIdleDelay||Time.time-lastLodSync>=budget.lodSyncMaxInterval))SyncLod();
         }
+        float[,] lastPatch;
         public void Flush()
         {
             if(x1<x0||z1<z0)return;
             int width=x1-x0+1,height=z1-z0+1;
-            var patch=new float[height,width];
-            for(int z=0;z<height;z++)for(int x=0;x<width;x++)patch[z,x]=heights[z0+z,x0+x];
+            var patch=lastPatch;
+            if(patch==null || patch.GetLength(0)!=height || patch.GetLength(1)!=width)
+                patch=new float[height,width];
+            if(patch.Length<=16384)lastPatch=patch;
+            for(int z=0;z<height;z++)for(int x=0;x<width;x++)patch[z,x]=RenderedHeight(x0+x,z0+z);
+            if(scanDepth)UpdateDepth(x0,z0,x1,z1);
             // Terrain rendering and TerrainCollider use the same updated heightfield; LOD sync is deferred.
-            data.SetHeightsDelayLOD(x0,z0,patch);terrain.Flush();
+            data.SetHeightsDelayLOD(x0,z0,patch);
             if(!lodDirty)lastLodSync=Time.time;
             lodDirty=true;lastHeightEdit=Time.time;
             x0=z0=int.MaxValue;x1=z1=-1;
+        }
+        // A cleared heightfield triangle can bridge two different support heights
+        // and stick out through the lower curb. Keep its logical mass unchanged.
+        float RenderedHeight(int x,int z)
+        {
+            float value=heights[z,x];
+            if(!miner || value>FloorAt(x,z) || value<=floorNormalized ||
+               (z>=campStart && x>=campLeft && x<=campRight))return value;
+            float low=value;
+            for(int j=Math.Max(0,z-1);j<=Math.Min(resolution-1,z+1);j++)
+            for(int i=Math.Max(0,x-1);i<=Math.Min(resolution-1,x+1);i++)
+                low=Math.Min(low,FloorAt(i,j));
+            return Math.Max(value-8*decimetre,low);
         }
         void SyncLod(){data.SyncHeightmap();lodDirty=false;lastLodSync=Time.time;}
         public Snapshot Capture()
@@ -522,6 +608,7 @@ namespace SandstormCleanup
         }
         void OnDestroy()
         {
+            if(scanDepth)Destroy(scanDepth);
             if(!data)return;
             if(terrain)terrain.terrainData=source;
             var collider=GetComponent<TerrainCollider>();if(collider)collider.terrainData=source;

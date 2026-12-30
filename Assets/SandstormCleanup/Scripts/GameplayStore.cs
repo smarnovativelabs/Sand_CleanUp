@@ -26,27 +26,23 @@ namespace SandstormCleanup
         [SerializeField] Offer[] offers;
         PlayerDataManager Wallet => menu ? PlayerDataManager.instance : hud.vacuum.upgrades.wallet;
         [SerializeField] Button watch;
-        bool blocked, watching, opened;
+        bool resumeGameplay, watching, opened;
         CursorLockMode previousLock;
         bool previousCursor;
         float hideAt;
         int rewardAmount;
         InAppProduct remove;
-        CanEmAll.FactoryInput InputState => hud.vacuum.original.player.input;
 
         public void Open()
         {
             if(opened)return;
             if(menu)PlayerDataManager.EnsureLoaded();
-            else
-            {
-                if(!hud || (!hud.IsPaused && (Time.timeScale<=0 || hud.save.Opening || (hud.save.Tutorial && hud.save.Tutorial.Modal))))return;
-                blocked=InputState.Blocked;
-                InputState.ResetTouch();
-                InputState.Blocked=true;
-            }
+            else if(!hud || (!hud.IsPaused && (Time.timeScale<=0 || hud.save.Opening || (hud.save.Tutorial && hud.save.Tutorial.Modal))))return;
             previousLock=Cursor.lockState;
             previousCursor=Cursor.visible;
+            // Leave an existing pause in place when returning to the pause menu.
+            resumeGameplay=!menu && !hud.IsPaused;
+            if(resumeGameplay)hud.PauseGameplay();
             Cursor.lockState=CursorLockMode.None;
             Cursor.visible=true;
             opened=true;
@@ -77,11 +73,8 @@ namespace SandstormCleanup
             StoreManager.CatalogReady-=Refresh;
             if(!opened)return;
             opened=false;
-            if(hud && hud.vacuum && hud.vacuum.original && hud.vacuum.original.player && InputState)
-            {
-                InputState.ResetTouch();
-                InputState.Blocked=blocked;
-            }
+            if(resumeGameplay && hud)hud.Resume();
+            resumeGameplay=false;
             Cursor.lockState=previousLock;
             Cursor.visible=previousCursor;
         }
@@ -101,8 +94,8 @@ namespace SandstormCleanup
         {
             cashPage.SetActive(cash);
             gunPage.SetActive(!cash);
-            cashTab.sprite=cash?selected:normal;
-            gunTab.sprite=cash?normal:selected;
+            SandHudArt.SetTab(cashTab,cash,selected,normal);
+            SandHudArt.SetTab(gunTab,!cash,selected,normal);
             notice.gameObject.SetActive(false);
             scroll.StopMovement();
             if(cash)
@@ -135,14 +128,14 @@ namespace SandstormCleanup
             balance.text=menu?Wallet.playerData.playerCash.ToString("N0"):hud.vacuum.upgrades.Coins.ToString("N0");
             if(menu)menu.RefreshCashText();
             var manager=StoreManager.Instance;
-            rewardAmount=manager?manager.GetCashRVAmount():300;
+            rewardAmount=manager?manager.GetCashRVAmount():500;
             reward.text="+"+rewardAmount.ToString("N0");
             watch.interactable=!watching;
             foreach(var offer in offers)
             {
                 var item=manager?manager.inAppProducts.Find(p=>p.productID==offer.productId):null;
                 if(item==null)continue;
-                offer.price.text=Owned(item)?"OWNED":manager.IsPending(item.productID)?"PENDING":item.localizedPriceString;
+                offer.price.text=Owned(item)?"OWNED":PreferSingle(manager,item)?"SEE SINGLE":manager.IsPending(item.productID)?"PENDING":item.localizedPriceString;
             }
             remove=manager?manager.inAppProducts.Find(p=>p.purchaseMethod==PurchaseType.InAppPurchase &&
                 p.rewards.Exists(r=>r.rewardType==RewardType.RemoveAds)):null;
@@ -171,6 +164,16 @@ namespace SandstormCleanup
             return true;
         }
 
+        bool PreferSingle(StoreManager manager,InAppProduct item)
+        {
+            if(item.productID!=StoreManager.AllGunsId)return false;
+            var wide=manager.inAppProducts.Find(p=>p.productID==StoreManager.WideKitId);
+            var disc=manager.inAppProducts.Find(p=>p.productID==StoreManager.DiscKitId);
+            if(wide==null || disc==null)return false;
+            bool hasWide=Owned(wide);
+            return hasWide!=Owned(disc) && (hasWide?disc:wide).localizedPrice<item.localizedPrice;
+        }
+
         public void BuyPack(string productId)
         {
             var manager=StoreManager.Instance;
@@ -179,6 +182,7 @@ namespace SandstormCleanup
             var item=manager.inAppProducts.Find(p=>p.productID==productId && p.purchaseMethod==PurchaseType.InAppPurchase);
             if(item==null || item.localizedPrice<=0){Unavailable();return;}
             if(Owned(item)){Message("ALREADY OWNED");return;}
+            if(PreferSingle(manager,item)){Message("ONE GUN OWNED   /   USE SINGLE PACK");return;}
             manager.OnRequestPurchase(item);
             Refresh();
         }
