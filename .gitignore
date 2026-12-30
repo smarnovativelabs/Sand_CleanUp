@@ -7,11 +7,15 @@
 #
 .utmp/
 /[Ll]ibrary/
-/[Tt]emp/
 /[Oo]bj/
+/[Bb]ackups/
 /[Bb]uild/
 /[Bb]uilds/
+/[Dd]ocumentation/
 /[Ll]ogs/
+/[Ss]ourceArt/
+/[Tt]emp/
+/[Tt]ools/
 /[Uu]ser[Ss]ettings/
 *.log
 
