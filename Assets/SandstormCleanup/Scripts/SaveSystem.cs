@@ -18,6 +18,7 @@ namespace SandstormCleanup
         public string saveSlot="SandstormCity-v1";
         public string FilePath=>Path.Combine(Application.persistentDataPath,saveSlot+".json");
         bool loaded;
+        internal bool ArmoryReady=>loaded;
         [SerializeField] OutpostTutorial sceneTutorial;
         public OutpostCampaign campaign;
         internal OutpostTutorial Tutorial {get;private set;}
@@ -100,6 +101,7 @@ namespace SandstormCleanup
                 FaceCampStart(equipped);
             }
             loaded=true;
+            if(upgrades.locker)upgrades.locker.EquipPendingPurchase();
             InvokeRepeating(nameof(SaveInBackground),30,30);
         }
         // A save is captured on the main thread (cheap copies), then Base64/JSON encoding and the

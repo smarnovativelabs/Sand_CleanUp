@@ -115,9 +115,11 @@ namespace SandstormCleanup
         void Trade(bool equip)
         {
             if(!save.Tutorial.Modal || (training && slot!=0) || (!equip && Owned(slot)))return;
-            bool claimed=Acquire(slot,equip,shownRevision);
+            // Claim the tutorial's free Standard without replacing a paid selection.
+            bool keepPurchase=training && slot==0 && Equipped>0 && StoreManager.PurchasedGun(Equipped+1);
+            bool claimed=Acquire(slot,equip && !keepPurchase,shownRevision);
             if(claimed && !equip)CanEmAll.FactoryUIAudio.UpgradeSucceeded();
-            if(equip && (claimed || training && slot==0 && Owned(0)))save.Tutorial.EquippedGun(models[slot].label);
+            if(equip && (claimed || training && slot==0 && Owned(0)))save.Tutorial.EquippedGun(Current.label);
             else save.Tutorial.RedrawShelf(slot);
         }
         internal void SetPanel(bool open)

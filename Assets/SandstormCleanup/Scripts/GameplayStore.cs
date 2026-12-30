@@ -14,7 +14,7 @@ namespace SandstormCleanup
         [SerializeField] Sprite selected, normal;
         [SerializeField] ScrollRect scroll;
         [SerializeField] Scrollbar cashBar;
-        [SerializeField] TMP_Text balance, notice, reward;
+        [SerializeField] TMP_Text balance, reward;
         [SerializeField] TMP_Text[] removePrices;
         [SerializeField] MainMenu menu;
         [System.Serializable]
@@ -29,9 +29,58 @@ namespace SandstormCleanup
         bool resumeGameplay, watching, opened;
         CursorLockMode previousLock;
         bool previousCursor;
-        float hideAt;
         int rewardAmount;
         InAppProduct remove;
+        GameObject confirmation, purchaseCard, failureCard, loading;
+        float resultTimeLeft;
+        Image productImage, secondReward;
+        TMP_Text heading, productInfo;
+        Vector2 infoPosition;
+
+        void BindConfirmation()
+        {
+            if(confirmation)return;
+            var overlay=frame.Find("Confirm Panel");
+            var card=overlay.Find("Confirm Purchase");
+            confirmation=overlay.gameObject;
+            purchaseCard=card.gameObject;
+            failureCard=overlay.Find("Purchase Failed").gameObject;
+            loading=(frame.Find("Loading")??frame.Find("Loading ")).gameObject;
+            heading=card.Find("Status").GetComponent<TMP_Text>();
+            heading.gameObject.SetActive(true);
+            productImage=card.Find("Image").GetComponent<Image>();
+            productImage.preserveAspect=true;
+            productImage.raycastTarget=false;
+            productInfo=card.Find("Info").GetComponent<TMP_Text>();
+            infoPosition=productInfo.rectTransform.anchoredPosition;
+            card.Find("Close").GetComponent<Button>().onClick.AddListener(DismissConfirmation);
+            DismissConfirmation();
+        }
+
+        void DismissConfirmation()
+        {
+            resultTimeLeft=0;
+            loading.SetActive(false);
+            confirmation.SetActive(false);
+        }
+
+        void ShowLoading()
+        {
+            BindConfirmation();
+            resultTimeLeft=0;
+            confirmation.SetActive(false);
+            scroll.StopMovement();
+            loading.transform.SetAsLastSibling();
+            loading.SetActive(true);
+        }
+
+        void RequestPurchase(StoreManager manager,InAppProduct item)
+        {
+            // A store can report failure synchronously during the request.
+            ShowLoading();
+            manager.OnRequestPurchase(item);
+            Refresh();
+        }
 
         public void Open()
         {
@@ -52,19 +101,20 @@ namespace SandstormCleanup
 
         void OnEnable()
         {
+            BindConfirmation();
             cashBar.onValueChanged.AddListener(DragHandle);
             scroll.onValueChanged.AddListener(SyncHandle);
             StoreManager.PurchaseSucceeded+=Purchased;
             StoreManager.PurchaseFailed+=Failed;
             StoreManager.PurchaseDeferred+=Deferred;
             StoreManager.CatalogReady+=Refresh;
-            notice.gameObject.SetActive(false);
             Fit();
             Refresh();
         }
 
         void OnDisable()
         {
+            if(confirmation)DismissConfirmation();
             cashBar.onValueChanged.RemoveListener(DragHandle);
             scroll.onValueChanged.RemoveListener(SyncHandle);
             StoreManager.PurchaseSucceeded-=Purchased;
@@ -79,7 +129,11 @@ namespace SandstormCleanup
             Cursor.visible=previousCursor;
         }
 
-        public void Close()=>gameObject.SetActive(false);
+        public void Close()
+        {
+            if(confirmation && (confirmation.activeSelf || loading.activeSelf))DismissConfirmation();
+            else gameObject.SetActive(false);
+        }
 
         void OnRectTransformDimensionsChange(){if(frame && isActiveAndEnabled)Fit();}
         void Fit()
@@ -96,7 +150,6 @@ namespace SandstormCleanup
             gunPage.SetActive(!cash);
             SandHudArt.SetTab(cashTab,cash,selected,normal);
             SandHudArt.SetTab(gunTab,!cash,selected,normal);
-            notice.gameObject.SetActive(false);
             scroll.StopMovement();
             if(cash)
             {
@@ -183,8 +236,7 @@ namespace SandstormCleanup
             if(item==null || item.localizedPrice<=0){Unavailable();return;}
             if(Owned(item)){Message("ALREADY OWNED");return;}
             if(PreferSingle(manager,item)){Message("ONE GUN OWNED   /   USE SINGLE PACK");return;}
-            manager.OnRequestPurchase(item);
-            Refresh();
+            RequestPurchase(manager,item);
         }
 
         public void RemoveAds()
@@ -198,8 +250,7 @@ namespace SandstormCleanup
             }
             var manager=StoreManager.Instance;
             if(manager.PendingProduct!=null || manager.IsPending(remove.productID)){Message("PURCHASE PENDING");return;}
-            manager.OnRequestPurchase(remove);
-            Refresh();
+            RequestPurchase(manager,remove);
         }
 
         public void WatchAd()
@@ -216,7 +267,7 @@ namespace SandstormCleanup
                 watching=false;
                 if(!wallet)return;
                 wallet.UpdateCash(amount);
-                if(this && isActiveAndEnabled){Refresh();Message("+"+amount+" COINS");}
+                if(this && isActiveAndEnabled)Refresh();
             },_=>{
                 watching=false;
                 if(this && isActiveAndEnabled){Refresh();Message("AD UNAVAILABLE");}
@@ -226,23 +277,100 @@ namespace SandstormCleanup
         void Purchased(InAppProduct product)
         {
             Refresh();
-            if(product==remove)Message("ADS REMOVED");
-            else if(product.productID==StoreManager.AllGunsId)Message("WIDE + DISC UNLOCKED");
-            else Message("PURCHASE COMPLETE");
+            if(product.purchaseMethod==PurchaseType.InAppPurchase)ShowConfirmation(product);
+        }
+
+        void ShowConfirmation(InAppProduct product)
+        {
+            BindConfirmation();
+            int coins=0;
+            Sprite coinIcon=null;
+            RewardItem first=null,second=null;
+            bool noAds=false;
+            foreach(var item in product.rewards)
+            {
+                if(item.rewardType==RewardType.Currency)
+                {
+                    coins+=item.amount;
+                    coinIcon=item.rewardImg;
+                }
+                if(item.rewardType==RewardType.RemoveAds)noAds=true;
+                if(item.rewardType!=RewardType.Guns)continue;
+                if(first==null)first=item;
+                else second=item;
+            }
+
+            string description=noAds?"ADS REMOVED":product.productName;
+            if(first!=null)
+            {
+                string guns=first.rewardDesc+(second==null?"":" + "+second.rewardDesc);
+                description=guns.ToUpperInvariant()+" UNLOCKED";
+            }
+            if(coins>0)description+=$"\n{coins:N0} COINS RECEIVED";
+            heading.text="PURCHASE COMPLETE";
+            productInfo.rectTransform.anchoredPosition=infoPosition;
+            productInfo.text=description;
+
+            Sprite extra=second!=null?second.rewardImg:coinIcon;
+            bool pair=first!=null && first.rewardImg && extra;
+            productImage.sprite=pair?first.rewardImg:product.icon;
+            productImage.enabled=productImage.sprite;
+            if(pair && !secondReward)
+            {
+                secondReward=Instantiate(productImage,productImage.transform.parent,false);
+                secondReward.name="Second reward";
+            }
+            if(secondReward)secondReward.gameObject.SetActive(pair);
+            var rt=productImage.rectTransform;
+            rt.sizeDelta=new Vector2(380,230);
+            rt.anchoredPosition=new Vector2(0,50);
+            if(pair)
+            {
+                bool twoGuns=second!=null;
+                rt.sizeDelta=new Vector2(twoGuns?260:320,230);
+                rt.anchoredPosition=new Vector2(twoGuns?-140:-100,50);
+                secondReward.sprite=extra;
+                secondReward.rectTransform.sizeDelta=twoGuns?rt.sizeDelta:new Vector2(160,160);
+                secondReward.rectTransform.anchoredPosition=new Vector2(twoGuns?140:180,50);
+            }
+            ShowPanel(true);
+        }
+        void ShowPanel(bool timed,bool failed=false)
+        {
+            loading.SetActive(false);
+            purchaseCard.SetActive(!failed);
+            failureCard.SetActive(failed);
+            resultTimeLeft=timed?2f:0f;
+            scroll.StopMovement();
+            confirmation.transform.SetAsLastSibling();
+            confirmation.SetActive(true);
         }
         void Deferred(){Refresh();Message("AWAITING APPROVAL");}
-        void Failed(string reason){Refresh();Message("PURCHASE UNAVAILABLE");}
-        public void Unavailable()=>Message("CURRENTLY UNAVAILABLE");
+        void Failed(string reason){Refresh();Unavailable();}
+        public void Unavailable()
+        {
+            BindConfirmation();
+            ShowPanel(true,true);
+        }
         void Message(string value)
         {
-            notice.text=value;
-            notice.gameObject.SetActive(true);
-            hideAt=Time.unscaledTime+2;
+            BindConfirmation();
+            heading.text="STORE";
+            productImage.enabled=false;
+            if(secondReward)secondReward.gameObject.SetActive(false);
+            productInfo.rectTransform.anchoredPosition=Vector2.zero;
+            productInfo.text=value;
+            ShowPanel(false);
+        }
+        void TickResult(float elapsed)
+        {
+            resultTimeLeft-=elapsed;
+            if(resultTimeLeft<=0)DismissConfirmation();
         }
         void Update()
         {
+            if(resultTimeLeft>0)TickResult(Time.unscaledDeltaTime);
             if(menu && UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame==true)Close();
-            if(notice.gameObject.activeSelf && Time.unscaledTime>=hideAt)notice.gameObject.SetActive(false);
         }
     }
 }

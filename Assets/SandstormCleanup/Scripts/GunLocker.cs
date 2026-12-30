@@ -52,19 +52,25 @@ namespace SandstormCleanup
         void OnDisable()=>StoreManager.PurchaseSucceeded-=OnPurchased;
         void OnPurchased(InAppProduct product)
         {
-            if(product.rewards.Exists(r=>r.rewardType==RewardType.Guns) && save && Manager && Manager.wallet && ApplyPurchasedGuns())
-                Commit(0);
+            if(product.rewards.Exists(r=>r.rewardType==RewardType.Guns) && save && save.ArmoryReady)
+                EquipPendingPurchase();
         }
-        bool ApplyPurchasedGuns()
+        internal void EquipPendingPurchase()
         {
-            bool changed=false;
+            int number=StoreManager.PendingGunEquip;
+            if(number<2 || number>3 || !StoreManager.PurchasedGun(number) || !Manager.wallet)return;
+            ApplyPurchasedGuns();
+            state.equipped=number-1;
+            Commit(0);
+            StoreManager.CompleteGunEquip();
+        }
+        void ApplyPurchasedGuns()
+        {
             for(int id=1;id<state.guns.Length;id++)
             {
                 if(Owned(id) || !StoreManager.PurchasedGun(id+1))continue;
                 state.guns[id].owned=true;
-                changed=true;
             }
-            return changed;
         }
         public int Level(int id,int stat)=>stat==3?state.movement:state.guns[id].levels[stat];
         public float Factor(int id,int stat)=>stat==3?1+movementBonus[Mathf.Clamp(state.movement,0,movementBonus.Length-1)]:Mathf.Pow(growth,Level(id,stat));

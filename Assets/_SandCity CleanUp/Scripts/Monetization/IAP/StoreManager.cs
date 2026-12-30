@@ -12,6 +12,13 @@ public class StoreManager : MonoBehaviour
     public const string DiscKitId = "com.tidy.up.sand.city.gunpack3";
     public const string AllGunsId = "com.tidy.up.sand.city.allgunspack";
     const string GunKey = "SandMiner.GunOwned.";
+    const string EquipKey = "SandMiner.PendingGunEquip";
+    public static int PendingGunEquip => PlayerPrefs.GetInt(EquipKey);
+    public static void CompleteGunEquip()
+    {
+        PlayerPrefs.DeleteKey(EquipKey);
+        PlayerPrefs.Save();
+    }
     public static bool PurchasedGun(int number) => PlayerPrefs.GetInt(GunKey + number) == 1;
     public static bool AllGunsOwned => PurchasedGun(2) && PurchasedGun(3);
     public string PendingProduct { get; private set; }
@@ -252,6 +259,7 @@ public class StoreManager : MonoBehaviour
     {
         if (_product != null)
         {
+            int equipNumber = 0;
             for (int j = 0; j < _product.rewards.Count; j++)
             {
                 // Check reward type and concatenate the reward text
@@ -259,7 +267,11 @@ public class StoreManager : MonoBehaviour
                 {
                     // Amount is the one-based gun number. Standard is free.
                     int number = _product.rewards[j].amount;
-                    if (number == 2 || number == 3) PlayerPrefs.SetInt(GunKey + number, 1);
+                    if (number == 2 || number == 3)
+                    {
+                        PlayerPrefs.SetInt(GunKey + number, 1);
+                        equipNumber = Math.Max(equipNumber, number);
+                    }
                 }
                 else if (_product.rewards[j].rewardType == RewardType.Currency)
                 {
@@ -276,7 +288,12 @@ public class StoreManager : MonoBehaviour
                     if (AdsMediationManager.instance != null) AdsMediationManager.instance.OnRemoveAds();
                 }
             }
-            if (_product.rewards.Exists(r => r.rewardType == RewardType.Guns)) PlayerPrefs.Save();
+            if (equipNumber != 0)
+            {
+                // Menu purchases have no active locker until the gameplay save loads.
+                PlayerPrefs.SetInt(EquipKey, equipNumber);
+                PlayerPrefs.Save();
+            }
         }
     }
 
